@@ -18,6 +18,10 @@ function errText(e) {
     'auth/wrong-password': 'الإيميل أو الباسورد غلط',
     'auth/user-not-found': 'الإيميل أو الباسورد غلط',
     'auth/missing-password': 'اكتب الباسورد',
+    'auth/popup-closed-by-user': 'قفلت نافذة جوجل قبل ما تكمل',
+    'auth/cancelled-popup-request': 'قفلت نافذة جوجل قبل ما تكمل',
+    'auth/popup-blocked': 'المتصفح منع نافذة جوجل. اسمح بالنوافذ المنبثقة وجرب تاني',
+    'auth/unauthorized-domain': 'دومين الموقع لسه مش مضاف في Authentication > Settings > Authorized domains',
     'auth/operation-not-allowed': 'تسجيل الدخول بالإيميل لسه مش مفعل في Firebase',
     'auth/configuration-not-found': 'Authentication لسه مش مفعل في Firebase',
     'auth/network-request-failed': 'مفيش اتصال بالنت',
@@ -86,7 +90,9 @@ function vAuth() {
     <label>الباسورد</label><input name="password" type="password" required minlength="6" autocomplete="${su ? 'new-password' : 'current-password'}" dir="ltr">
     ${su ? '<label class="chk"><input type="checkbox" name="teacher"> أنا مدرس (الحساب بيتفعل بعد موافقة الإدارة)</label><p class="mut">الدراسة مجانية للطلاب.</p>' : ''}
     <button type="submit" style="width:100%">${su ? 'إنشاء الحساب' : 'دخول'}</button>
-  </form></div>`;
+  </form>
+  <div class="mut" style="text-align:center;margin:12px 0 8px">أو</div>
+  <button class="sec" style="width:100%" data-act="google">${su ? 'التسجيل' : 'الدخول'} بحساب جوجل</button></div>`;
 }
 
 async function vHome() {
@@ -211,6 +217,23 @@ async function render() {
 /* ---------- actions ---------- */
 const ACT = {
   nav: d => go(d.v),
+  google: async () => {
+    const wantsTeacher = !!(document.querySelector('[name=teacher]') || {}).checked;
+    S.signingUp = true;
+    try {
+      const cred = await F.signInWithPopup(auth, F.googleProvider);
+      S.user = cred.user;
+      const ref = F.doc(db, 'users', cred.user.uid);
+      const snap = await F.getDoc(ref);
+      if (!snap.exists()) {
+        try { await F.setDoc(F.doc(db, 'settings', 'app'), { adminUid: cred.user.uid }); } catch (e) { /* admin already exists */ }
+        await F.setDoc(ref, { name: cred.user.displayName || cred.user.email, email: cred.user.email, role: 'student', wantsTeacher });
+      }
+      await loadProfile();
+      S.signingUp = false;
+      go('home');
+    } finally { S.signingUp = false; }
+  },
   tab: d => { S.authTab = d.v; S.msg = ''; render(); },
   filter: d => { S.filter = d.v; render(); },
   course: d => go('course', { id: d.id }),
