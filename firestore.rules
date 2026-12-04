@@ -1,0 +1,70 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function userDoc(uid) { return /databases/$(database)/documents/users/$(uid); }
+    function isTeacher() {
+      return signedIn() && exists(userDoc(request.auth.uid))
+        && get(userDoc(request.auth.uid)).data.role == 'teacher';
+    }
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/settings/app)
+        && get(/databases/$(database)/documents/settings/app).data.adminUid == request.auth.uid;
+    }
+
+    // The first account that registers becomes the admin (can create this doc once).
+    match /settings/app {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && !exists(/databases/$(database)/documents/settings/app)
+        && request.resource.data.keys().hasOnly(['adminUid'])
+        && request.resource.data.adminUid == request.auth.uid;
+    }
+
+    match /users/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.role == 'student'
+        && request.resource.data.keys().hasOnly(['name', 'email', 'role', 'wantsTeacher']);
+      allow update: if signedIn() && (
+        (request.auth.uid == uid && request.resource.data.role == resource.data.role) || isAdmin());
+    }
+
+    match /courses/{cid} {
+      allow read: if signedIn() && (resource.data.published == true
+        || resource.data.teacherUid == request.auth.uid || isAdmin());
+      allow create: if isTeacher() && request.resource.data.teacherUid == request.auth.uid;
+      allow update: if isTeacher() && resource.data.teacherUid == request.auth.uid
+        && request.resource.data.teacherUid == request.auth.uid;
+      allow delete: if isTeacher() && resource.data.teacherUid == request.auth.uid;
+
+      match /lessons/{lid} {
+        allow read: if signedIn() && (
+          get(/databases/$(database)/documents/courses/$(cid)).data.published == true
+          || get(/databases/$(database)/documents/courses/$(cid)).data.teacherUid == request.auth.uid
+          || isAdmin());
+        allow write: if isTeacher()
+          && get(/databases/$(database)/documents/courses/$(cid)).data.teacherUid == request.auth.uid;
+      }
+    }
+
+    match /enrollments/{eid} {
+      allow get: if signedIn() && eid.matches(request.auth.uid + '_.*');
+      allow list: if signedIn() && resource.data.uid == request.auth.uid;
+      allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid
+        && eid == request.auth.uid + '_' + request.resource.data.courseId;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    match /progress/{pid} {
+      allow get: if signedIn() && pid.matches(request.auth.uid + '_.*');
+      allow list: if signedIn() && resource.data.uid == request.auth.uid;
+      allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid
+        && pid == request.auth.uid + '_' + request.resource.data.courseId;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+  }
+}
