@@ -6,7 +6,7 @@ const $app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LV = { beginner: 'مبتدئ', intermediate: 'متوسط', advanced: 'متقدم' };
 
-const S = { user: null, profile: null, admin: false, view: 'auth', p: {}, msg: '', good: false, signingUp: false, authTab: 'login', filter: 'all' };
+const S = { user: null, profile: null, admin: false, view: 'auth', p: {}, msg: '', good: false, signingUp: false, authTab: 'login', filter: 'all', q: '', quizRes: null };
 
 function errText(e) {
   const c = (e && e.code) || '';
@@ -69,6 +69,32 @@ async function loadProfile() {
 const isTeacher = () => S.profile && S.profile.role === 'teacher';
 const lessonsOf = async cid => (await colSnap(F.collection(db, 'courses', cid, 'lessons'))).sort((a, b) => (a.order || 0) - (b.order || 0));
 const eid = cid => S.user.uid + '_' + cid;
+const dayStr = d => d.toLocaleDateString('en-CA');
+const today = () => dayStr(new Date());
+const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return dayStr(d); };
+function parseQuiz(text) {
+  return String(text || '').split(/\n\s*\n/).map(b => b.split('\n').map(x => x.trim()).filter(Boolean)).filter(l => l.length >= 3).slice(0, 10).map(l => {
+    const opts = l.slice(1).map(o => ({ t: o.replace(/^\*\s*/, ''), ok: o.startsWith('*') }));
+    return { q: l[0], opts, a: opts.findIndex(o => o.ok) };
+  }).filter(q => q.a >= 0);
+}
+function streakNow() {
+  const p = S.profile || {};
+  return (p.lastDay === today() || p.lastDay === yesterday()) ? (p.streak || 0) : 0;
+}
+async function markStudyDay() {
+  const p = S.profile; if (!p || p.lastDay === today()) return;
+  const streak = p.lastDay === yesterday() ? (p.streak || 0) + 1 : 1;
+  try { await F.updateDoc(F.doc(db, 'users', S.user.uid), { streak, lastDay: today() }); p.streak = streak; p.lastDay = today(); } catch (e) { console.error(e); }
+}
+async function syncEnroll(cid, doneIds) {
+  try {
+    const cs = await F.getDoc(F.doc(db, 'courses', cid)); if (!cs.exists()) return;
+    const ls = await lessonsOf(cid);
+    const doneCount = (doneIds || []).filter(d => ls.some(l => l.id === d)).length;
+    await F.setDoc(F.doc(db, 'enrollments', eid(cid)), { uid: S.user.uid, courseId: cid, courseTitle: cs.data().title, teacherUid: cs.data().teacherUid, studentName: S.profile.name, doneCount, total: ls.length });
+  } catch (e) { console.error(e); }
+}
 
 /* ---------- views ---------- */
 function header() {
@@ -78,7 +104,7 @@ function msgBox() { return S.msg ? `<div class="msg ${S.good ? 'good' : ''}">${e
 function nav() {
   if (!S.user) return '';
   const t = (v, l) => `<button data-act="nav" data-v="${v}" class="${S.view === v ? 'on' : ''}">${l}</button>`;
-  return `<nav>${t('home', 'الكورسات')}${t('mine', 'كورساتي')}${isTeacher() ? t('teach', 'تدريس') : ''}${S.admin ? t('admin', 'إدارة') : ''}<button data-act="logout">خروج</button></nav>`;
+  return `<nav>${t('home', 'الكورسات')}${t('mine', 'كورساتي')}${isTeacher() ? t('teach', 'تدريس') + t('stats', 'إحصائيات') : ''}${S.admin ? t('admin', 'إدارة') : ''}<button data-act="logout">خروج</button></nav>`;
 }
 
 function vAuth() {
@@ -97,11 +123,31 @@ function vAuth() {
 
 async function vHome() {
   const all = await colSnap(F.query(F.collection(db, 'courses'), F.where('published', '==', true)));
-  const list = all.filter(c => S.filter === 'all' || c.level === S.filter);
+  const q = (S.q || '').trim().toLowerCase();
+  const list = all.filter(c => (S.filter === 'all' || c.level === S.filter) && (!q || (c.title + ' ' + c.description).toLowerCase().includes(q)));
   const chip = (v, l) => `<button class="${S.filter === v ? 'on' : ''}" data-act="filter" data-v="${v}">${l}</button>`;
-  return `<h2>الكورسات</h2><div class="chips">${chip('all', 'الكل')}${chip('beginner', 'مبتدئ')}${chip('intermediate', 'متوسط')}${chip('advanced', 'متقدم')}</div>` +
-    (list.length ? list.map(c => `<div class="card click" data-act="course" data-id="${esc(c.id)}"><b>${esc(c.title)}</b><span class="tag">${LV[c.level] || ''}</span><div class="mut">${esc(c.description)}</div><div class="mut">المدرس: ${esc(c.teacherName)}</div></div>`).join('')
-      : '<div class="card mut">لسه مفيش كورسات منشورة.</div>');
+  const card = c => `<div class="card click" data-act="course" data-id="${esc(c.id)}" data-text="${esc((c.title + ' ' + c.description).toLowerCase())}"><b>${esc(c.title)}</b><span class="tag">${LV[c.level] || ''}</span><div class="mut">${esc(c.description)}</div><div class="mut">المدرس: ${esc(c.teacherName)}</div></div>`;
+  let top = '', rec = '';
+  const st = streakNow();
+  if (st > 0) top += `<div class="card streak">🔥 ${st} ${st === 1 ? 'يوم' : 'أيام'} ورا بعض</div>`;
+  let ens = [];
+  try { ens = await colSnap(F.query(F.collection(db, 'enrollments'), F.where('uid', '==', S.user.uid))); } catch (e) { console.error(e); }
+  for (const e of ens.slice(0, 3)) {
+    const c = all.find(x => x.id === e.courseId); if (!c) continue;
+    const ls = await lessonsOf(c.id);
+    const pr = await F.getDoc(F.doc(db, 'progress', eid(c.id)));
+    const done = pr.exists() ? (pr.data().done || []) : [];
+    const nx = ls.find(l => !done.includes(l.id));
+    if (nx) { top += `<div class="card click next" data-act="lesson" data-id="${esc(c.id)}" data-lid="${esc(nx.id)}"><div class="mut">الدرس الجاي</div><b>${esc(nx.title)}</b><div class="mut">${esc(c.title)}</div></div>`; break; }
+  }
+  if (ens.length && !q && S.filter === 'all') {
+    const cnt = {}; ens.forEach(e => { const c = all.find(x => x.id === e.courseId); if (c) cnt[c.level] = (cnt[c.level] || 0) + 1; });
+    const lvl = Object.keys(cnt).sort((x, y) => cnt[y] - cnt[x])[0];
+    const sug = all.filter(c => c.level === lvl && !ens.some(e => e.courseId === c.id)).slice(0, 3);
+    if (sug.length) rec = `<h3>كورسات ليك</h3>` + sug.map(card).join('');
+  }
+  return top + `<h2>الكورسات</h2><input id="q" type="search" placeholder="دور على كورس" value="${esc(S.q || '')}"><div class="chips">${chip('all', 'الكل')}${chip('beginner', 'مبتدئ')}${chip('intermediate', 'متوسط')}${chip('advanced', 'متقدم')}</div>` + rec +
+    (list.length ? '<div id="clist">' + list.map(card).join('') + '</div>' : '<div class="card mut">' + (q ? 'مفيش كورس بالاسم ده.' : 'لسه مفيش كورسات منشورة.') + '</div>');
 }
 
 async function vCourse() {
@@ -115,9 +161,10 @@ async function vCourse() {
   const done = pr.exists() ? (pr.data().done || []) : [];
   const owner = c.teacherUid === S.user.uid;
   const pct = lessons.length ? Math.round(100 * done.filter(d => lessons.some(l => l.id === d)).length / lessons.length) : 0;
+  if (en) { const ee = (await F.getDoc(F.doc(db, 'enrollments', eid(cid)))).data(); if (ee && ee.teacherUid !== c.teacherUid) await syncEnroll(cid, done); }
   return `<div class="card"><h2 style="margin-top:0">${esc(c.title)}<span class="tag">${LV[c.level] || ''}</span></h2>
     <div class="body">${esc(c.description)}</div><div class="mut">المدرس: ${esc(c.teacherName)}${c.published ? '' : ' (مسودة، مش ظاهر للطلاب)'}</div>
-    ${en ? `<div class="bar"><i style="width:${pct}%"></i></div><div class="mut">خلصت ${done.length} من ${lessons.length} (${pct}%)</div>` :
+    ${en ? `<div class="bar"><i style="width:${pct}%"></i></div><div class="mut">خلصت ${done.filter(d => lessons.some(l => l.id === d)).length} من ${lessons.length} (${pct}%)</div>${pct === 100 ? `<button class="ok" data-act="cert" data-id="${esc(cid)}" style="margin-top:8px">شهادة الإتمام</button>` : ''}` :
       `<button class="ok" data-act="enroll" data-id="${esc(cid)}" style="margin-top:8px">اشترك مجاناً</button>`}</div>
     <h3>الدروس</h3>` +
     (lessons.length ? lessons.map((l, i) => `<div class="card click lesson" data-act="lesson" data-id="${esc(cid)}" data-lid="${esc(l.id)}"><span>${i + 1}. ${esc(l.title)}</span><span>${done.includes(l.id) ? '✔' : ''}</span></div>`).join('')
@@ -140,7 +187,19 @@ async function vLesson() {
   const yid = ytId(l.videoUrl || ''); const link = !yid && l.videoUrl ? safeUrl(l.videoUrl) : null;
   const vid = yid ? `<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${yid}" allowfullscreen loading="lazy"></iframe></div>` : (link ? `<p><a href="${esc(link)}" target="_blank" rel="noopener noreferrer">رابط الفيديو</a></p>` : '');
   const enrolled = (await F.getDoc(F.doc(db, 'enrollments', eid(cid)))).exists();
-  return `<div class="mut">${esc(c.title)} - درس ${i + 1} من ${lessons.length}</div><h2 style="margin-top:4px">${esc(l.title)}</h2>${vid}<div class="card body">${esc(l.body)}</div>
+  const quiz = parseQuiz(l.quizText);
+  const last = pr.exists() && pr.data().quizzes ? pr.data().quizzes[lid] : null;
+  const R = S.quizRes && S.quizRes.lid === lid ? S.quizRes : null;
+  let quizHtml = '';
+  if (quiz.length) {
+    quizHtml = `<div class="card"><h3 style="margin-top:0">اختبار قصير</h3>` + (R ? `<div class="msg ${R.score * 2 >= quiz.length ? "good" : ""}">نتيجتك ${R.score} من ${quiz.length}</div>` : (last ? `<div class="mut">آخر نتيجة: ${last.score} من ${last.total}</div>` : '')) +
+      quiz.map((x, qi) => `<div class="qq"><b>${qi + 1}. ${esc(x.q)}</b>` + x.opts.map((o, oi) => {
+        const mark = R ? (oi === x.a ? ' right' : (R.picks[qi] === oi ? ' wrong' : '')) : '';
+        return `<label class="opt${mark}"><input type="radio" name="q${qi}" value="${oi}" ${R && R.picks[qi] === oi ? 'checked' : ''} ${R ? 'disabled' : ''}> ${esc(o.t)}</label>`;
+      }).join('') + `</div>`).join('') +
+      (enrolled ? (R ? `<button class="sec" data-act="retryquiz" data-id="${esc(cid)}" data-lid="${esc(lid)}">جرب تاني</button>` : `<button data-act="submitquiz" data-id="${esc(cid)}" data-lid="${esc(lid)}">شوف النتيجة</button>`) : '<div class="mut">اشترك في الكورس علشان تحل الاختبار.</div>') + `</div>`;
+  }
+  return `<div class="mut">${esc(c.title)} - درس ${i + 1} من ${lessons.length}</div><h2 style="margin-top:4px">${esc(l.title)}</h2>${vid}<div class="card body">${esc(l.body)}</div>${quizHtml}
     ${enrolled ? `<button class="${isDone ? 'sec' : 'ok'}" data-act="toggledone" data-id="${esc(cid)}" data-lid="${esc(lid)}">${isDone ? 'لغي علامة الخلص' : 'خلصت الدرس'}</button>` : '<div class="mut">اشترك في الكورس علشان تتابع تقدمك.</div>'}
     <div class="row" style="margin-top:10px">${i > 0 ? `<button class="sec" data-act="lesson" data-id="${esc(cid)}" data-lid="${esc(lessons[i - 1].id)}">السابق</button>` : ''}${i < lessons.length - 1 ? `<button class="sec" data-act="lesson" data-id="${esc(cid)}" data-lid="${esc(lessons[i + 1].id)}">التالي</button>` : ''}<button class="sec" data-act="course" data-id="${esc(cid)}">الكورس</button></div>`;
 }
@@ -182,7 +241,7 @@ async function vEdit() {
     lessonForm(cid, null, ls.length + 1) + `<button class="sec" data-act="course" data-id="${esc(cid)}" style="margin-top:8px">شوف الكورس</button>`;
 }
 function lessonForm(cid, l, nextOrder) {
-  return `<div class="card"><h3>${l ? 'تعديل الدرس' : 'درس جديد'}</h3><form data-form="savelesson" data-id="${esc(cid)}" data-lid="${l ? esc(l.id) : ''}"><label>العنوان</label><input name="title" required maxlength="100" value="${l ? esc(l.title) : ''}"><label>الشرح (نص)</label><textarea name="body" maxlength="8000">${l ? esc(l.body) : ''}</textarea><label>لينك الفيديو (يوتيوب Unlisted، اختياري)</label><input name="videoUrl" dir="ltr" value="${l ? esc(l.videoUrl || '') : ''}" placeholder="https://youtu.be/..."><label>الترتيب</label><input name="order" type="number" min="1" required value="${l ? l.order : nextOrder}"><button type="submit">${l ? 'حفظ الدرس' : 'إضافة الدرس'}</button></form></div>`;
+  return `<div class="card"><h3>${l ? 'تعديل الدرس' : 'درس جديد'}</h3><form data-form="savelesson" data-id="${esc(cid)}" data-lid="${l ? esc(l.id) : ''}"><label>العنوان</label><input name="title" required maxlength="100" value="${l ? esc(l.title) : ''}"><label>الشرح (نص)</label><textarea name="body" maxlength="8000">${l ? esc(l.body) : ''}</textarea><label>لينك الفيديو (يوتيوب Unlisted، اختياري)</label><input name="videoUrl" dir="ltr" value="${l ? esc(l.videoUrl || '') : ''}" placeholder="https://youtu.be/..."><label>اختبار قصير (اختياري): سطر للسؤال وتحته الاختيارات، والإجابة الصح تبدأ بنجمة *، وسطر فاضي بين كل سؤال</label><textarea name="quizText" maxlength="4000" placeholder="What is 'hello' in Arabic?&#10;*مرحبا&#10;وداعا&#10;شكرا">${l ? esc(l.quizText || '') : ''}</textarea><label>الترتيب</label><input name="order" type="number" min="1" required value="${l ? l.order : nextOrder}"><button type="submit">${l ? 'حفظ الدرس' : 'إضافة الدرس'}</button></form></div>`;
 }
 async function vEditLesson() {
   const { id: cid, lid } = S.p;
@@ -200,13 +259,42 @@ async function vAdmin() {
     `<p class="mut">عدد المستخدمين: ${users.length}</p>`;
 }
 
-const VIEWS = { home: vHome, course: vCourse, lesson: vLesson, mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
+async function vStats() {
+  const mine = await colSnap(F.query(F.collection(db, 'courses'), F.where('teacherUid', '==', S.user.uid)));
+  let ens;
+  try { ens = await colSnap(F.query(F.collection(db, 'enrollments'), F.where('teacherUid', '==', S.user.uid))); }
+  catch (e) { console.error(e); return '<h2>إحصائيات</h2><div class="card">مش قادر أقرا الأرقام. اتأكد إن آخر قواعد Firestore اتنشرت.</div>'; }
+  if (!mine.length) return '<h2>إحصائيات</h2><div class="card mut">لسه معندكش كورسات.</div>';
+  return '<h2>إحصائيات</h2>' + mine.map(c => {
+    const es = ens.filter(e => e.courseId === c.id);
+    const pc = e => e.total ? Math.round(100 * (e.doneCount || 0) / e.total) : 0;
+    const fin = es.filter(e => e.total && e.doneCount >= e.total).length;
+    const avg = es.length ? Math.round(es.reduce((s, e) => s + pc(e), 0) / es.length) : 0;
+    return `<div class="card"><b>${esc(c.title)}</b><span class="tag">${c.published ? 'منشور' : 'مسودة'}</span>
+      <div class="mut">المسجلين: ${es.length} | خلصوا الكورس: ${fin} | متوسط التقدم: ${avg}%</div>
+      ${es.map(e => `<div class="lesson mut"><span>${esc(e.studentName || 'طالب')}</span><span>${pc(e)}%</span></div>`).join('')}</div>`;
+  }).join('');
+}
+async function vCert() {
+  const cid = S.p.id;
+  const cs = await F.getDoc(F.doc(db, 'courses', cid));
+  if (!cs.exists()) return '<div class="card">الكورس مش موجود.</div>';
+  const c = cs.data();
+  const ls = await lessonsOf(cid);
+  const pr = await F.getDoc(F.doc(db, 'progress', eid(cid)));
+  const done = pr.exists() ? (pr.data().done || []) : [];
+  if (!ls.length || !ls.every(l => done.includes(l.id))) return '<div class="card">الشهادة بتظهر لما تخلص كل دروس الكورس.</div><button class="sec" data-act="course" data-id="' + esc(cid) + '">رجوع</button>';
+  return `<div class="cert"><div class="cert-in"><img src="${LOGO}" alt=""><div class="k">شهادة إتمام</div><div class="s">Bit by Bit</div><p>بنشهد إن</p><div class="n">${esc(S.profile.name)}</div><p>أتم بنجاح كورس</p><div class="c">${esc(c.title)}</div><p class="d">${new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' })}<br>المدرس: ${esc(c.teacherName)}</p></div></div>
+    <div class="row noprint" style="margin-top:12px"><button class="ok" data-act="print">حمّل الشهادة PDF</button><button class="sec" data-act="course" data-id="${esc(cid)}">رجوع</button></div><p class="mut noprint">هتفتح شاشة الطباعة: اختار "حفظ كـ PDF".</p>`;
+}
+
+const VIEWS = { stats: vStats, cert: vCert, home: vHome, course: vCourse, lesson: vLesson, mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
 
 async function render() {
   let body;
   try {
     if (!S.user || S.view === 'auth') body = vAuth();
-    else if ((S.view === 'teach' || S.view === 'editcourse' || S.view === 'editlesson') && !isTeacher()) body = '<div class="card">القسم ده للمدرسين بس.</div>';
+    else if ((S.view === 'teach' || S.view === 'stats' || S.view === 'editcourse' || S.view === 'editlesson') && !isTeacher()) body = '<div class="card">القسم ده للمدرسين بس.</div>';
     else if (S.view === 'admin' && !S.admin) body = '<div class="card">القسم ده للإدارة بس.</div>';
     else body = await VIEWS[S.view]();
   } catch (e) { console.error(e); S.msg = errText(e); S.good = false; body = ''; }
@@ -234,6 +322,21 @@ const ACT = {
       go('home');
     } finally { S.signingUp = false; }
   },
+  cert: d => go('cert', { id: d.id }),
+  print: () => window.print(),
+  async submitquiz(d) {
+    const ls = await lessonsOf(d.id); const l = ls.find(x => x.id === d.lid);
+    const quiz = parseQuiz(l && l.quizText);
+    const picks = quiz.map((_, qi) => { const r = document.querySelector(`input[name=q${qi}]:checked`); return r ? Number(r.value) : -1; });
+    if (picks.includes(-1)) { say('جاوب على كل الأسئلة الأول'); return render(); }
+    const score = quiz.filter((x, qi) => picks[qi] === x.a).length;
+    const ref = F.doc(db, 'progress', eid(d.id));
+    const pr = await F.getDoc(ref); const old = pr.exists() ? pr.data() : {};
+    await F.setDoc(ref, { uid: S.user.uid, courseId: d.id, done: old.done || [], quizzes: { ...(old.quizzes || {}), [d.lid]: { score, total: quiz.length } } });
+    await markStudyDay();
+    S.quizRes = { lid: d.lid, picks, score }; render();
+  },
+  retryquiz() { S.quizRes = null; render(); },
   tab: d => { S.authTab = d.v; S.msg = ''; render(); },
   filter: d => { S.filter = d.v; render(); },
   course: d => go('course', { id: d.id }),
@@ -247,7 +350,7 @@ const ACT = {
   },
   async enroll(d) {
     const cs = await F.getDoc(F.doc(db, 'courses', d.id));
-    await F.setDoc(F.doc(db, 'enrollments', eid(d.id)), { uid: S.user.uid, courseId: d.id, courseTitle: cs.data().title });
+    await F.setDoc(F.doc(db, 'enrollments', eid(d.id)), { uid: S.user.uid, courseId: d.id, courseTitle: cs.data().title, teacherUid: cs.data().teacherUid, studentName: S.profile.name, doneCount: 0, total: (await lessonsOf(d.id)).length });
     say('اشتركت في الكورس', true); render();
   },
   async toggledone(d) {
@@ -255,7 +358,9 @@ const ACT = {
     const pr = await F.getDoc(ref);
     let done = pr.exists() ? (pr.data().done || []) : [];
     done = done.includes(d.lid) ? done.filter(x => x !== d.lid) : done.concat(d.lid);
-    await F.setDoc(ref, { uid: S.user.uid, courseId: d.id, done });
+    await F.setDoc(ref, { uid: S.user.uid, courseId: d.id, done, quizzes: pr.exists() ? (pr.data().quizzes || {}) : {} });
+    await syncEnroll(d.id, done);
+    if (done.includes(d.lid)) await markStudyDay();
     render();
   },
   async delcourse(d) {
@@ -309,7 +414,7 @@ const FORMS = {
   },
   async savelesson(f) {
     const cid = f.dataset.id, lid = f.dataset.lid;
-    const data = { title: f.elements.title.value.trim(), body: f.elements.body.value, videoUrl: f.elements.videoUrl.value.trim(), order: Number(f.elements.order.value) || 1 };
+    const data = { title: f.elements.title.value.trim(), body: f.elements.body.value, videoUrl: f.elements.videoUrl.value.trim(), order: Number(f.elements.order.value) || 1, quizText: f.elements.quizText.value.trim() };
     if (data.videoUrl && !safeUrl(data.videoUrl)) { say('لينك الفيديو لازم يبدأ بـ https'); return render(); }
     if (lid) await F.updateDoc(F.doc(db, 'courses', cid, 'lessons', lid), data);
     else await F.addDoc(F.collection(db, 'courses', cid, 'lessons'), data);
@@ -335,3 +440,11 @@ F.onAuthStateChanged(auth, async u => {
   render();
 });
 render();
+
+document.addEventListener('input', e => {
+  if (e.target.id !== 'q') return;
+  S.q = e.target.value;
+  const t = S.q.trim().toLowerCase();
+  document.querySelectorAll('#clist .card').forEach(c => { c.style.display = !t || c.dataset.text.includes(t) ? '' : 'none'; });
+});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
