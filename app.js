@@ -13,9 +13,10 @@ const GR = {
   secondary: { g1: 'الصف الأول الثانوي', g2: 'الصف الثاني الثانوي', g3: 'الصف الثالث الثانوي' }
 };
 const grOpts = (sec, cur) => '<option value="">اختار الصف</option>' + Object.keys(GR[sec] || {}).map(k => `<option value="${k}" ${cur === k ? 'selected' : ''}>${GR[sec][k]}</option>`).join('');
+const SUBJ = { english: 'إنجليزي' };
 const LV = { beginner: 'مبتدئ', intermediate: 'متوسط', advanced: 'متقدم' };
 
-const S = { user: null, profile: null, admin: false, view: 'auth', p: {}, msg: '', good: false, signingUp: false, authTab: 'login', filter: 'all', section: 'all', grade: 'all', q: '', quizRes: null };
+const S = { user: null, profile: null, admin: false, view: 'auth', p: {}, msg: '', good: false, signingUp: false, authTab: 'login', filter: 'all', section: 'all', grade: 'all', subject: 'all', teacher: 'all', fo: {}, q: '', quizRes: null };
 
 function errText(e) {
   const c = (e && e.code) || '';
@@ -133,7 +134,7 @@ function vAuth() {
 async function vHome() {
   const all = await colSnap(F.query(F.collection(db, 'courses'), F.where('published', '==', true)));
   const q = (S.q || '').trim().toLowerCase();
-  const list = all.filter(c => (S.filter === 'all' || c.level === S.filter) && (S.grade === 'all' || c.grade === S.grade) && (S.section === 'all' || (S.section === 'none' ? !SEC[c.section] : c.section === S.section)) && (!q || (c.title + ' ' + c.description).toLowerCase().includes(q)));
+  const list = all.filter(c => (S.filter === 'all' || c.level === S.filter) && (S.grade === 'all' || c.grade === S.grade) && (S.subject === 'all' || (c.subject || 'english') === S.subject) && (S.teacher === 'all' || c.teacherName === S.teacher) && (S.section === 'all' || (S.section === 'none' ? !SEC[c.section] : c.section === S.section)) && (!q || (c.title + ' ' + c.description).toLowerCase().includes(q)));
   const chip = (v, l) => `<button class="${S.filter === v ? 'on' : ''}" data-act="filter" data-v="${v}">${l}</button>`;
   const schip = (v, l) => `<button class="${S.section === v ? 'on' : ''}" data-act="section" data-v="${v}">${l}</button>`;
   const card = c => `<div class="card click" data-act="course" data-id="${esc(c.id)}" data-text="${esc((c.title + ' ' + c.description).toLowerCase())}"><b>${esc(c.title)}</b>${SEC[c.section] ? `<span class="tag">${SEC[c.section]}</span>` : ''}<span class="tag">${LV[c.level] || ''}</span><div class="mut">${esc(c.description)}</div><div class="mut">المدرس: ${esc(c.teacherName)}</div></div>`;
@@ -162,11 +163,19 @@ async function vHome() {
     return top + `<h2>الأقسام</h2>` + Object.keys(SEC).map(k => sc(k, SEC[k])).join('') + (n('none') ? sc('none', 'كورسات تانية') : '') + rec;
   }
   const gm = GR[S.section] || {};
-  const gchip = (v, l) => `<button class="${S.grade === v ? 'on' : ''}" data-act="grade" data-v="${v}">${l}</button>`;
+  const inSec = all.filter(c => S.section === 'none' ? !SEC[c.section] : c.section === S.section);
+  const subs = [...new Set(['english'].concat(inSec.map(c => c.subject || 'english')))];
+  const teachers = [...new Set(inSec.map(c => c.teacherName).filter(Boolean))];
+  const ch = (act, cur, v, l) => `<button class="${cur === v ? 'on' : ''}" data-act="${act}" data-v="${esc(v)}">${esc(l)}</button>`;
+  const box = (k, title, cur, label, chips) => `<div class="fbox"><button type="button" class="fhead" data-act="fbox" data-v="${k}"><span>${title}</span><span class="mut">${esc(label)} ${S.fo[k] ? '▲' : '▼'}</span></button>${S.fo[k] ? `<div class="chips">${chips}</div>` : ''}</div>`;
+  const lbl = (cur, m) => cur === 'all' ? 'الكل' : (m[cur] || cur);
+  const filters = box('grade', 'الصفوف', S.grade, lbl(S.grade, gm), ch('grade', S.grade, 'all', 'كل الصفوف') + Object.keys(gm).map(k => ch('grade', S.grade, k, gm[k])).join('')) +
+    box('level', 'الصعوبة', S.filter, lbl(S.filter, LV), ch('filter', S.filter, 'all', 'الكل') + Object.keys(LV).map(k => ch('filter', S.filter, k, LV[k])).join('')) +
+    box('subject', 'المواد', S.subject, lbl(S.subject, SUBJ), ch('subject', S.subject, 'all', 'كل المواد') + subs.map(k => ch('subject', S.subject, k, SUBJ[k] || k)).join('')) +
+    box('teacher', 'المدرسين', S.teacher, lbl(S.teacher, {}), ch('teacher', S.teacher, 'all', 'كل المدرسين') + teachers.map(t => ch('teacher', S.teacher, t, t)).join(''));
   const secName = S.section === 'none' ? 'كورسات تانية' : SEC[S.section];
-  return top + `<div class="row"><button class="sec sm" data-act="section" data-v="all">رجوع للأقسام</button></div><h2>${secName}</h2><input id="q" type="search" placeholder="دور على كورس" value="${esc(S.q || '')}"><div class="chips">${chip('all', 'الكل')}${chip('beginner', 'مبتدئ')}${chip('intermediate', 'متوسط')}${chip('advanced', 'متقدم')}</div>` +
-    `<div class="chips">${gchip('all', 'كل الصفوف')}${Object.keys(gm).map(k => gchip(k, gm[k])).join('')}</div>` +
-    (list.length ? '<div id="clist">' + list.map(card).join('') + '</div>' : '<div class="card mut">' + (q ? 'مفيش كورس بالاسم ده.' : 'لسه مفيش كورسات في الصف ده.') + '</div>');
+  return top + `<div class="row"><button class="sec sm" data-act="section" data-v="all">رجوع للأقسام</button></div><h2>${secName}</h2><input id="q" type="search" placeholder="دور على كورس" value="${esc(S.q || '')}">` + filters +
+    (list.length ? '<div id="clist">' + list.map(card).join('') + '</div>' : '<div class="card mut">' + (q ? 'مفيش كورس بالاسم ده.' : 'مفيش كورسات بالفلاتر دي.') + '</div>');
 }
 
 async function vCourse() {
@@ -323,7 +332,7 @@ async function render() {
 
 /* ---------- actions ---------- */
 const ACT = {
-  nav: d => { if (d.reset) { S.section = 'all'; S.filter = 'all'; S.grade = 'all'; S.q = ''; } go(d.v); },
+  nav: d => { if (d.reset) { S.section = 'all'; S.filter = 'all'; S.grade = 'all'; S.subject = 'all'; S.teacher = 'all'; S.fo = {}; S.q = ''; } go(d.v); },
   google: async () => {
     const wantsTeacher = !!(document.querySelector('[name=teacher]') || {}).checked;
     S.signingUp = true;
@@ -358,8 +367,11 @@ const ACT = {
   retryquiz() { S.quizRes = null; render(); },
   tab: d => { S.authTab = d.v; S.msg = ''; render(); },
   grade: d => { S.grade = d.v; render(); },
+  subject: d => { S.subject = d.v; render(); },
+  teacher: d => { S.teacher = d.v; render(); },
+  fbox: d => { S.fo[d.v] = !S.fo[d.v]; render(); },
   filter: d => { S.filter = d.v; render(); },
-  section: d => { S.section = d.v; S.filter = 'all'; S.grade = 'all'; S.q = ''; render(); },
+  section: d => { S.section = d.v; S.filter = 'all'; S.grade = 'all'; S.subject = 'all'; S.teacher = 'all'; S.fo = {}; S.q = ''; render(); },
   course: d => go('course', { id: d.id }),
   editcourse: d => go('editcourse', { id: d.id }),
   editlesson: d => go('editlesson', { id: d.id, lid: d.lid }),
@@ -479,3 +491,5 @@ document.addEventListener('change', e => {
 { const st = document.createElement('style'); st.textContent = '.grp{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 12px;margin:10px 0}.grp>summary{cursor:pointer;font-weight:700;padding:10px 0}.grp .card{margin:8px 0}'; document.head.appendChild(st); }
 
 
+
+{ const st2 = document.createElement('style'); st2.textContent = '.fbox{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:8px 0;padding:2px 10px}.fhead{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;color:inherit;font:inherit;font-weight:700;padding:10px 0;cursor:pointer}.fbox .chips{padding-bottom:8px}'; document.head.appendChild(st2); }
