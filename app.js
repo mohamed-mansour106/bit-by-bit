@@ -138,7 +138,7 @@ async function vHome() {
   const list = all.filter(c => (S.filter === 'all' || c.level === S.filter) && (S.grade === 'all' || c.grade === S.grade) && (S.subject === 'all' || (c.subject || 'english') === S.subject) && (S.teacher === 'all' || c.teacherName === S.teacher) && (S.section === 'all' || (S.section === 'none' ? !SEC[c.section] : c.section === S.section)) && (!q || (c.title + ' ' + c.description).toLowerCase().includes(q)));
   const chip = (v, l) => `<button class="${S.filter === v ? 'on' : ''}" data-act="filter" data-v="${v}">${l}</button>`;
   const schip = (v, l) => `<button class="${S.section === v ? 'on' : ''}" data-act="section" data-v="${v}">${l}</button>`;
-  const card = c => `<div class="card click" data-act="course" data-id="${esc(c.id)}" data-text="${esc((c.title + ' ' + c.description).toLowerCase())}"><b>${esc(c.title)}</b>${SEC[c.section] ? `<span class="tag">${SEC[c.section]}</span>` : ''}<span class="tag">${LV[c.level] || ''}</span><div class="mut">${esc(c.description)}</div><div class="mut">المدرس: ${esc(c.teacherName)}</div></div>`;
+  const card = c => `<div class="card click" data-act="course" data-id="${esc(c.id)}" data-text="${esc((c.title + ' ' + c.description).toLowerCase())}"><b>${esc(c.title)}</b>${SEC[c.section] ? `<span class="tag">${SEC[c.section]}</span>` : ''}<span class="tag">${LV[c.level] || ''}</span><div class="mut">${esc(c.description)}</div><div class="mut">المدرس: ${esc(c.teacherName)}</div>${starBtn('c:' + c.id, 'c', c.title, '')}</div>`;
   let top = '', rec = '';
   const st = streakNow();
   if (st > 0) top += `<div class="card streak">🔥 ${st} ${st === 1 ? 'يوم' : 'أيام'} ورا بعض</div>`;
@@ -235,7 +235,7 @@ async function vLesson() {
 
 async function vMine() {
   const ens = await colSnap(F.query(F.collection(db, 'enrollments'), F.where('uid', '==', S.user.uid)));
-  if (!ens.length) return '<h2>كورساتي</h2><div class="card mut">لسه ما اشتركتش في كورس. من تاب "الكورسات" اختار كورس واشترك مجاناً.</div>';
+  if (!ens.length) return savedHtml() + '<h2>كورساتي</h2><div class="card mut">لسه ما اشتركتش في كورس. من تاب "الكورسات" اختار كورس واشترك مجاناً.</div>';
   const rows = [];
   for (const e of ens) {
     const cs = await F.getDoc(F.doc(db, 'courses', e.courseId));
@@ -247,7 +247,7 @@ async function vMine() {
     const pct = ls.length ? Math.round(100 * done / ls.length) : 0;
     rows.push(`<div class="card click" data-act="course" data-id="${esc(e.courseId)}"><b>${esc(c.title)}</b><div class="bar"><i style="width:${pct}%"></i></div><div class="mut">${done} من ${ls.length} (${pct}%)</div></div>`);
   }
-  return '<h2>كورساتي</h2>' + (rows.join('') || '<div class="card mut">الكورسات اللي اشتركت فيها مش متاحة دلوقتي.</div>');
+  return savedHtml() + '<h2>كورساتي</h2>' + (rows.join('') || '<div class="card mut">الكورسات اللي اشتركت فيها مش متاحة دلوقتي.</div>');
 }
 
 async function vTeach() {
@@ -317,13 +317,25 @@ async function vCert() {
     <div class="row noprint" style="margin-top:12px"><button class="ok" data-act="print">حمّل الشهادة PDF</button><button class="sec" data-act="course" data-id="${esc(cid)}">رجوع</button></div><p class="mut noprint">هتفتح شاشة الطباعة: اختار "حفظ كـ PDF".</p>`;
 }
 
+
+const savedList = () => (S.profile && Array.isArray(S.profile.saved)) ? S.profile.saved : [];
+const isSaved = k => savedList().some(x => x.k === k);
+const starBtn = (k, t, title, url) => `<button type="button" class="star ${isSaved(k) ? 'on' : ''}" data-act="save" data-k="${esc(k)}" data-t="${t}" data-ti="${esc(String(title).slice(0, 80))}" data-u="${esc(url || '')}" aria-label="حفظ">${isSaved(k) ? '★ محفوظ' : '☆ حفظ'}</button>`;
+const linkRow = (href, label, k, t, title) => `<div class="brow"><a class="booklink" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>${starBtn(k, t, title, href)}</div>`;
+function savedHtml() {
+  const l = savedList();
+  const items = l.map(x => x.t === 'c'
+    ? `<div class="card click" data-act="course" data-id="${esc(x.k.slice(2))}"><b>${esc(x.title)}</b><span class="tag">كورس</span>${starBtn(x.k, 'c', x.title, '')}</div>`
+    : (safeUrl(x.url) ? `<div class="card"><b>${esc(x.title)}</b><span class="tag">${x.t === 'b' ? 'كتاب' : 'ملخص'}</span><div class="brow"><a class="booklink" href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener noreferrer">افتح من المصدر</a>${starBtn(x.k, x.t, x.title, x.url)}</div></div>` : '')).join('');
+  return '<h2>المحفوظات</h2>' + (items || '<div class="card mut">لسه ما حفظتش حاجة. دوس "☆ حفظ" على أي كورس أو كتاب أو ملخص.</div>');
+}
 async function vBooks() {
   const st = Object.keys(SEC).filter(k => BOOKS[k]);
   const chips = st.map(k => `<button class="${S.bk === k ? 'on' : ''}" data-act="bookstage" data-v="${k}">${SEC[k]}</button>`).join('');
   const gm = GR[S.bk] || {};
   const rows = Object.keys(gm).map(g => {
     const bs = (BOOKS[S.bk] || {})[g] || [];
-    return `<div class="card"><b>${gm[g]}</b><div class="mut">إنجليزي</div>` + (bs.length ? bs.map(b => `<a class="booklink" href="${esc(b[1])}" target="_blank" rel="noopener noreferrer">${esc(b[0])}</a>`).join('') : '<div class="mut" style="margin-top:6px">لسه مفيش لينك رسمي متأكد منه للصف ده.</div>') + '</div>';
+    return `<div class="card"><b>${gm[g]}</b><div class="mut">إنجليزي</div>` + (bs.length ? bs.map(b => linkRow(b[1], b[0], 'b:' + b[1], 'b', gm[g] + ' - ' + b[0])).join('') : '<div class="mut" style="margin-top:6px">لسه مفيش لينك رسمي متأكد منه للصف ده.</div>') + '</div>';
   }).join('');
   return `<h2>الكتب المدرسية</h2><div class="mut">اللينكات من موقع وزارة التربية والتعليم الرسمي، والكتاب بيتفتح من مصدره.</div><div class="chips">${chips}</div>` + rows;
 }
@@ -336,10 +348,10 @@ async function vSums() {
   const gm = GR[S.sm] || {};
   const pre = SUMS_SLUG[S.sm][0];
   const rows = Object.keys(gm).map((g, i) => {
-    return `<div class="card"><b>${gm[g]}</b><div class="mut">إنجليزي</div><a class="booklink" href="${SUMS_SRC}${pre}${i + 1}/english" target="_blank" rel="noopener noreferrer">ملخصات الزتونة (مجانية، من غير تسجيل)</a></div>`;
+    return `<div class="card"><b>${gm[g]}</b><div class="mut">إنجليزي</div>${linkRow(SUMS_SRC + pre + (i + 1) + '/english', 'ملخصات الزتونة (مجانية، من غير تسجيل)', 's:' + SUMS_SRC + pre + (i + 1) + '/english', 's', 'ملخصات إنجليزي ' + gm[g])}</div>`;
   }).join('');
   return `<h2>ملخصات ومراجعات</h2><div class="mut">اللينكات بتفتح من مصدرها واسم صاحب الملخص ظاهر على الزرار. إحنا مش بننسخ ولا بنرفع حاجة.</div>
-    <div class="card"><b>المصدر الرسمي</b><div class="mut">وزارة التربية والتعليم: منصة التعليم الإلكتروني</div><a class="booklink" href="https://moe.gov.eg/ar/elearningenterypage/" target="_blank" rel="noopener noreferrer">منصة التعليم الإلكتروني (الوزارة)</a></div>
+    <div class="card"><b>المصدر الرسمي</b><div class="mut">وزارة التربية والتعليم: منصة التعليم الإلكتروني</div>${linkRow('https://moe.gov.eg/ar/elearningenterypage/', 'منصة التعليم الإلكتروني (الوزارة)', 's:https://moe.gov.eg/ar/elearningenterypage/', 's', 'منصة التعليم الإلكتروني (الوزارة)')}</div>
     <div class="chips">${chips}</div>` + rows + '<div class="mut" style="margin-top:8px">رياض الأطفال والمواد التانية: لسه مفيش مصدر متأكد منه.</div>';
 }
 const VIEWS = { sums: vSums, books: vBooks, stats: vStats, cert: vCert, home: vHome, course: vCourse, lesson: vLesson, mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
@@ -360,6 +372,19 @@ async function render() {
 const ACT = {
   bookstage: d => { S.bk = d.v; render(); },
   sumstage: d => { S.sm = d.v; render(); },
+  save: async (d, el) => {
+    const cur = savedList();
+    const has = cur.some(x => x.k === d.k);
+    let next;
+    if (has) next = cur.filter(x => x.k !== d.k);
+    else { if (cur.length >= 100) { S.msg = 'وصلت الحد الأقصى (100 عنصر محفوظ).'; S.good = false; return render(); } next = cur.concat([{ k: d.k, t: d.t, title: d.ti, url: d.u || '' }]); }
+    try {
+      await F.updateDoc(F.doc(db, 'users', S.user.uid), { saved: next });
+      S.profile.saved = next;
+      if (S.view === 'mine') { const y = window.scrollY; await render(); window.scrollTo(0, y); }
+      else { const on = !has; el.classList.toggle('on', on); el.textContent = on ? '★ محفوظ' : '☆ حفظ'; }
+    } catch (e) { console.error(e); S.msg = errText(e); S.good = false; render(); }
+  },
   nav: d => { if (d.reset) { S.section = 'all'; S.filter = 'all'; S.grade = 'all'; S.subject = 'all'; S.teacher = 'all'; S.fo = {}; S.q = ''; } go(d.v); },
   google: async () => {
     const wantsTeacher = !!(document.querySelector('[name=teacher]') || {}).checked;
@@ -443,7 +468,7 @@ const ACT = {
 document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act]');
   if (!el || !ACT[el.dataset.act]) return;
-  try { await ACT[el.dataset.act](el.dataset); } catch (er) { console.error(er); say(errText(er)); render(); }
+  try { await ACT[el.dataset.act](el.dataset, el); } catch (er) { console.error(er); say(errText(er)); render(); }
 });
 
 const FORMS = {
@@ -522,4 +547,4 @@ document.addEventListener('change', e => {
 
 { const st2 = document.createElement('style'); st2.textContent = '.fbox{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:8px 0;padding:2px 10px}.fhead{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;color:inherit;font:inherit;font-weight:700;padding:10px 0;cursor:pointer}.fbox .chips{padding-bottom:8px}'; document.head.appendChild(st2); }
 
-{ const st3 = document.createElement('style'); st3.textContent = '.booklink{display:block;margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;color:inherit;text-decoration:none;background:rgba(255,255,255,.04)}nav{overflow-x:auto}nav button{padding-left:5px;padding-right:5px;font-size:13px;white-space:nowrap;flex:0 0 auto}'; document.head.appendChild(st3); }
+{ const st3 = document.createElement('style'); st3.textContent = '.booklink{display:block;margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;color:inherit;text-decoration:none;background:rgba(255,255,255,.04)}nav{overflow-x:auto}.brow{display:flex;gap:8px;align-items:stretch}.brow .booklink{flex:1;margin-top:8px}.star{margin-top:8px;padding:6px 10px;font-size:13px;background:transparent;border:1px solid var(--line);border-radius:10px;color:inherit;white-space:nowrap}.star.on{color:#fbbf24;border-color:#fbbf24}nav button{padding-left:5px;padding-right:5px;font-size:13px;white-space:nowrap;flex:0 0 auto}'; document.head.appendChild(st3); }
