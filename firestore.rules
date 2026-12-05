@@ -53,9 +53,12 @@ service cloud.firestore {
 
     match /enrollments/{eid} {
       allow get: if signedIn() && eid.matches(request.auth.uid + '_.*');
-      allow list: if signedIn() && resource.data.uid == request.auth.uid;
+      allow list: if signedIn() && (resource.data.uid == request.auth.uid
+        || resource.data.teacherUid == request.auth.uid);
       allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid
-        && eid == request.auth.uid + '_' + request.resource.data.courseId;
+        && eid == request.auth.uid + '_' + request.resource.data.courseId
+        && request.resource.data.teacherUid
+          == get(/databases/$(database)/documents/courses/$(request.resource.data.courseId)).data.teacherUid;
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
