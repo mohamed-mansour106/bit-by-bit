@@ -4,9 +4,11 @@ import { LOGO } from './logo.js';
 const { auth, db } = F;
 const $app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const SEC = { foundation: 'تأسيس', primary: 'ابتدائي', prep: 'إعدادي', secondary: 'ثانوي' };
+const secOpts = cur => '<option value="">اختار القسم</option>' + Object.keys(SEC).map(k => `<option value="${k}" ${cur === k ? 'selected' : ''}>${SEC[k]}</option>`).join('');
 const LV = { beginner: 'مبتدئ', intermediate: 'متوسط', advanced: 'متقدم' };
 
-const S = { user: null, profile: null, admin: false, view: 'auth', p: {}, msg: '', good: false, signingUp: false, authTab: 'login', filter: 'all', q: '', quizRes: null };
+const S = { user: null, profile: null, admin: false, view: 'auth', p: {}, msg: '', good: false, signingUp: false, authTab: 'login', filter: 'all', section: 'all', q: '', quizRes: null };
 
 function errText(e) {
   const c = (e && e.code) || '';
@@ -124,9 +126,10 @@ function vAuth() {
 async function vHome() {
   const all = await colSnap(F.query(F.collection(db, 'courses'), F.where('published', '==', true)));
   const q = (S.q || '').trim().toLowerCase();
-  const list = all.filter(c => (S.filter === 'all' || c.level === S.filter) && (!q || (c.title + ' ' + c.description).toLowerCase().includes(q)));
+  const list = all.filter(c => (S.filter === 'all' || c.level === S.filter) && (S.section === 'all' || c.section === S.section) && (!q || (c.title + ' ' + c.description).toLowerCase().includes(q)));
   const chip = (v, l) => `<button class="${S.filter === v ? 'on' : ''}" data-act="filter" data-v="${v}">${l}</button>`;
-  const card = c => `<div class="card click" data-act="course" data-id="${esc(c.id)}" data-text="${esc((c.title + ' ' + c.description).toLowerCase())}"><b>${esc(c.title)}</b><span class="tag">${LV[c.level] || ''}</span><div class="mut">${esc(c.description)}</div><div class="mut">المدرس: ${esc(c.teacherName)}</div></div>`;
+  const schip = (v, l) => `<button class="${S.section === v ? 'on' : ''}" data-act="section" data-v="${v}">${l}</button>`;
+  const card = c => `<div class="card click" data-act="course" data-id="${esc(c.id)}" data-text="${esc((c.title + ' ' + c.description).toLowerCase())}"><b>${esc(c.title)}</b>${SEC[c.section] ? `<span class="tag">${SEC[c.section]}</span>` : ''}<span class="tag">${LV[c.level] || ''}</span><div class="mut">${esc(c.description)}</div><div class="mut">المدرس: ${esc(c.teacherName)}</div></div>`;
   let top = '', rec = '';
   const st = streakNow();
   if (st > 0) top += `<div class="card streak">🔥 ${st} ${st === 1 ? 'يوم' : 'أيام'} ورا بعض</div>`;
@@ -140,13 +143,13 @@ async function vHome() {
     const nx = ls.find(l => !done.includes(l.id));
     if (nx) { top += `<div class="card click next" data-act="lesson" data-id="${esc(c.id)}" data-lid="${esc(nx.id)}"><div class="mut">الدرس الجاي</div><b>${esc(nx.title)}</b><div class="mut">${esc(c.title)}</div></div>`; break; }
   }
-  if (ens.length && !q && S.filter === 'all') {
+  if (ens.length && !q && S.filter === 'all' && S.section === 'all') {
     const cnt = {}; ens.forEach(e => { const c = all.find(x => x.id === e.courseId); if (c) cnt[c.level] = (cnt[c.level] || 0) + 1; });
     const lvl = Object.keys(cnt).sort((x, y) => cnt[y] - cnt[x])[0];
     const sug = all.filter(c => c.level === lvl && !ens.some(e => e.courseId === c.id)).slice(0, 3);
     if (sug.length) rec = `<h3>كورسات ليك</h3>` + sug.map(card).join('');
   }
-  return top + `<h2>الكورسات</h2><input id="q" type="search" placeholder="دور على كورس" value="${esc(S.q || '')}"><div class="chips">${chip('all', 'الكل')}${chip('beginner', 'مبتدئ')}${chip('intermediate', 'متوسط')}${chip('advanced', 'متقدم')}</div>` + rec +
+  return top + `<h2>الكورسات</h2><input id="q" type="search" placeholder="دور على كورس" value="${esc(S.q || '')}"><div class="chips">${schip('all', 'كل الأقسام')}${Object.keys(SEC).map(k => schip(k, SEC[k])).join('')}</div><div class="chips">${chip('all', 'الكل')}${chip('beginner', 'مبتدئ')}${chip('intermediate', 'متوسط')}${chip('advanced', 'متقدم')}</div>` + rec +
     (list.length ? '<div id="clist">' + list.map(card).join('') + '</div>' : '<div class="card mut">' + (q ? 'مفيش كورس بالاسم ده.' : 'لسه مفيش كورسات منشورة.') + '</div>');
 }
 
@@ -224,7 +227,7 @@ async function vMine() {
 async function vTeach() {
   const mine = await colSnap(F.query(F.collection(db, 'courses'), F.where('teacherUid', '==', S.user.uid)));
   return `<h2>كورساتي كمدرس</h2>` + mine.map(c => `<div class="card click" data-act="editcourse" data-id="${esc(c.id)}"><b>${esc(c.title)}</b><span class="tag">${LV[c.level] || ''}</span><span class="tag">${c.published ? 'منشور' : 'مسودة'}</span></div>`).join('') +
-    `<div class="card"><h3>كورس جديد</h3><form data-form="newcourse"><label>العنوان</label><input name="title" required maxlength="80"><label>الوصف</label><textarea name="description" required maxlength="1000"></textarea><label>المستوى</label><select name="level"><option value="beginner">مبتدئ</option><option value="intermediate">متوسط</option><option value="advanced">متقدم</option></select><button type="submit">إنشاء (مسودة)</button></form></div>`;
+    `<div class="card"><h3>كورس جديد</h3><form data-form="newcourse"><label>العنوان</label><input name="title" required maxlength="80"><label>الوصف</label><textarea name="description" required maxlength="1000"></textarea><label>القسم</label><select name="section" required>${secOpts('')}</select><label>المستوى</label><select name="level"><option value="beginner">مبتدئ</option><option value="intermediate">متوسط</option><option value="advanced">متقدم</option></select><button type="submit">إنشاء (مسودة)</button></form></div>`;
 }
 
 async function vEdit() {
@@ -235,7 +238,7 @@ async function vEdit() {
   const ls = await lessonsOf(cid);
   const sel = v => c.level === v ? 'selected' : '';
   return `<h2>تعديل الكورس</h2><div class="card"><form data-form="savecourse" data-id="${esc(cid)}"><label>العنوان</label><input name="title" required maxlength="80" value="${esc(c.title)}"><label>الوصف</label><textarea name="description" required maxlength="1000">${esc(c.description)}</textarea>
-    <label>المستوى</label><select name="level"><option value="beginner" ${sel('beginner')}>مبتدئ</option><option value="intermediate" ${sel('intermediate')}>متوسط</option><option value="advanced" ${sel('advanced')}>متقدم</option></select>
+    <label>القسم</label><select name="section" required>${secOpts(c.section)}</select><label>المستوى</label><select name="level"><option value="beginner" ${sel('beginner')}>مبتدئ</option><option value="intermediate" ${sel('intermediate')}>متوسط</option><option value="advanced" ${sel('advanced')}>متقدم</option></select>
     <label class="chk"><input type="checkbox" name="published" ${c.published ? 'checked' : ''}> منشور للطلاب</label><div class="row" style="margin-top:8px"><button type="submit">حفظ</button><button type="button" class="del" data-act="delcourse" data-id="${esc(cid)}">مسح الكورس</button></div></form></div>
     <h3>الدروس</h3>` + ls.map(l => `<div class="card lesson"><span>${l.order}. ${esc(l.title)}</span><span class="row"><button class="sec sm" data-act="editlesson" data-id="${esc(cid)}" data-lid="${esc(l.id)}">تعديل</button><button class="del sm" data-act="dellesson" data-id="${esc(cid)}" data-lid="${esc(l.id)}">مسح</button></span></div>`).join('') +
     lessonForm(cid, null, ls.length + 1) + `<button class="sec" data-act="course" data-id="${esc(cid)}" style="margin-top:8px">شوف الكورس</button>`;
@@ -339,6 +342,7 @@ const ACT = {
   retryquiz() { S.quizRes = null; render(); },
   tab: d => { S.authTab = d.v; S.msg = ''; render(); },
   filter: d => { S.filter = d.v; render(); },
+  section: d => { S.section = d.v; render(); },
   course: d => go('course', { id: d.id }),
   editcourse: d => go('editcourse', { id: d.id }),
   editlesson: d => go('editlesson', { id: d.id, lid: d.lid }),
@@ -405,11 +409,11 @@ const FORMS = {
     } finally { S.signingUp = false; }
   },
   async newcourse(f) {
-    const ref = await F.addDoc(F.collection(db, 'courses'), { title: f.elements.title.value.trim(), description: f.elements.description.value.trim(), level: f.elements.level.value, teacherUid: S.user.uid, teacherName: S.profile.name, published: false, createdAt: F.serverTimestamp() });
+    const ref = await F.addDoc(F.collection(db, 'courses'), { title: f.elements.title.value.trim(), description: f.elements.description.value.trim(), level: f.elements.level.value, section: f.elements.section.value, teacherUid: S.user.uid, teacherName: S.profile.name, published: false, createdAt: F.serverTimestamp() });
     go('editcourse', { id: ref.id });
   },
   async savecourse(f) {
-    await F.updateDoc(F.doc(db, 'courses', f.dataset.id), { title: f.elements.title.value.trim(), description: f.elements.description.value.trim(), level: f.elements.level.value, published: f.elements.published.checked });
+    await F.updateDoc(F.doc(db, 'courses', f.dataset.id), { title: f.elements.title.value.trim(), description: f.elements.description.value.trim(), level: f.elements.level.value, section: f.elements.section.value, published: f.elements.published.checked });
     say('اتحفظ', true); render();
   },
   async savelesson(f) {
@@ -448,3 +452,4 @@ document.addEventListener('input', e => {
   document.querySelectorAll('#clist .card').forEach(c => { c.style.display = !t || c.dataset.text.includes(t) ? '' : 'none'; });
 });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
