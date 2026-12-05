@@ -14,9 +14,10 @@ const GR = {
 };
 const grOpts = (sec, cur) => '<option value="">اختار الصف</option>' + Object.keys(GR[sec] || {}).map(k => `<option value="${k}" ${cur === k ? 'selected' : ''}>${GR[sec][k]}</option>`).join('');
 const SUBJ = { english: 'إنجليزي' };
+const BOOKS = {"primary": {"g1": [["الترم الأول", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary1/Term1/StudentBook/English_Prim1_Tr1.pdf"], ["الترم التاني", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary1/Term2/StudentBook/English_Prim1_Tr2.pdf"]], "g2": [["الترم الأول", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary2/Term1/StudentBook/English_Prim2_Tr1.pdf"], ["الترم التاني", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary2/Term2/StudentBook/English_Prim2_Tr2.pdf"]], "g3": [["الترم الأول", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary3/Term1/StudentBook/English_Prim3_Tr1.pdf"], ["الترم التاني", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary3/Term2/StudentBook/English_Prim3_Tr2.pdf"]], "g4": [["الترم الأول", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary4/Term1/StudentBook/English_Prim4_Tr1.pdf"], ["الترم التاني", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary4/Term2/StudentBook/English_Prim4_Tr2.pdf"]], "g5": [["الترم الأول", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary5/Term1/StudentBook/English_Prim5_Tr1.pdf"], ["الترم التاني", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary5/Term2/StudentBook/English_Prim5_Tr2.pdf"]], "g6": [["الترم الأول", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary6/Term1/StudentBook/English_Prim6_Tr1.pdf"], ["الترم التاني", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary6/Term2/StudentBook/English_Prim6_Tr2.pdf"]]}, "prep": {"g1": [["الترم الأول (2026/2027)", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory1/Term1/StudentBook/English_sec_lang_prep1_t1.pdf"]], "g2": [["الترم الأول (2026/2027)", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory2/Term1/StudentBook/English_sec_lang_prep2_t1.pdf"]], "g3": [["الترم الأول (2026/2027)", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory3/Term1/StudentBook/English_sec_lang_prep3_t1.pdf"], ["الترم التاني", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Prepratory/Prepratory3/Term2/StudentBook/English_Prp3_Tr2.pdf"]]}, "secondary": {"g1": [["الترم الأول (2025/2026)", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Secondry/Secondry1/Term1/StudentBook/English_1sec_t1.pdf"], ["الترم الأول - لغة أجنبية تانية (2026/2027)", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/English_second_language_secondary1.pdf"]], "g2": [["الترم الأول - لغة أجنبية تانية (2026/2027)", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/English_second_language_secondary2.pdf"]], "g3": [["الترم الأول (2026/2027)", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry3/Term1/StudentBook/English_language_Sec3_tr1.pdf"]]}};
 const LV = { beginner: 'مبتدئ', intermediate: 'متوسط', advanced: 'متقدم' };
 
-const S = { user: null, profile: null, admin: false, view: 'auth', p: {}, msg: '', good: false, signingUp: false, authTab: 'login', filter: 'all', section: 'all', grade: 'all', subject: 'all', teacher: 'all', fo: {}, q: '', quizRes: null };
+const S = { user: null, profile: null, admin: false, view: 'auth', p: {}, msg: '', good: false, signingUp: false, authTab: 'login', filter: 'all', section: 'all', grade: 'all', subject: 'all', teacher: 'all', fo: {}, bk: 'primary', q: '', quizRes: null };
 
 function errText(e) {
   const c = (e && e.code) || '';
@@ -114,7 +115,7 @@ function msgBox() { return S.msg ? `<div class="msg ${S.good ? 'good' : ''}">${e
 function nav() {
   if (!S.user) return '';
   const t = (v, l) => `<button data-act="nav" data-v="${v}" ${v === 'home' ? 'data-reset="1"' : ''} class="${S.view === v ? 'on' : ''}">${l}</button>`;
-  return `<nav>${t('home', 'الكورسات')}${t('mine', 'كورساتي')}${isTeacher() ? t('teach', 'تدريس') + t('stats', 'إحصائيات') : ''}${S.admin ? t('admin', 'إدارة') : ''}<button data-act="logout">خروج</button></nav>`;
+  return `<nav>${t('home', 'الكورسات')}${t('books', 'الكتب')}${t('mine', 'كورساتي')}${isTeacher() ? t('teach', 'تدريس') + t('stats', 'إحصائيات') : ''}${S.admin ? t('admin', 'إدارة') : ''}<button data-act="logout">خروج</button></nav>`;
 }
 
 function vAuth() {
@@ -316,7 +317,17 @@ async function vCert() {
     <div class="row noprint" style="margin-top:12px"><button class="ok" data-act="print">حمّل الشهادة PDF</button><button class="sec" data-act="course" data-id="${esc(cid)}">رجوع</button></div><p class="mut noprint">هتفتح شاشة الطباعة: اختار "حفظ كـ PDF".</p>`;
 }
 
-const VIEWS = { stats: vStats, cert: vCert, home: vHome, course: vCourse, lesson: vLesson, mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
+async function vBooks() {
+  const st = Object.keys(SEC).filter(k => BOOKS[k]);
+  const chips = st.map(k => `<button class="${S.bk === k ? 'on' : ''}" data-act="bookstage" data-v="${k}">${SEC[k]}</button>`).join('');
+  const gm = GR[S.bk] || {};
+  const rows = Object.keys(gm).map(g => {
+    const bs = (BOOKS[S.bk] || {})[g] || [];
+    return `<div class="card"><b>${gm[g]}</b><div class="mut">إنجليزي</div>` + (bs.length ? bs.map(b => `<a class="booklink" href="${esc(b[1])}" target="_blank" rel="noopener noreferrer">${esc(b[0])}</a>`).join('') : '<div class="mut" style="margin-top:6px">لسه مفيش لينك رسمي متأكد منه للصف ده.</div>') + '</div>';
+  }).join('');
+  return `<h2>الكتب المدرسية</h2><div class="mut">اللينكات من موقع وزارة التربية والتعليم الرسمي، والكتاب بيتفتح من مصدره.</div><div class="chips">${chips}</div>` + rows;
+}
+const VIEWS = { books: vBooks, stats: vStats, cert: vCert, home: vHome, course: vCourse, lesson: vLesson, mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
 
 async function render() {
   let body;
@@ -332,6 +343,7 @@ async function render() {
 
 /* ---------- actions ---------- */
 const ACT = {
+  bookstage: d => { S.bk = d.v; render(); },
   nav: d => { if (d.reset) { S.section = 'all'; S.filter = 'all'; S.grade = 'all'; S.subject = 'all'; S.teacher = 'all'; S.fo = {}; S.q = ''; } go(d.v); },
   google: async () => {
     const wantsTeacher = !!(document.querySelector('[name=teacher]') || {}).checked;
@@ -493,3 +505,5 @@ document.addEventListener('change', e => {
 
 
 { const st2 = document.createElement('style'); st2.textContent = '.fbox{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:8px 0;padding:2px 10px}.fhead{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;color:inherit;font:inherit;font-weight:700;padding:10px 0;cursor:pointer}.fbox .chips{padding-bottom:8px}'; document.head.appendChild(st2); }
+
+{ const st3 = document.createElement('style'); st3.textContent = '.booklink{display:block;margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;color:inherit;text-decoration:none;background:rgba(255,255,255,.04)}nav button{padding-left:6px;padding-right:6px}'; document.head.appendChild(st3); }
