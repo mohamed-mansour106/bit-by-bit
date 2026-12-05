@@ -184,8 +184,8 @@ async function vLesson() {
   const pr = await F.getDoc(F.doc(db, 'progress', eid(cid)));
   const done = pr.exists() ? (pr.data().done || []) : [];
   const isDone = done.includes(lid);
-  const yid = ytId(l.videoUrl || ''); const link = !yid && l.videoUrl ? safeUrl(l.videoUrl) : null;
-  const vid = yid ? `<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${yid}" allowfullscreen loading="lazy"></iframe></div>` : (link ? `<p><a href="${esc(link)}" target="_blank" rel="noopener noreferrer">رابط الفيديو</a></p>` : '');
+  const yid = ytId(l.videoUrl || ''); const mp4 = /^https:\/\/github\.com\/mohamed-mansour106\/bit-by-bit\/releases\/download\/[\w.\-]+\/[\w.\-]+\.mp4$/.test(l.videoUrl || '') ? l.videoUrl : null; const link = !yid && !mp4 && l.videoUrl ? safeUrl(l.videoUrl) : null;
+  const vid = mp4 ? `<div class="vid"><video controls playsinline preload="metadata" src="${esc(mp4)}" style="position:absolute;inset:0;width:100%;height:100%;background:#000"></video></div>` : yid ? `<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${yid}" allowfullscreen loading="lazy"></iframe></div>` : (link ? `<p><a href="${esc(link)}" target="_blank" rel="noopener noreferrer">رابط الفيديو</a></p>` : '');
   const enrolled = (await F.getDoc(F.doc(db, 'enrollments', eid(cid)))).exists();
   const quiz = parseQuiz(l.quizText);
   const last = pr.exists() && pr.data().quizzes ? pr.data().quizzes[lid] : null;
