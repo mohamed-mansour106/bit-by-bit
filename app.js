@@ -516,14 +516,18 @@ document.addEventListener('submit', async e => {
   if (btn) btn.disabled = false;
 });
 
+let splashDone = false;
+const hideSplash = () => { if (splashDone) return; splashDone = true; const sp = document.getElementById('splash'); if (!sp) return; sp.classList.add('hide'); setTimeout(() => sp.remove(), 700); };
+setTimeout(hideSplash, 10000);
 F.onAuthStateChanged(auth, async u => {
-  if (S.signingUp) return;
+  if (S.signingUp) { hideSplash(); return; }
   S.user = u;
   if (u) {
     try { await loadProfile(); if (S.view === 'auth') S.view = 'home'; }
     catch (e) { console.error(e); S.msg = errText(e); S.good = false; }
   } else { S.profile = null; S.admin = false; S.view = 'auth'; }
-  render();
+  await render();
+  hideSplash();
 });
 render();
 
@@ -533,7 +537,13 @@ document.addEventListener('input', e => {
   const t = S.q.trim().toLowerCase();
   document.querySelectorAll('#clist .card').forEach(c => { c.style.display = !t || c.dataset.text.includes(t) ? '' : 'none'; });
 });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) {
+  const hadSW = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadSW && !window.__rl && !(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName))) { window.__rl = 1; location.reload(); }
+  });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
+}
 
 
 
