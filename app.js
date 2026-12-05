@@ -6,6 +6,13 @@ const $app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SEC = { foundation: 'تأسيس', primary: 'ابتدائي', prep: 'إعدادي', secondary: 'ثانوي' };
 const secOpts = cur => '<option value="">اختار القسم</option>' + Object.keys(SEC).map(k => `<option value="${k}" ${cur === k ? 'selected' : ''}>${SEC[k]}</option>`).join('');
+const GR = {
+  foundation: { kg: 'مرحلة الحضانة (KG)', fp: 'تأسيس للابتدائي', fe: 'تأسيس للإعدادي', fs: 'تأسيس للثانوي' },
+  primary: { g1: 'الصف الأول الابتدائي', g2: 'الصف الثاني الابتدائي', g3: 'الصف الثالث الابتدائي', g4: 'الصف الرابع الابتدائي', g5: 'الصف الخامس الابتدائي', g6: 'الصف السادس الابتدائي' },
+  prep: { g1: 'الصف الأول الإعدادي', g2: 'الصف الثاني الإعدادي', g3: 'الصف الثالث الإعدادي' },
+  secondary: { g1: 'الصف الأول الثانوي', g2: 'الصف الثاني الثانوي', g3: 'الصف الثالث الثانوي' }
+};
+const grOpts = (sec, cur) => '<option value="">اختار الصف</option>' + Object.keys(GR[sec] || {}).map(k => `<option value="${k}" ${cur === k ? 'selected' : ''}>${GR[sec][k]}</option>`).join('');
 const LV = { beginner: 'مبتدئ', intermediate: 'متوسط', advanced: 'متقدم' };
 
 const S = { user: null, profile: null, admin: false, view: 'auth', p: {}, msg: '', good: false, signingUp: false, authTab: 'login', filter: 'all', section: 'all', q: '', quizRes: null };
@@ -105,7 +112,7 @@ function header() {
 function msgBox() { return S.msg ? `<div class="msg ${S.good ? 'good' : ''}">${esc(S.msg)}</div>` : ''; }
 function nav() {
   if (!S.user) return '';
-  const t = (v, l) => `<button data-act="nav" data-v="${v}" class="${S.view === v ? 'on' : ''}">${l}</button>`;
+  const t = (v, l) => `<button data-act="nav" data-v="${v}" ${v === 'home' ? 'data-reset="1"' : ''} class="${S.view === v ? 'on' : ''}">${l}</button>`;
   return `<nav>${t('home', 'الكورسات')}${t('mine', 'كورساتي')}${isTeacher() ? t('teach', 'تدريس') + t('stats', 'إحصائيات') : ''}${S.admin ? t('admin', 'إدارة') : ''}<button data-act="logout">خروج</button></nav>`;
 }
 
@@ -126,7 +133,7 @@ function vAuth() {
 async function vHome() {
   const all = await colSnap(F.query(F.collection(db, 'courses'), F.where('published', '==', true)));
   const q = (S.q || '').trim().toLowerCase();
-  const list = all.filter(c => (S.filter === 'all' || c.level === S.filter) && (S.section === 'all' || c.section === S.section) && (!q || (c.title + ' ' + c.description).toLowerCase().includes(q)));
+  const list = all.filter(c => (S.filter === 'all' || c.level === S.filter) && (S.section === 'all' || (S.section === 'none' ? !SEC[c.section] : c.section === S.section)) && (!q || (c.title + ' ' + c.description).toLowerCase().includes(q)));
   const chip = (v, l) => `<button class="${S.filter === v ? 'on' : ''}" data-act="filter" data-v="${v}">${l}</button>`;
   const schip = (v, l) => `<button class="${S.section === v ? 'on' : ''}" data-act="section" data-v="${v}">${l}</button>`;
   const card = c => `<div class="card click" data-act="course" data-id="${esc(c.id)}" data-text="${esc((c.title + ' ' + c.description).toLowerCase())}"><b>${esc(c.title)}</b>${SEC[c.section] ? `<span class="tag">${SEC[c.section]}</span>` : ''}<span class="tag">${LV[c.level] || ''}</span><div class="mut">${esc(c.description)}</div><div class="mut">المدرس: ${esc(c.teacherName)}</div></div>`;
@@ -149,8 +156,18 @@ async function vHome() {
     const sug = all.filter(c => c.level === lvl && !ens.some(e => e.courseId === c.id)).slice(0, 3);
     if (sug.length) rec = `<h3>كورسات ليك</h3>` + sug.map(card).join('');
   }
-  return top + `<h2>الكورسات</h2><input id="q" type="search" placeholder="دور على كورس" value="${esc(S.q || '')}"><div class="chips">${schip('all', 'كل الأقسام')}${Object.keys(SEC).map(k => schip(k, SEC[k])).join('')}</div><div class="chips">${chip('all', 'الكل')}${chip('beginner', 'مبتدئ')}${chip('intermediate', 'متوسط')}${chip('advanced', 'متقدم')}</div>` + rec +
-    (list.length ? '<div id="clist">' + list.map(card).join('') + '</div>' : '<div class="card mut">' + (q ? 'مفيش كورس بالاسم ده.' : 'لسه مفيش كورسات منشورة.') + '</div>');
+  if (S.section === 'all') {
+    const n = k => all.filter(c => k === 'none' ? !SEC[c.section] : c.section === k).length;
+    const sc = (k, l) => `<div class="card click" data-act="section" data-v="${k}"><b>${l}</b><div class="mut">${n(k)} كورس</div></div>`;
+    return top + `<h2>الأقسام</h2>` + Object.keys(SEC).map(k => sc(k, SEC[k])).join('') + (n('none') ? sc('none', 'كورسات تانية') : '') + rec;
+  }
+  const gm = GR[S.section] || {};
+  const groups = Object.keys(gm).map(k => ({ name: gm[k], items: list.filter(c => c.grade === k) }));
+  const other = list.filter(c => !gm[c.grade]);
+  if (other.length) groups.push({ name: 'غير محدد الصف', items: other });
+  const secName = S.section === 'none' ? 'كورسات تانية' : SEC[S.section];
+  return top + `<div class="row"><button class="sec sm" data-act="section" data-v="all">رجوع للأقسام</button></div><h2>${secName}</h2><input id="q" type="search" placeholder="دور على كورس" value="${esc(S.q || '')}"><div class="chips">${chip('all', 'الكل')}${chip('beginner', 'مبتدئ')}${chip('intermediate', 'متوسط')}${chip('advanced', 'متقدم')}</div>` +
+    '<div id="clist">' + groups.map(g => `<details class="grp" ${q || g.items.length ? 'open' : ''}><summary>${g.name} <span class="mut">(${g.items.length})</span></summary>${g.items.length ? g.items.map(card).join('') : '<div class="mut" style="padding:6px 2px">لسه مفيش كورسات هنا.</div>'}</details>`).join('') + '</div>';
 }
 
 async function vCourse() {
@@ -227,7 +244,7 @@ async function vMine() {
 async function vTeach() {
   const mine = await colSnap(F.query(F.collection(db, 'courses'), F.where('teacherUid', '==', S.user.uid)));
   return `<h2>كورساتي كمدرس</h2>` + mine.map(c => `<div class="card click" data-act="editcourse" data-id="${esc(c.id)}"><b>${esc(c.title)}</b><span class="tag">${LV[c.level] || ''}</span><span class="tag">${c.published ? 'منشور' : 'مسودة'}</span></div>`).join('') +
-    `<div class="card"><h3>كورس جديد</h3><form data-form="newcourse"><label>العنوان</label><input name="title" required maxlength="80"><label>الوصف</label><textarea name="description" required maxlength="1000"></textarea><label>القسم</label><select name="section" required>${secOpts('')}</select><label>المستوى</label><select name="level"><option value="beginner">مبتدئ</option><option value="intermediate">متوسط</option><option value="advanced">متقدم</option></select><button type="submit">إنشاء (مسودة)</button></form></div>`;
+    `<div class="card"><h3>كورس جديد</h3><form data-form="newcourse"><label>العنوان</label><input name="title" required maxlength="80"><label>الوصف</label><textarea name="description" required maxlength="1000"></textarea><label>القسم</label><select name="section" required>${secOpts('')}</select><label>الصف</label><select name="grade" required>${grOpts('', '')}</select><label>المستوى</label><select name="level"><option value="beginner">مبتدئ</option><option value="intermediate">متوسط</option><option value="advanced">متقدم</option></select><button type="submit">إنشاء (مسودة)</button></form></div>`;
 }
 
 async function vEdit() {
@@ -238,7 +255,7 @@ async function vEdit() {
   const ls = await lessonsOf(cid);
   const sel = v => c.level === v ? 'selected' : '';
   return `<h2>تعديل الكورس</h2><div class="card"><form data-form="savecourse" data-id="${esc(cid)}"><label>العنوان</label><input name="title" required maxlength="80" value="${esc(c.title)}"><label>الوصف</label><textarea name="description" required maxlength="1000">${esc(c.description)}</textarea>
-    <label>القسم</label><select name="section" required>${secOpts(c.section)}</select><label>المستوى</label><select name="level"><option value="beginner" ${sel('beginner')}>مبتدئ</option><option value="intermediate" ${sel('intermediate')}>متوسط</option><option value="advanced" ${sel('advanced')}>متقدم</option></select>
+    <label>القسم</label><select name="section" required>${secOpts(c.section)}</select><label>الصف</label><select name="grade" required>${grOpts(c.section, c.grade)}</select><label>المستوى</label><select name="level"><option value="beginner" ${sel('beginner')}>مبتدئ</option><option value="intermediate" ${sel('intermediate')}>متوسط</option><option value="advanced" ${sel('advanced')}>متقدم</option></select>
     <label class="chk"><input type="checkbox" name="published" ${c.published ? 'checked' : ''}> منشور للطلاب</label><div class="row" style="margin-top:8px"><button type="submit">حفظ</button><button type="button" class="del" data-act="delcourse" data-id="${esc(cid)}">مسح الكورس</button></div></form></div>
     <h3>الدروس</h3>` + ls.map(l => `<div class="card lesson"><span>${l.order}. ${esc(l.title)}</span><span class="row"><button class="sec sm" data-act="editlesson" data-id="${esc(cid)}" data-lid="${esc(l.id)}">تعديل</button><button class="del sm" data-act="dellesson" data-id="${esc(cid)}" data-lid="${esc(l.id)}">مسح</button></span></div>`).join('') +
     lessonForm(cid, null, ls.length + 1) + `<button class="sec" data-act="course" data-id="${esc(cid)}" style="margin-top:8px">شوف الكورس</button>`;
@@ -307,7 +324,7 @@ async function render() {
 
 /* ---------- actions ---------- */
 const ACT = {
-  nav: d => go(d.v),
+  nav: d => { if (d.reset) { S.section = 'all'; S.filter = 'all'; S.q = ''; } go(d.v); },
   google: async () => {
     const wantsTeacher = !!(document.querySelector('[name=teacher]') || {}).checked;
     S.signingUp = true;
@@ -342,7 +359,7 @@ const ACT = {
   retryquiz() { S.quizRes = null; render(); },
   tab: d => { S.authTab = d.v; S.msg = ''; render(); },
   filter: d => { S.filter = d.v; render(); },
-  section: d => { S.section = d.v; render(); },
+  section: d => { S.section = d.v; S.filter = 'all'; S.q = ''; render(); },
   course: d => go('course', { id: d.id }),
   editcourse: d => go('editcourse', { id: d.id }),
   editlesson: d => go('editlesson', { id: d.id, lid: d.lid }),
@@ -409,11 +426,11 @@ const FORMS = {
     } finally { S.signingUp = false; }
   },
   async newcourse(f) {
-    const ref = await F.addDoc(F.collection(db, 'courses'), { title: f.elements.title.value.trim(), description: f.elements.description.value.trim(), level: f.elements.level.value, section: f.elements.section.value, teacherUid: S.user.uid, teacherName: S.profile.name, published: false, createdAt: F.serverTimestamp() });
+    const ref = await F.addDoc(F.collection(db, 'courses'), { title: f.elements.title.value.trim(), description: f.elements.description.value.trim(), level: f.elements.level.value, section: f.elements.section.value, grade: f.elements.grade.value, teacherUid: S.user.uid, teacherName: S.profile.name, published: false, createdAt: F.serverTimestamp() });
     go('editcourse', { id: ref.id });
   },
   async savecourse(f) {
-    await F.updateDoc(F.doc(db, 'courses', f.dataset.id), { title: f.elements.title.value.trim(), description: f.elements.description.value.trim(), level: f.elements.level.value, section: f.elements.section.value, published: f.elements.published.checked });
+    await F.updateDoc(F.doc(db, 'courses', f.dataset.id), { title: f.elements.title.value.trim(), description: f.elements.description.value.trim(), level: f.elements.level.value, section: f.elements.section.value, grade: f.elements.grade.value, published: f.elements.published.checked });
     say('اتحفظ', true); render();
   },
   async savelesson(f) {
@@ -449,7 +466,15 @@ document.addEventListener('input', e => {
   if (e.target.id !== 'q') return;
   S.q = e.target.value;
   const t = S.q.trim().toLowerCase();
+  document.querySelectorAll('#clist details').forEach(d => { if (t) d.open = true; });
   document.querySelectorAll('#clist .card').forEach(c => { c.style.display = !t || c.dataset.text.includes(t) ? '' : 'none'; });
 });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
+
+
+document.addEventListener('change', e => {
+  if (e.target.name !== 'section') return;
+  const g = e.target.form && e.target.form.elements.grade; if (g) g.innerHTML = grOpts(e.target.value, '');
+});
+{ const st = document.createElement('style'); st.textContent = '.grp{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 12px;margin:10px 0}.grp>summary{cursor:pointer;font-weight:700;padding:10px 0}.grp .card{margin:8px 0}'; document.head.appendChild(st); }
