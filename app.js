@@ -15,7 +15,7 @@ const GR = {
 const grOpts = (sec, cur) => '<option value="">اختار الصف</option>' + Object.keys(GR[sec] || {}).map(k => `<option value="${k}" ${cur === k ? 'selected' : ''}>${GR[sec][k]}</option>`).join('');
 const LV = { beginner: 'مبتدئ', intermediate: 'متوسط', advanced: 'متقدم' };
 
-const S = { user: null, profile: null, admin: false, view: 'auth', p: {}, msg: '', good: false, signingUp: false, authTab: 'login', filter: 'all', section: 'all', q: '', quizRes: null };
+const S = { user: null, profile: null, admin: false, view: 'auth', p: {}, msg: '', good: false, signingUp: false, authTab: 'login', filter: 'all', section: 'all', grade: 'all', q: '', quizRes: null };
 
 function errText(e) {
   const c = (e && e.code) || '';
@@ -133,7 +133,7 @@ function vAuth() {
 async function vHome() {
   const all = await colSnap(F.query(F.collection(db, 'courses'), F.where('published', '==', true)));
   const q = (S.q || '').trim().toLowerCase();
-  const list = all.filter(c => (S.filter === 'all' || c.level === S.filter) && (S.section === 'all' || (S.section === 'none' ? !SEC[c.section] : c.section === S.section)) && (!q || (c.title + ' ' + c.description).toLowerCase().includes(q)));
+  const list = all.filter(c => (S.filter === 'all' || c.level === S.filter) && (S.grade === 'all' || c.grade === S.grade) && (S.section === 'all' || (S.section === 'none' ? !SEC[c.section] : c.section === S.section)) && (!q || (c.title + ' ' + c.description).toLowerCase().includes(q)));
   const chip = (v, l) => `<button class="${S.filter === v ? 'on' : ''}" data-act="filter" data-v="${v}">${l}</button>`;
   const schip = (v, l) => `<button class="${S.section === v ? 'on' : ''}" data-act="section" data-v="${v}">${l}</button>`;
   const card = c => `<div class="card click" data-act="course" data-id="${esc(c.id)}" data-text="${esc((c.title + ' ' + c.description).toLowerCase())}"><b>${esc(c.title)}</b>${SEC[c.section] ? `<span class="tag">${SEC[c.section]}</span>` : ''}<span class="tag">${LV[c.level] || ''}</span><div class="mut">${esc(c.description)}</div><div class="mut">المدرس: ${esc(c.teacherName)}</div></div>`;
@@ -162,12 +162,11 @@ async function vHome() {
     return top + `<h2>الأقسام</h2>` + Object.keys(SEC).map(k => sc(k, SEC[k])).join('') + (n('none') ? sc('none', 'كورسات تانية') : '') + rec;
   }
   const gm = GR[S.section] || {};
-  const groups = Object.keys(gm).map(k => ({ name: gm[k], items: list.filter(c => c.grade === k) }));
-  const other = list.filter(c => !gm[c.grade]);
-  if (other.length) groups.push({ name: 'غير محدد الصف', items: other });
+  const gchip = (v, l) => `<button class="${S.grade === v ? 'on' : ''}" data-act="grade" data-v="${v}">${l}</button>`;
   const secName = S.section === 'none' ? 'كورسات تانية' : SEC[S.section];
   return top + `<div class="row"><button class="sec sm" data-act="section" data-v="all">رجوع للأقسام</button></div><h2>${secName}</h2><input id="q" type="search" placeholder="دور على كورس" value="${esc(S.q || '')}"><div class="chips">${chip('all', 'الكل')}${chip('beginner', 'مبتدئ')}${chip('intermediate', 'متوسط')}${chip('advanced', 'متقدم')}</div>` +
-    '<div id="clist">' + groups.map(g => `<details class="grp" ${q || g.items.length ? 'open' : ''}><summary>${g.name} <span class="mut">(${g.items.length})</span></summary>${g.items.length ? g.items.map(card).join('') : '<div class="mut" style="padding:6px 2px">لسه مفيش كورسات هنا.</div>'}</details>`).join('') + '</div>';
+    `<div class="chips">${gchip('all', 'كل الصفوف')}${Object.keys(gm).map(k => gchip(k, gm[k])).join('')}</div>` +
+    (list.length ? '<div id="clist">' + list.map(card).join('') + '</div>' : '<div class="card mut">' + (q ? 'مفيش كورس بالاسم ده.' : 'لسه مفيش كورسات في الصف ده.') + '</div>');
 }
 
 async function vCourse() {
@@ -324,7 +323,7 @@ async function render() {
 
 /* ---------- actions ---------- */
 const ACT = {
-  nav: d => { if (d.reset) { S.section = 'all'; S.filter = 'all'; S.q = ''; } go(d.v); },
+  nav: d => { if (d.reset) { S.section = 'all'; S.filter = 'all'; S.grade = 'all'; S.q = ''; } go(d.v); },
   google: async () => {
     const wantsTeacher = !!(document.querySelector('[name=teacher]') || {}).checked;
     S.signingUp = true;
@@ -358,8 +357,9 @@ const ACT = {
   },
   retryquiz() { S.quizRes = null; render(); },
   tab: d => { S.authTab = d.v; S.msg = ''; render(); },
+  grade: d => { S.grade = d.v; render(); },
   filter: d => { S.filter = d.v; render(); },
-  section: d => { S.section = d.v; S.filter = 'all'; S.q = ''; render(); },
+  section: d => { S.section = d.v; S.filter = 'all'; S.grade = 'all'; S.q = ''; render(); },
   course: d => go('course', { id: d.id }),
   editcourse: d => go('editcourse', { id: d.id }),
   editlesson: d => go('editlesson', { id: d.id, lid: d.lid }),
@@ -466,7 +466,6 @@ document.addEventListener('input', e => {
   if (e.target.id !== 'q') return;
   S.q = e.target.value;
   const t = S.q.trim().toLowerCase();
-  document.querySelectorAll('#clist details').forEach(d => { if (t) d.open = true; });
   document.querySelectorAll('#clist .card').forEach(c => { c.style.display = !t || c.dataset.text.includes(t) ? '' : 'none'; });
 });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -478,3 +477,4 @@ document.addEventListener('change', e => {
   const g = e.target.form && e.target.form.elements.grade; if (g) g.innerHTML = grOpts(e.target.value, '');
 });
 { const st = document.createElement('style'); st.textContent = '.grp{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 12px;margin:10px 0}.grp>summary{cursor:pointer;font-weight:700;padding:10px 0}.grp .card{margin:8px 0}'; document.head.appendChild(st); }
+
