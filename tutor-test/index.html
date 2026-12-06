@@ -113,6 +113,7 @@ try {
   }, (ev) => {
     if (ev.lengthComputable) status("Loading avatar " + Math.min(100, Math.round(ev.loaded/ev.total*100)) + "%");
   });
+  window.__head = head;
   status("Avatar ready. Loading voice engine...");
 } catch (e) {
   status("Avatar failed to load: " + e);
@@ -162,6 +163,7 @@ async function loadHeadTTS() {
       dictionaryURL: "https://cdn.jsdelivr.net/npm/@met4citizen/headtts@1.4/dictionaries/"
     });
     headtts.onmessage = (m) => {
+      window.__audioMsgs = (window.__audioMsgs || 0) + (m.type === "audio" ? 1 : 0);
       if (m.type === "audio" && head) {
         try { head.speakAudio(m.data); } catch(e) { console.error(e); }
       } else if (m.type === "error") {
