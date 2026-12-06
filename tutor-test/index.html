@@ -83,27 +83,45 @@ const SYS = {
   ar: "أنت نور، معلمة لطيفة لطلاب المدارس في مصر. اجعلي كل رد قصيرًا: جملة إلى ثلاث جمل بسيطة. ردي باللغة العربية فقط."
 };
 
-// Gemini key: from URL hash (#key=...) then kept in localStorage. Never in the file.
-let geminiKey = "";
-if (location.hash.startsWith("#key=")) {
-  geminiKey = decodeURIComponent(location.hash.slice(5));
-  try { localStorage.setItem("tutor_gemini_key", geminiKey); } catch(e) {}
-  history.replaceState(null, "", location.pathname);
-} else {
-  try { geminiKey = localStorage.getItem("tutor_gemini_key") || ""; } catch(e) {}
-}
-const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
+// Free proxy on Cloudflare Workers holds the Gemini key. No key in this file or in the link.
+const PROXY_URL = "https://bitbybit-tutor-proxy.ofu-mansour.workers.dev/";
 
 // ---------- avatar ----------
 let head = null;
 let speaking = false;
 const nodeAvatar = $("avatar");
+// crude mouth motion for browser-TTS (Arabic / fallback): oscillate jawOpen while speaking
+let crudeMouthUntil = 0;
+function updateMouth(dt) {
+  if (!head || !head.scene) return;
+  const active = performance.now() < crudeMouthUntil;
+  const t = performance.now() / 1000;
+  const v = active ? (0.15 + 0.45 * Math.abs(Math.sin(t * 11) * Math.sin(t * 4.7))) : 0;
+  try {
+    head.scene.traverse((o) => {
+      if (o.morphTargetDictionary) {
+        for (const name of ["jawOpen", "mouthOpen"]) {
+          const idx = o.morphTargetDictionary[name];
+          if (idx !== undefined) {
+            if (active) o.morphTargetInfluences[idx] = v;
+            else if (o.morphTargetInfluences[idx] > 0 && !head.isSpeaking) o.morphTargetInfluences[idx] = 0;
+          }
+        }
+      }
+    });
+  } catch(e) {}
+}
+
+// test hook: simulate speech-driven mouth for 3 s
+window.__testMouth = () => { crudeMouthUntil = performance.now() + 3000; };
+
 try {
   head = new TalkingHead(nodeAvatar, {
     lipsyncModules: ["en"],
     cameraView: "upper",
     cameraRotateEnable: false,
-    avatarMood: "neutral"
+    avatarMood: "neutral",
+    update: updateMouth,
   });
   await head.showAvatar({
     url: "https://cdn.jsdelivr.net/gh/met4citizen/TalkingHead@1.8/avatars/brunette.glb",
@@ -119,34 +137,7 @@ try {
   status("Avatar failed to load: " + e);
 }
 
-// crude mouth motion for browser-TTS (Arabic / fallback): oscillate jawOpen while speaking
-let crudeMouthUntil = 0;
-if (head) {
-  const origUpdate = null;
-  head.update = (dt) => {
-    if (performance.now() < crudeMouthUntil && head.avatar) {
-      const t = performance.now() / 1000;
-      const v = 0.15 + 0.45 * Math.abs(Math.sin(t * 11) * Math.sin(t * 4.7));
-      try {
-        head.avatarMorphTargetInfluences && 0; // placeholder, real write below
-      } catch(e) {}
-      try {
-        const mt = head.avatar.head ? head.avatar.head.morphTargetDictionary : null;
-      } catch(e) {}
-      // write directly to all morph-target meshes
-      try {
-        head.scene.traverse((o) => {
-          if (o.morphTargetDictionary) {
-            for (const name of ["jawOpen","mouthOpen"]) {
-              const i = o.morphTargetDictionary[name];
-              if (i !== undefined) o.morphTargetInfluences[i] = v;
-            }
-          }
-        });
-      } catch(e) {}
-    }
-  };
-}
+
 
 // ---------- English neural TTS (HeadTTS / Kokoro, in-browser, MIT) ----------
 let headtts = null;
@@ -157,7 +148,7 @@ async function loadHeadTTS() {
       endpoints: ["webgpu", "wasm"],
       languages: ["en-us"],
       voices: ["af_bella"],
-      dtypeWebgpu: "q8",
+      dtypeWebgpu: "q4",
       dtypeWasm: "q4",
       workerModule: "https://cdn.jsdelivr.net/npm/@met4citizen/headtts@1.4/modules/worker-tts.mjs",
       dictionaryURL: "https://cdn.jsdelivr.net/npm/@met4citizen/headtts@1.4/dictionaries/"
@@ -185,6 +176,13 @@ if (head) {
   status(enVoiceReady
     ? "Ready. English: neural voice with real lip-sync. Arabic: device voice (approximate mouth)."
     : "Ready. Using device voices for both languages (approximate mouth motion).");
+  // background retry once after 25 s (first attempt may fail on slow mobile data)
+  if (!enVoiceReady) {
+    setTimeout(async () => {
+      const ok = await loadHeadTTS();
+      if (ok) { enVoiceReady = true; status("Neural English voice ready. Real lip-sync on."); }
+    }, 25000);
+  }
 }
 
 // ---------- browser TTS fallback (Arabic, and EN if HeadTTS failed) ----------
@@ -216,54 +214,55 @@ async function speak(text) {
   }
 }
 
-// ---------- AI reply ----------
-async function askGemini(userText, history) {
-  const body = {
-    system_instruction: { parts: [{ text: SYS[lang] }] },
-    contents: history.concat([{ role: "user", parts: [{ text: userText }] }])
-  };
-  let lastErr = null;
-  for (const m of GEMINI_MODELS) {
-    try {
-      const url = "https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent";
-      const ac = new AbortController();
-      const to = setTimeout(() => ac.abort(), 20000);
-      const r = await fetch(url, {
-        method: "POST",
-        headers: { "x-goog-api-key": geminiKey, "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-        signal: ac.signal
-      });
-      clearTimeout(to);
-      if (!r.ok) throw new Error("Gemini " + m + " HTTP " + r.status);
-      const d = await r.json();
-      document.getElementById("aiState").textContent = "AI: Gemini (" + m + ")";
-      return d.candidates[0].content.parts.filter(p=>p.text).map(p => p.text).join("").trim();
-    } catch (e) { lastErr = e; }
-  }
-  throw lastErr || new Error("Gemini failed");
-}
-
-async function askPollinations(userText) {
-  const url = "https://text.pollinations.ai/" + encodeURIComponent(userText)
-    + "?model=openai&system=" + encodeURIComponent(SYS[lang]);
-  const r = await fetch(url);
-  if (!r.ok) throw new Error("Pollinations HTTP " + r.status);
-  return (await r.text()).trim();
-}
-
+// ---------- AI reply (via free proxy; no key here) ----------
 const chatHist = []; // gemini-format turns
-$("aiState").textContent = geminiKey ? "AI: Gemini (free tier)" : "AI: Pollinations free (1 reply / 45 s)";
 
-async function getReply(userText) {
-  if (geminiKey) {
-    const t = await askGemini(userText, chatHist.slice(-8));
-    chatHist.push({ role: "user", parts: [{ text: userText }] });
-    chatHist.push({ role: "model", parts: [{ text: t }] });
-    return t;
-  }
-  return await askPollinations(userText);
+// ---------- app content grounding ----------
+const NO_CTX = {
+  en: "\n\nNo matching app content was found for this question. If it asks about Bit by Bit lessons or books, say honestly that this is not covered in the app yet.",
+  ar: "\n\nلم يتم العثور على محتوى مطابق في التطبيق لهذا السؤال. إذا كان السؤال عن دروس أو كتب التطبيق، قولي بصراحة إن هذا غير موجود في التطبيق بعد."
+};
+let appContent = [];
+fetch("content.json").then(r => r.json()).then(c => { appContent = c; }).catch(() => {});
+function findContext(q) {
+  if (!appContent.length) return "";
+  const stop = new Set(["the","a","an","is","are","what","who","how","do","does","did","in","on","of","to","and","or","i","you","we","they","he","she","it","my","your","me","about","can","could","please","tell","mean","means","unit","lesson"]);
+  const words = q.toLowerCase().replace(/[^a-z0-9\u0600-\u06FF ]/g, " ").split(/\s+/).filter(w => w.length > 2 && !stop.has(w));
+  if (!words.length) return "";
+  const scored = appContent.map(c => {
+    const t = c.text.toLowerCase();
+    let sc = 0;
+    for (const w of words) { const n = t.split(w).length - 1; sc += Math.min(n, 3); }
+    return { c, sc };
+  }).filter(x => x.sc > 1).sort((a, b) => b.sc - a.sc).slice(0, 4);
+  let out = "", total = 0;
+  for (const x of scored) { if (total + x.c.text.length > 6000) break; out += x.c.text + "\n---\n"; total += x.c.text.length; }
+  return out;
 }
+
+async function askAI(userText) {
+  const contents = chatHist.slice(-8).concat([{ role: "user", parts: [{ text: userText }] }]);
+  const ctx = findContext(userText);
+  const sys = SYS[lang] + (ctx ? "\n\nRelevant content from the Bit by Bit app:\n" + ctx : NO_CTX[lang]);
+  const ac = new AbortController();
+  const to = setTimeout(() => ac.abort(), 25000);
+  const r = await fetch(PROXY_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ system_instruction: { parts: [{ text: sys }] }, contents }),
+    signal: ac.signal
+  });
+  clearTimeout(to);
+  if (!r.ok) throw new Error("Proxy HTTP " + r.status);
+  const d = await r.json();
+  if (d.error) throw new Error(d.error);
+  document.getElementById("aiState").textContent = "AI: " + (d.model || "proxy");
+  chatHist.push({ role: "user", parts: [{ text: userText }] });
+  chatHist.push({ role: "model", parts: [{ text: d.text }] });
+  return d.text;
+}
+
+$("aiState").textContent = "AI: free proxy (Gemini inside)";
 
 // ---------- speech recognition ----------
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -293,7 +292,7 @@ async function handleUser(text) {
   const t0 = performance.now();
   status("Thinking...");
   try {
-    const reply = await getReply(text.trim());
+    const reply = await askAI(text.trim());
     const t1 = performance.now();
     log("a", reply, lang === "ar");
     status("AI replied in " + Math.round(t1 - t0) + " ms. Speaking...");
