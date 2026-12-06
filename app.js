@@ -462,7 +462,7 @@ const ACT = {
   },
   async approve(d) { await F.updateDoc(F.doc(db, 'users', d.id), { role: 'teacher' }); say('اتفعل كمدرس', true); render(); },
   async revoke(d) { await F.updateDoc(F.doc(db, 'users', d.id), { role: 'student' }); say('اتشال من المدرسين', true); render(); },
-  async logout() { await F.signOut(auth); }
+  async logout() { try { localStorage.removeItem('bbb_last_user'); } catch (e) {} await F.signOut(auth); }
 };
 
 document.addEventListener('click', async e => {
@@ -516,20 +516,30 @@ document.addEventListener('submit', async e => {
   if (btn) btn.disabled = false;
 });
 
-let splashDone = false;
+const CK = 'bbb_last_user';
+try { const c = JSON.parse(localStorage.getItem(CK) || 'null'); if (c && c.uid) { S.user = { uid: c.uid, email: c.email, displayName: c.name }; S.profile = c.profile || null; S.admin = !!c.admin; S.view = 'home'; S.cached = true; } } catch (e) {}
+let splashDone = false, booted = false;
 const hideSplash = () => { if (splashDone) return; splashDone = true; const sp = document.getElementById('splash'); if (!sp) return; sp.classList.add('hide'); setTimeout(() => sp.remove(), 700); };
-setTimeout(hideSplash, 10000);
+setTimeout(() => { if (!booted && !S.cached) { S.view = 'auth'; render(); } hideSplash(); }, 12000);
 F.onAuthStateChanged(auth, async u => {
   if (S.signingUp) { hideSplash(); return; }
-  S.user = u;
   if (u) {
-    try { await loadProfile(); if (S.view === 'auth') S.view = 'home'; }
-    catch (e) { console.error(e); S.msg = errText(e); S.good = false; }
-  } else { S.profile = null; S.admin = false; S.view = 'auth'; }
-  await render();
+    const hadCache = S.cached; S.user = u; S.cached = false;
+    try {
+      await loadProfile(); if (S.view === 'auth') S.view = 'home';
+      try { localStorage.setItem(CK, JSON.stringify({ uid: u.uid, email: u.email, name: u.displayName, profile: S.profile, admin: S.admin })); } catch (e) {}
+    } catch (e) { console.error(e); if (!hadCache) { S.msg = errText(e); S.good = false; } }
+    const busy = hadCache && booted && (window.scrollY > 5 || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || ''));
+    if (!busy) await render();
+  } else {
+    try { localStorage.removeItem(CK); } catch (e) {}
+    S.user = null; S.cached = false; S.profile = null; S.admin = false; S.view = 'auth';
+    await render();
+  }
+  booted = true;
   hideSplash();
 });
-render();
+if (S.cached) { $app.innerHTML = header() + nav() + '<div class="mut" style="padding:20px;text-align:center">جاري التحميل...</div>'; hideSplash(); render(); }
 
 document.addEventListener('input', e => {
   if (e.target.id !== 'q') return;
