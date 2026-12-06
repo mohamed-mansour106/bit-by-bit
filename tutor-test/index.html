@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Live Tutor Test - Bit by Bit</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { width:100%; height:100%; margin:0; background:#101418; color:#eee;
+    font-family: Arial, sans-serif; overflow:hidden; }
+  #wrap { display:flex; flex-direction:column; height:100%; }
+  #avatar { flex:1 1 auto; min-height:0; }
+  #bar { flex:0 0 auto; padding:6px 10px; background:#1a2129; display:flex; gap:8px;
+    align-items:center; font-size:14px; flex-wrap:wrap; }
+  #bar button, #bar select { font-size:14px; padding:5px 10px; border-radius:6px;
+    border:1px solid #3a4654; background:#232c38; color:#eee; cursor:pointer; }
+  #bar button.on { background:#2f6b4f; border-color:#4caf7d; }
+  #log { flex:0 0 auto; max-height:32%; overflow-y:auto; padding:8px 10px;
+    background:#141a21; font-size:14px; line-height:1.45; }
+  #log .u { color:#8ec5ff; margin:4px 0; }
+  #log .a { color:#b6e3b6; margin:4px 0; }
+  #log .sys { color:#999; font-size:12px; margin:4px 0; }
+  #log .a:dir(rtl), #log .u:dir(rtl) { text-align:right; }
+  #inputrow { flex:0 0 auto; display:flex; gap:6px; padding:8px; background:#1a2129; }
+  #txt { flex:1; font-size:16px; padding:9px 10px; border-radius:8px;
+    border:1px solid #3a4654; background:#0e1318; color:#eee; }
+  #send, #mic { font-size:16px; padding:9px 14px; border-radius:8px;
+    border:1px solid #3a4654; background:#2b3646; color:#eee; cursor:pointer; }
+  #mic.listening { background:#7d3030; border-color:#c05555; }
+  #status { flex:0 0 auto; font-size:12px; color:#9fb3c8; padding:5px 10px;
+    background:#10151b; white-space:pre-wrap; }
+  #credit { position:absolute; bottom:2px; right:6px; font-size:10px; color:#667; }
+</style>
+<script type="importmap">
+{ "imports":
+  {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.186/build/three.module.js/+esm",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186/examples/jsm/",
+    "talkinghead": "https://cdn.jsdelivr.net/gh/met4citizen/TalkingHead@1.8/modules/talkinghead.mjs"
+  }
+}
+</script>
+</head>
+<body>
+<div id="wrap">
+  <div id="avatar"></div>
+  <div id="bar">
+    <span id="langBtns">
+      <button id="bEn" class="on">English</button><button id="bAr">عربي</button>
+    </span>
+    <span id="aiState">AI: ...</span>
+  </div>
+  <div id="log"></div>
+  <div id="inputrow">
+    <input id="txt" placeholder="Type or tap the mic..." autocomplete="off">
+    <button id="mic">🎤</button>
+    <button id="send">Send</button>
+  </div>
+  <div id="status">Loading avatar...</div>
+</div>
+<div id="credit">Avatar: Ready Player Me, CC BY-NC 4.0 (test use only)</div>
+
+<script type="module">
+import { TalkingHead } from "talkinghead";
+
+const $ = (id) => document.getElementById(id);
+const status = (s) => { $("status").textContent = s; };
+const log = (cls, txt, rtl) => {
+  const d = document.createElement("div");
+  d.className = cls;
+  if (rtl) d.dir = "rtl";
+  d.textContent = txt;
+  $("log").appendChild(d);
+  $("log").scrollTop = $("log").scrollHeight;
+};
+
+// ---------- config ----------
+let lang = "en"; // "en" | "ar"
+const SYS = {
+  en: "You are Nour, a warm live English tutor for Egyptian school students. Keep every reply short: one to three simple sentences. Reply in English only.",
+  ar: "أنت نور، معلمة لطيفة لطلاب المدارس في مصر. اجعلي كل رد قصيرًا: جملة إلى ثلاث جمل بسيطة. ردي باللغة العربية فقط."
+};
+
+// Gemini key: from URL hash (#key=...) then kept in localStorage. Never in the file.
+let geminiKey = "";
+if (location.hash.startsWith("#key=")) {
+  geminiKey = decodeURIComponent(location.hash.slice(5));
+  try { localStorage.setItem("tutor_gemini_key", geminiKey); } catch(e) {}
+  history.replaceState(null, "", location.pathname);
+} else {
+  try { geminiKey = localStorage.getItem("tutor_gemini_key") || ""; } catch(e) {}
+}
+const GEMINI_MODEL = "gemini-3.8-flash";
+
+// ---------- avatar ----------
+let head = null;
+let speaking = false;
+const nodeAvatar = $("avatar");
+try {
+  head = new TalkingHead(nodeAvatar, {
+    lipsyncModules: ["en"],
+    cameraView: "upper",
+    cameraRotateEnable: false,
+    avatarMood: "neutral"
+  });
+  await head.showAvatar({
+    url: "https://cdn.jsdelivr.net/gh/met4citizen/TalkingHead@1.8/avatars/brunette.glb",
+    body: "F",
+    avatarMood: "neutral",
+    lipsyncLang: "en"
+  }, (ev) => {
+    if (ev.lengthComputable) status("Loading avatar " + Math.min(100, Math.round(ev.loaded/ev.total*100)) + "%");
+  });
+  status("Avatar ready. Loading voice engine...");
+} catch (e) {
+  status("Avatar failed to load: " + e);
+}
+
+// crude mouth motion for browser-TTS (Arabic / fallback): oscillate jawOpen while speaking
+let crudeMouthUntil = 0;
+if (head) {
+  const origUpdate = null;
+  head.update = (dt) => {
+    if (performance.now() < crudeMouthUntil && head.avatar) {
+      const t = performance.now() / 1000;
+      const v = 0.15 + 0.45 * Math.abs(Math.sin(t * 11) * Math.sin(t * 4.7));
+      try {
+        head.avatarMorphTargetInfluences && 0; // placeholder, real write below
+      } catch(e) {}
+      try {
+        const mt = head.avatar.head ? head.avatar.head.morphTargetDictionary : null;
+      } catch(e) {}
+      // write directly to all morph-target meshes
+      try {
+        head.scene.traverse((o) => {
+          if (o.morphTargetDictionary) {
+            for (const name of ["jawOpen","mouthOpen"]) {
+              const i = o.morphTargetDictionary[name];
+              if (i !== undefined) o.morphTargetInfluences[i] = v;
+            }
+          }
+        });
+      } catch(e) {}
+    }
+  };
+}
+
+// ---------- English neural TTS (HeadTTS / Kokoro, in-browser, MIT) ----------
+let headtts = null;
+async function loadHeadTTS() {
+  try {
+    const mod = await import("https://cdn.jsdelivr.net/npm/@met4citizen/headtts@1.4/+esm");
+    headtts = new mod.HeadTTS({
+      endpoints: ["webgpu", "wasm"],
+      languages: ["en-us"],
+      voices: ["af_bella"],
+      dtypeWebgpu: "q8",
+      dtypeWasm: "q4",
+      workerModule: "https://cdn.jsdelivr.net/npm/@met4citizen/headtts@1.4/modules/worker-tts.mjs",
+      dictionaryURL: "https://cdn.jsdelivr.net/npm/@met4citizen/headtts@1.4/dictionaries/"
+    });
+    headtts.onmessage = (m) => {
+      if (m.type === "audio" && head) {
+        try { head.speakAudio(m.data); } catch(e) { console.error(e); }
+      } else if (m.type === "error") {
+        console.error("HeadTTS:", m.data);
+      }
+    };
+    await headtts.connect();
+    headtts.setup({ voice: "af_bella", language: "en-us", speed: 1, audioEncoding: "wav" });
+    return true;
+  } catch (e) {
+    console.error("HeadTTS load failed:", e);
+    headtts = null;
+    return false;
+  }
+}
+let enVoiceReady = false;
+if (head) {
+  enVoiceReady = await loadHeadTTS();
+  status(enVoiceReady
+    ? "Ready. English: neural voice with real lip-sync. Arabic: device voice (approximate mouth)."
+    : "Ready. Using device voices for both languages (approximate mouth motion).");
+}
+
+// ---------- browser TTS fallback (Arabic, and EN if HeadTTS failed) ----------
+function speakBrowser(text, langCode) {
+  return new Promise((resolve) => {
+    try {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = langCode;
+      const vs = speechSynthesis.getVoices();
+      const v = vs.find(x => x.lang && x.lang.toLowerCase().startsWith(langCode.slice(0,2).toLowerCase()));
+      if (v) u.voice = v;
+      // crude mouth: estimate duration and animate
+      const est = Math.max(800, text.length * 65);
+      u.onstart = () => { crudeMouthUntil = performance.now() + est + 600; };
+      u.onend = () => { crudeMouthUntil = 0; resolve(true); };
+      u.onerror = () => { crudeMouthUntil = 0; resolve(false); };
+      speechSynthesis.speak(u);
+      setTimeout(() => resolve(true), est + 4000); // safety
+    } catch(e) { resolve(false); }
+  });
+}
+
+async function speak(text) {
+  if (!head) return;
+  if (lang === "en" && enVoiceReady && headtts) {
+    headtts.synthesize({ input: text });
+  } else {
+    await speakBrowser(text, lang === "ar" ? "ar-EG" : "en-US");
+  }
+}
+
+// ---------- AI reply ----------
+async function askGemini(userText, history) {
+  const url = "https://generativelanguage.googleapis.com/v1beta/models/" + GEMINI_MODEL + ":generateContent";
+  const body = {
+    system_instruction: { parts: [{ text: SYS[lang] }] },
+    contents: history.concat([{ role: "user", parts: [{ text: userText }] }])
+  };
+  const r = await fetch(url, {
+    method: "POST",
+    headers: { "x-goog-api-key": geminiKey, "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  if (!r.ok) throw new Error("Gemini HTTP " + r.status);
+  const d = await r.json();
+  return d.candidates[0].content.parts.map(p => p.text).join("").trim();
+}
+
+async function askPollinations(userText) {
+  const url = "https://text.pollinations.ai/" + encodeURIComponent(userText)
+    + "?model=openai&system=" + encodeURIComponent(SYS[lang]);
+  const r = await fetch(url);
+  if (!r.ok) throw new Error("Pollinations HTTP " + r.status);
+  return (await r.text()).trim();
+}
+
+const history = []; // gemini-format turns
+$("aiState").textContent = geminiKey ? ("AI: Gemini (" + GEMINI_MODEL + ")") : "AI: Pollinations free (1 reply / 45 s)";
+
+async function getReply(userText) {
+  if (geminiKey) {
+    const t = await askGemini(userText, history.slice(-8));
+    history.push({ role: "user", parts: [{ text: userText }] });
+    history.push({ role: "model", parts: [{ text: t }] });
+    return t;
+  }
+  return await askPollinations(userText);
+}
+
+// ---------- speech recognition ----------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, listening = false;
+if (SR) {
+  rec = new SR();
+  rec.interimResults = false;
+  rec.maxAlternatives = 1;
+  rec.onresult = (ev) => {
+    const t = ev.results[0][0].transcript;
+    if (t) { $("txt").value = t; handleUser(t); }
+  };
+  rec.onend = () => { listening = false; $("mic").classList.remove("listening"); };
+  rec.onerror = () => { listening = false; $("mic").classList.remove("listening"); };
+} else {
+  $("mic").style.display = "none";
+  log("sys", "Speech recognition not supported in this browser. Typing still works.");
+}
+
+// ---------- main flow ----------
+let busy = false;
+async function handleUser(text) {
+  if (busy || !text.trim()) return;
+  busy = true;
+  $("txt").value = "";
+  log("u", text, lang === "ar");
+  const t0 = performance.now();
+  status("Thinking...");
+  try {
+    const reply = await getReply(text.trim());
+    const t1 = performance.now();
+    log("a", reply, lang === "ar");
+    status("AI replied in " + Math.round(t1 - t0) + " ms. Speaking...");
+    const t2 = performance.now();
+    await speak(reply);
+    const t3 = performance.now();
+    status("AI: " + Math.round(t1 - t0) + " ms | speech: " + Math.round(t3 - t2) + " ms | total: " + Math.round(t3 - t0) + " ms");
+  } catch (e) {
+    log("sys", "Error: " + e.message);
+    status("Error: " + e.message);
+  }
+  busy = false;
+}
+
+$("send").addEventListener("click", () => handleUser($("txt").value));
+$("txt").addEventListener("keydown", (e) => { if (e.key === "Enter") handleUser($("txt").value); });
+$("mic").addEventListener("click", () => {
+  if (!rec) return;
+  if (listening) { rec.stop(); return; }
+  rec.lang = lang === "ar" ? "ar-EG" : "en-US";
+  try { rec.start(); listening = true; $("mic").classList.add("listening"); } catch(e) {}
+});
+
+function setLang(l) {
+  lang = l;
+  $("bEn").classList.toggle("on", l === "en");
+  $("bAr").classList.toggle("on", l === "ar");
+  $("txt").dir = l === "ar" ? "rtl" : "ltr";
+  $("txt").placeholder = l === "ar" ? "اكتب أو اضغط الميكروفون..." : "Type or tap the mic...";
+  log("sys", l === "ar" ? "تم التبديل إلى العربية" : "Switched to English");
+}
+$("bEn").addEventListener("click", () => setLang("en"));
+$("bAr").addEventListener("click", () => setLang("ar"));
+
+document.addEventListener("visibilitychange", () => {
+  if (!head) return;
+  if (document.visibilityState === "visible") head.start(); else head.stop();
+});
+</script>
+</body>
+</html>
