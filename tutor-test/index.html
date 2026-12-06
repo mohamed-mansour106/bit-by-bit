@@ -92,7 +92,7 @@ if (location.hash.startsWith("#key=")) {
 } else {
   try { geminiKey = localStorage.getItem("tutor_gemini_key") || ""; } catch(e) {}
 }
-const GEMINI_MODEL = "gemini-3.8-flash";
+const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
 
 // ---------- avatar ----------
 let head = null;
@@ -216,19 +216,30 @@ async function speak(text) {
 
 // ---------- AI reply ----------
 async function askGemini(userText, history) {
-  const url = "https://generativelanguage.googleapis.com/v1beta/models/" + GEMINI_MODEL + ":generateContent";
   const body = {
     system_instruction: { parts: [{ text: SYS[lang] }] },
-    contents: chatHist.concat([{ role: "user", parts: [{ text: userText }] }])
+    contents: history.concat([{ role: "user", parts: [{ text: userText }] }])
   };
-  const r = await fetch(url, {
-    method: "POST",
-    headers: { "x-goog-api-key": geminiKey, "Content-Type": "application/json" },
-    body: JSON.stringify(body)
-  });
-  if (!r.ok) throw new Error("Gemini HTTP " + r.status);
-  const d = await r.json();
-  return d.candidates[0].content.parts.map(p => p.text).join("").trim();
+  let lastErr = null;
+  for (const m of GEMINI_MODELS) {
+    try {
+      const url = "https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent";
+      const ac = new AbortController();
+      const to = setTimeout(() => ac.abort(), 20000);
+      const r = await fetch(url, {
+        method: "POST",
+        headers: { "x-goog-api-key": geminiKey, "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        signal: ac.signal
+      });
+      clearTimeout(to);
+      if (!r.ok) throw new Error("Gemini " + m + " HTTP " + r.status);
+      const d = await r.json();
+      document.getElementById("aiState").textContent = "AI: Gemini (" + m + ")";
+      return d.candidates[0].content.parts.filter(p=>p.text).map(p => p.text).join("").trim();
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error("Gemini failed");
 }
 
 async function askPollinations(userText) {
@@ -240,7 +251,7 @@ async function askPollinations(userText) {
 }
 
 const chatHist = []; // gemini-format turns
-$("aiState").textContent = geminiKey ? ("AI: Gemini (" + GEMINI_MODEL + ")") : "AI: Pollinations free (1 reply / 45 s)";
+$("aiState").textContent = geminiKey ? "AI: Gemini (free tier)" : "AI: Pollinations free (1 reply / 45 s)";
 
 async function getReply(userText) {
   if (geminiKey) {
