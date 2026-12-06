@@ -78,6 +78,17 @@ async function loadProfile() {
   S.admin = a.exists() && a.data().adminUid === u.uid;
 }
 const isTeacher = () => S.profile && S.profile.role === 'teacher';
+function dlgHtml(t) {
+  const rows = String(t || '').split('\n').map(x => x.trim()).filter(Boolean); if (!rows.length) return '';
+  const who = []; const cols = ['#ff8a65', '#4dd0e1', '#ffd54f', '#a5d6a7'];
+  return '<div class="card dlg" dir="ltr" style="text-align:left"><h3 style="margin-top:0">Dialogue</h3>' + rows.map(r => { const m = r.match(/^([^:]{1,24}):\s*(.*)$/); if (!m) return '<div>' + esc(r) + '</div>'; let k = who.indexOf(m[1]); if (k < 0) { who.push(m[1]); k = who.length - 1; } return '<div style="margin:6px 0"><b style="color:' + cols[k % cols.length] + '">' + esc(m[1]) + ':</b> ' + esc(m[2]) + '</div>'; }).join('') + '</div>';
+}
+function lessonRows(cid, lessons, done, fn) {
+  if (!lessons.some(l => l.unit)) return lessons.map(fn).join('');
+  const groups = []; lessons.forEach(l => { const u = l.unit || 0; let g = groups[groups.length - 1]; if (!g || g.u !== u) { g = { u, t: l.unitTitle || '', ls: [] }; groups.push(g); } g.ls.push(l); });
+  const firstOpen = groups.findIndex(g => g.ls.some(l => !done.includes(l.id)));
+  return groups.map((g, gi) => '<details class="unitbox" ' + (gi === (firstOpen < 0 ? 0 : firstOpen) ? 'open' : '') + ' style="margin:8px 0"><summary dir="auto" style="cursor:pointer;padding:12px 4px;font-weight:700">' + (g.u ? 'Unit ' + g.u + (g.t ? ': ' + esc(g.t) : '') : 'Lessons') + ' <span class="mut">(' + g.ls.filter(l => done.includes(l.id)).length + '/' + g.ls.length + ')</span></summary>' + g.ls.map(fn).join('') + '</details>').join('');
+}
 const lessonsOf = async cid => (await colSnap(F.collection(db, 'courses', cid, 'lessons'))).sort((a, b) => (a.order || 0) - (b.order || 0));
 const eid = cid => S.user.uid + '_' + cid;
 const dayStr = d => d.toLocaleDateString('en-CA');
@@ -196,7 +207,7 @@ async function vCourse() {
     ${en ? `<div class="bar"><i style="width:${pct}%"></i></div><div class="mut">خلصت ${done.filter(d => lessons.some(l => l.id === d)).length} من ${lessons.length} (${pct}%)</div>${pct === 100 ? `<button class="ok" data-act="cert" data-id="${esc(cid)}" style="margin-top:8px">شهادة الإتمام</button>` : ''}` :
       `<button class="ok" data-act="enroll" data-id="${esc(cid)}" style="margin-top:8px">اشترك مجاناً</button>`}</div>
     <h3>الدروس</h3>` +
-    (lessons.length ? lessons.map((l, i) => `<div class="card click lesson" data-act="lesson" data-id="${esc(cid)}" data-lid="${esc(l.id)}"><span>${i + 1}. ${esc(l.title)}</span><span>${done.includes(l.id) ? '✔' : ''}</span></div>`).join('')
+    (lessons.length ? lessonRows(cid, lessons, done, (l, i) => `<div class="card click lesson" data-act="lesson" data-id="${esc(cid)}" data-lid="${esc(l.id)}"><span>${i + 1}. ${esc(l.title)}</span><span>${done.includes(l.id) ? '✔' : ''}</span></div>`)
       : '<div class="card mut">لسه مفيش دروس.</div>') +
     (owner ? `<button class="sec" data-act="editcourse" data-id="${esc(cid)}">تعديل الكورس</button>` : '') +
     `<button class="sec" data-act="nav" data-v="home" style="margin-top:8px">رجوع</button>`;
@@ -228,7 +239,7 @@ async function vLesson() {
       }).join('') + `</div>`).join('') +
       (enrolled ? (R ? `<button style="display:block;margin:14px auto 0" class="sec" data-act="retryquiz" data-id="${esc(cid)}" data-lid="${esc(lid)}">جرب تاني</button>` : `<button style="display:block;margin:14px auto 0" data-act="submitquiz" data-id="${esc(cid)}" data-lid="${esc(lid)}">شوف النتيجة</button>`) : '<div class="mut">اشترك في الكورس علشان تحل الاختبار.</div>') + `</div>`;
   }
-  return `<div class="mut">${esc(c.title)} - درس ${i + 1} من ${lessons.length}</div><h2 style="margin-top:4px">${esc(l.title)}</h2>${vid}<div class="card body">${esc(l.body)}</div>${quizHtml}
+  return `<div class="mut">${esc(c.title)} - ${l.unit ? (() => { const us = lessons.filter(x => x.unit === l.unit); return 'وحدة ' + l.unit + (l.unitTitle ? ': ' + esc(l.unitTitle) : '') + ' - درس ' + (us.indexOf(l) + 1) + ' من ' + us.length; })() : 'درس ' + (i + 1) + ' من ' + lessons.length}</div><h2 style="margin-top:4px" dir="auto">${esc(l.title)}</h2>${vid}${dlgHtml(l.dialogue)}<div class="card body">${esc(l.body)}</div>${quizHtml}
     ${enrolled ? `<button class="${isDone ? 'sec' : 'ok'}" data-act="toggledone" data-id="${esc(cid)}" data-lid="${esc(lid)}">${isDone ? 'لغي علامة الخلص' : 'خلصت الدرس'}</button>` : '<div class="mut">اشترك في الكورس علشان تتابع تقدمك.</div>'}
     <div class="row" style="margin-top:10px">${i > 0 ? `<button class="sec" data-act="lesson" data-id="${esc(cid)}" data-lid="${esc(lessons[i - 1].id)}">السابق</button>` : ''}${i < lessons.length - 1 ? `<button class="sec" data-act="lesson" data-id="${esc(cid)}" data-lid="${esc(lessons[i + 1].id)}">التالي</button>` : ''}<button class="sec" data-act="course" data-id="${esc(cid)}">الكورس</button></div>`;
 }
@@ -270,7 +281,7 @@ async function vEdit() {
     lessonForm(cid, null, ls.length + 1) + `<button class="sec" data-act="course" data-id="${esc(cid)}" style="margin-top:8px">شوف الكورس</button>`;
 }
 function lessonForm(cid, l, nextOrder) {
-  return `<div class="card"><h3>${l ? 'تعديل الدرس' : 'درس جديد'}</h3><form data-form="savelesson" data-id="${esc(cid)}" data-lid="${l ? esc(l.id) : ''}"><label>العنوان</label><input name="title" required maxlength="100" value="${l ? esc(l.title) : ''}"><label>الشرح (نص)</label><textarea name="body" maxlength="8000">${l ? esc(l.body) : ''}</textarea><label>لينك الفيديو (يوتيوب Unlisted، اختياري)</label><input name="videoUrl" dir="ltr" value="${l ? esc(l.videoUrl || '') : ''}" placeholder="https://youtu.be/..."><label>اختبار قصير (اختياري): سطر للسؤال وتحته الاختيارات، والإجابة الصح تبدأ بنجمة *، وسطر فاضي بين كل سؤال</label><textarea name="quizText" maxlength="4000" placeholder="What is 'hello' in Arabic?&#10;*مرحبا&#10;وداعا&#10;شكرا">${l ? esc(l.quizText || '') : ''}</textarea><label>الترتيب</label><input name="order" type="number" min="1" required value="${l ? l.order : nextOrder}"><button type="submit">${l ? 'حفظ الدرس' : 'إضافة الدرس'}</button></form></div>`;
+  return `<div class="card"><h3>${l ? 'تعديل الدرس' : 'درس جديد'}</h3><form data-form="savelesson" data-id="${esc(cid)}" data-lid="${l ? esc(l.id) : ''}"><label>العنوان</label><input name="title" required maxlength="100" value="${l ? esc(l.title) : ''}"><label>الشرح (نص)</label><textarea name="body" maxlength="8000">${l ? esc(l.body) : ''}</textarea><label>لينك الفيديو (يوتيوب Unlisted، اختياري)</label><input name="videoUrl" dir="ltr" value="${l ? esc(l.videoUrl || '') : ''}" placeholder="https://youtu.be/..."><label>اختبار قصير (اختياري): سطر للسؤال وتحته الاختيارات، والإجابة الصح تبدأ بنجمة *، وسطر فاضي بين كل سؤال</label><textarea name="quizText" maxlength="4000" placeholder="What is 'hello' in Arabic?&#10;*مرحبا&#10;وداعا&#10;شكرا">${l ? esc(l.quizText || '') : ''}</textarea><label>رقم الوحدة (اختياري، للكورسات المقسمة لوحدات)</label><input name="unit" type="number" min="0" value="${l && l.unit ? l.unit : ''}"><label>اسم الوحدة</label><input name="unitTitle" dir="ltr" maxlength="100" value="${l ? esc(l.unitTitle || '') : ''}"><label>حوار (اختياري): سطر لكل متكلم بالشكل Name: line</label><textarea name="dialogue" dir="ltr" maxlength="3000">${l ? esc(l.dialogue || '') : ''}</textarea><label>الترتيب</label><input name="order" type="number" min="1" required value="${l ? l.order : nextOrder}"><button type="submit">${l ? 'حفظ الدرس' : 'إضافة الدرس'}</button></form></div>`;
 }
 async function vEditLesson() {
   const { id: cid, lid } = S.p;
@@ -500,7 +511,7 @@ const FORMS = {
   },
   async savelesson(f) {
     const cid = f.dataset.id, lid = f.dataset.lid;
-    const data = { title: f.elements.title.value.trim(), body: f.elements.body.value, videoUrl: f.elements.videoUrl.value.trim(), order: Number(f.elements.order.value) || 1, quizText: f.elements.quizText.value.trim() };
+    const data = { title: f.elements.title.value.trim(), body: f.elements.body.value, videoUrl: f.elements.videoUrl.value.trim(), order: Number(f.elements.order.value) || 1, quizText: f.elements.quizText.value.trim(), unit: Number(f.elements.unit.value) || 0, unitTitle: f.elements.unitTitle.value.trim(), dialogue: f.elements.dialogue.value.trim() };
     if (data.videoUrl && !safeUrl(data.videoUrl)) { say('لينك الفيديو لازم يبدأ بـ https'); return render(); }
     if (lid) await F.updateDoc(F.doc(db, 'courses', cid, 'lessons', lid), data);
     else await F.addDoc(F.collection(db, 'courses', cid, 'lessons'), data);
