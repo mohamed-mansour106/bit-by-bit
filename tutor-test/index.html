@@ -24,7 +24,7 @@
   #inputrow { flex:0 0 auto; display:flex; gap:6px; padding:8px; background:#1a2129; }
   #txt { flex:1; font-size:16px; padding:9px 10px; border-radius:8px;
     border:1px solid #3a4654; background:#0e1318; color:#eee; }
-  #send, #mic { font-size:16px; padding:9px 14px; border-radius:8px;
+  #send, #mic, #newc { font-size:16px; padding:9px 14px; border-radius:8px;
     border:1px solid #3a4654; background:#2b3646; color:#eee; cursor:pointer; }
   #mic.listening { background:#7d3030; border-color:#c05555; }
   #status { flex:0 0 auto; font-size:12px; color:#9fb3c8; padding:5px 10px;
@@ -55,6 +55,7 @@
     <input id="txt" placeholder="Type or tap the mic..." autocomplete="off">
     <button id="mic">🎤</button>
     <button id="send">Send</button>
+    <button id="newc" title="New conversation">New</button>
   </div>
   <div id="status">Loading avatar...</div>
 </div>
@@ -74,7 +75,13 @@ const log = (cls, txt, rtl) => {
   d.textContent = txt;
   $("log").appendChild(d);
   $("log").scrollTop = $("log").scrollHeight;
+  if (cls === "u" || cls === "a") { view.push({ cls, txt, rtl: !!rtl }); saveChat(); }
 };
+const CHAT_KEY = "bbb_tutor_chat_v1";
+let view = [];
+function saveChat() {
+  try { localStorage.setItem(CHAT_KEY, JSON.stringify({ hist: chatHist.slice(-20), view: view.slice(-60), lang, t: Date.now() })); } catch (e) {}
+}
 
 // ---------- config ----------
 let lang = "en"; // "en" | "ar"
@@ -172,9 +179,12 @@ async function loadHeadTTS() {
 }
 let enVoiceReady = false;
 if (head) {
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+  const tL0 = performance.now();
   enVoiceReady = await loadHeadTTS();
+  window.__ttsLoadMs = Math.round(performance.now() - tL0);
   status(enVoiceReady
-    ? "Ready. English: neural voice with real lip-sync. Arabic: device voice (approximate mouth)."
+    ? "Ready (voice loaded in " + (window.__ttsLoadMs/1000).toFixed(1) + " s). English: neural voice with real lip-sync. Arabic: device voice (approximate mouth)."
     : "Ready. Using device voices for both languages (approximate mouth motion).");
   // background retry once after 25 s (first attempt may fail on slow mobile data)
   if (!enVoiceReady) {
@@ -216,6 +226,16 @@ async function speak(text) {
 
 // ---------- AI reply (via free proxy; no key here) ----------
 const chatHist = []; // gemini-format turns
+try {
+  const saved = JSON.parse(localStorage.getItem(CHAT_KEY) || "null");
+  if (saved && saved.view && saved.view.length) {
+    chatHist.push(...saved.hist);
+    for (const m of saved.view) { const d = document.createElement("div"); d.className = m.cls; if (m.rtl) d.dir = "rtl"; d.textContent = m.txt; $("log").appendChild(d); view.push(m); }
+    $("log").scrollTop = $("log").scrollHeight;
+    window.__restored = saved.view.length;
+  }
+} catch (e) {}
+document.getElementById("newc").onclick = () => { chatHist.length = 0; view = []; $("log").innerHTML = ""; try { localStorage.removeItem(CHAT_KEY); } catch (e) {} status("New conversation started."); };
 
 // ---------- app content grounding ----------
 const NO_CTX = {
