@@ -64,6 +64,8 @@
 import { TalkingHead } from "talkinghead";
 
 const $ = (id) => document.getElementById(id);
+window.addEventListener("error", (e) => { const el = document.getElementById("status"); if (el) el.textContent = "JS error: " + e.message + " @" + (e.filename||"").split("/").pop() + ":" + e.lineno; });
+window.addEventListener("unhandledrejection", (e) => { const el = document.getElementById("status"); if (el) el.textContent = "Async error: " + (e.reason && (e.reason.message || e.reason.toString())); });
 const status = (s) => { $("status").textContent = s; };
 const log = (cls, txt, rtl) => {
   const d = document.createElement("div");
