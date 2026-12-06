@@ -219,7 +219,7 @@ async function askGemini(userText, history) {
   const url = "https://generativelanguage.googleapis.com/v1beta/models/" + GEMINI_MODEL + ":generateContent";
   const body = {
     system_instruction: { parts: [{ text: SYS[lang] }] },
-    contents: history.concat([{ role: "user", parts: [{ text: userText }] }])
+    contents: chatHist.concat([{ role: "user", parts: [{ text: userText }] }])
   };
   const r = await fetch(url, {
     method: "POST",
@@ -239,14 +239,14 @@ async function askPollinations(userText) {
   return (await r.text()).trim();
 }
 
-const history = []; // gemini-format turns
+const chatHist = []; // gemini-format turns
 $("aiState").textContent = geminiKey ? ("AI: Gemini (" + GEMINI_MODEL + ")") : "AI: Pollinations free (1 reply / 45 s)";
 
 async function getReply(userText) {
   if (geminiKey) {
-    const t = await askGemini(userText, history.slice(-8));
-    history.push({ role: "user", parts: [{ text: userText }] });
-    history.push({ role: "model", parts: [{ text: t }] });
+    const t = await askGemini(userText, chatHist.slice(-8));
+    chatHist.push({ role: "user", parts: [{ text: userText }] });
+    chatHist.push({ role: "model", parts: [{ text: t }] });
     return t;
   }
   return await askPollinations(userText);
