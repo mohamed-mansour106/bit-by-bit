@@ -25,8 +25,11 @@
   #txt { flex:1; font-size:16px; padding:9px 10px; border-radius:8px;
     border:1px solid #3a4654; background:#0e1318; color:#eee; }
   #txt { min-width:0; flex:1 1 auto; }
-  #send, #mic, #newc { font-size:15px; padding:9px 10px; flex:0 0 auto; border-radius:8px;
+  #send, #mic, #newc, #talk { font-size:15px; padding:9px 10px; flex:0 0 auto; border-radius:8px;
     border:1px solid #3a4654; background:#2b3646; color:#eee; cursor:pointer; }
+  #talk.on { background:#2e7d4f; border-color:#4fbf7f; }
+  #talk.on.hearing { background:#c04040; border-color:#ff8a8a; animation:pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity:.55; } }
   #mic.listening { background:#7d3030; border-color:#c05555; }
   #status { flex:0 0 auto; font-size:12px; color:#9fb3c8; padding:5px 10px;
     background:#10151b; white-space:pre-wrap; }
@@ -55,6 +58,7 @@
   <div id="inputrow">
     <input id="txt" placeholder="Type or tap the mic..." autocomplete="off">
     <button id="mic">🎤</button>
+    <button id="talk" title="Hands-free conversation">Talk</button>
     <button id="send">Send</button>
     <button id="newc" title="New conversation">New</button>
   </div>
@@ -220,6 +224,10 @@ async function speak(text) {
   if (!head) return;
   if (lang === "en" && enVoiceReady && headtts) {
     headtts.synthesize({ input: text });
+    // wait for playback to start and finish (so continuous mode does not hear her)
+    const t0 = performance.now();
+    while (!head.isSpeaking && performance.now() - t0 < 10000) await new Promise(r => setTimeout(r, 150));
+    while (head.isSpeaking && performance.now() - t0 < 70000) await new Promise(r => setTimeout(r, 200));
   } else {
     await speakBrowser(text, lang === "ar" ? "ar-EG" : "en-US");
   }
@@ -287,27 +295,58 @@ $("aiState").textContent = "AI: free proxy (Gemini inside)";
 
 // ---------- speech recognition ----------
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let rec = null, listening = false;
+let rec = null, listening = false, convo = false, heard = false, noSpeech = 0;
 if (SR) {
   rec = new SR();
   rec.interimResults = false;
   rec.maxAlternatives = 1;
   rec.onresult = (ev) => {
     const t = ev.results[0][0].transcript;
+    heard = true; noSpeech = 0;
     if (t) { $("txt").value = t; handleUser(t); }
   };
-  rec.onend = () => { listening = false; $("mic").classList.remove("listening"); };
-  rec.onerror = () => { listening = false; $("mic").classList.remove("listening"); };
+  rec.onstart = () => { $("talk").classList.add("hearing"); };
+  rec.onend = () => {
+    listening = false; $("mic").classList.remove("listening"); $("talk").classList.remove("hearing");
+    if (convo && !busy && !heard) setTimeout(listenNow, 350); // Chrome ends after each phrase or silence: restart
+    heard = false;
+  };
+  rec.onerror = (ev) => {
+    listening = false; $("mic").classList.remove("listening"); $("talk").classList.remove("hearing");
+    const e = ev && ev.error;
+    if (e === "not-allowed" || e === "service-not-allowed") { stopConvo("Microphone permission denied. Allow the microphone for this site, then tap Talk again."); }
+    else if (e === "no-speech") { noSpeech++; if (noSpeech >= 4) stopConvo("Stopped listening after silence. Tap Talk to continue."); }
+    else if (e === "network") { stopConvo("Speech recognition needs internet (it runs on Google servers). Stopped."); }
+  };
 } else {
   $("mic").style.display = "none";
   log("sys", "Speech recognition not supported in this browser. Typing still works.");
 }
+
+function listenNow() {
+  if (!rec || !convo || busy || listening) return;
+  rec.lang = lang === "ar" ? "ar-EG" : "en-US";
+  try { rec.start(); listening = true; $("talk").classList.add("hearing"); status("Listening... speak now."); } catch (e) { setTimeout(listenNow, 600); }
+}
+function stopConvo(msg) {
+  convo = false; noSpeech = 0;
+  $("talk").classList.remove("on", "hearing"); $("talk").textContent = "Talk";
+  try { rec && rec.abort(); } catch (e) {}
+  if (msg) status(msg);
+}
+$("talk").addEventListener("click", () => {
+  if (!rec) { status("Speech recognition is not supported in this browser."); return; }
+  if (convo) { stopConvo("Hands-free stopped."); return; }
+  convo = true; noSpeech = 0; $("talk").classList.add("on"); $("talk").textContent = "Stop";
+  listenNow();
+});
 
 // ---------- main flow ----------
 let busy = false;
 async function handleUser(text) {
   if (busy || !text.trim()) return;
   busy = true;
+  try { if (listening) rec.abort(); } catch (e) {}
   $("txt").value = "";
   log("u", text, lang === "ar");
   const t0 = performance.now();
@@ -326,6 +365,7 @@ async function handleUser(text) {
     status("Error: " + e.message);
   }
   busy = false;
+  if (convo) setTimeout(listenNow, 500); // she finished speaking: listen again
 }
 
 $("send").addEventListener("click", () => handleUser($("txt").value));
