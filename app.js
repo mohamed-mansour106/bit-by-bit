@@ -423,7 +423,7 @@ async function openPdf(url, title) {
   const body = ov.querySelector('.pvbody');
   try {
     await loadPdfJs();
-    const doc = await window.pdfjsLib.getDocument({ url: pdfSrc(url) }).promise;
+    const doc = await window.pdfjsLib.getDocument({ url: pdfSrc(url), disableFontFace: true }).promise;
     if (!document.body.contains(ov)) return;
     body.innerHTML = '';
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
