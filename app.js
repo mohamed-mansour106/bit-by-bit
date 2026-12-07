@@ -375,7 +375,7 @@ const tk = a => /^غير مكتوب/.test(a) ? 'بدون اسم على المل�
 function hostedCards(n) {
   const l = HOSTED.filter(x => x.sec === S.sm && x.g === n && (!mySt() || S.sumAll || x.tr.includes(mySt())) && (S.stch === 'all' || tk(x.a) === S.stch));
   if (!l.length) return '';
-  return l.map(x => `<div class="card"><b>${esc(x.t)}</b><div class="mut" dir="auto">${esc(x.a)} · ${x.p} صفحة · ${x.m} MB</div>${linkRow(x.u, 'فتح / تحميل PDF', 's:' + x.u, 's', x.t + ' (' + x.a + ')')}<a class="booklink" href="${esc(safeUrl(x.s) || '#')}" target="_blank" rel="noopener noreferrer">صفحة المصدر</a></div>`).join('');
+  return l.map(x => `<div class="card"><b>${esc(x.t)}</b><div class="mut" dir="auto">${esc(x.a)} · ${x.p} صفحة · ${x.m} MB</div><div class="brow"><button class="booklink" data-act="openpdf" data-u="${esc(x.u)}" data-t="${esc(x.t)}">فتح الـ PDF جوا التطبيق</button>${starBtn('s:' + x.u, 's', x.t + ' (' + x.a + ')', x.u)}</div><a class="booklink" href="${esc(safeUrl(x.s) || '#')}" target="_blank" rel="noopener noreferrer">صفحة المصدر</a></div>`).join('');
 }
 async function vSums() {
   if (mySt() === 'international' && !S.sumAll) return soon('ملخصات ومراجعات', 'الملخصات');
@@ -397,6 +397,56 @@ async function vSums() {
     <div class="card"><b>المصدر الرسمي</b><div class="mut">وزارة التربية والتعليم: منصة التعليم الإلكتروني</div>${linkRow('https://moe.gov.eg/ar/elearningenterypage/', 'منصة التعليم الإلكتروني (الوزارة)', 's:https://moe.gov.eg/ar/elearningenterypage/', 's', 'منصة التعليم الإلكتروني (الوزارة)')}</div>
     <div class="chips">${chips}</div>` + sfilters + rows + '<div class="mut" style="margin-top:8px">رياض الأطفال والمواد التانية: لسه مفيش مصدر متأكد منه.</div>';
 }
+/* ---------- in-app PDF viewer (pdf.js) ---------- */
+const PDF_PROXY = 'https://bitbybit-tutor-proxy.ofu-mansour.workers.dev/pdf?u=';
+let pdfjsReady = null;
+function loadPdfJs() {
+  if (!pdfjsReady) pdfjsReady = new Promise((res, rej) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js';
+    sc.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'; res(); };
+    sc.onerror = () => rej(new Error('مش قادر يحمّل قارئ الـ PDF'));
+    document.head.appendChild(sc);
+  });
+  return pdfjsReady;
+}
+const pdfSrc = u => /^https:\/\/github\.com\//.test(u) ? PDF_PROXY + encodeURIComponent(u) : u;
+async function openPdf(url, title) {
+  const old = document.getElementById('pdfv'); if (old) old.remove();
+  const ov = document.createElement('div');
+  ov.id = 'pdfv';
+  ov.innerHTML = `<div class="pvbar"><button class="pvx" id="pvx">✕</button><span class="pvt">${esc(title || 'PDF')}</span><a class="pvd" href="${esc(url)}" target="_blank" rel="noopener">تحميل</a></div><div class="pvbody"><div class="mut" style="padding:24px;text-align:center">بيحمل...</div></div>`;
+  document.body.appendChild(ov);
+  document.body.style.overflow = 'hidden';
+  const close = () => { ov.remove(); document.body.style.overflow = ''; };
+  ov.querySelector('#pvx').onclick = close;
+  const body = ov.querySelector('.pvbody');
+  try {
+    await loadPdfJs();
+    const doc = await window.pdfjsLib.getDocument({ url: pdfSrc(url) }).promise;
+    if (!document.body.contains(ov)) return;
+    body.innerHTML = '';
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    for (let pn = 1; pn <= doc.numPages; pn++) {
+      const page = await doc.getPage(pn);
+      const w = Math.max(body.clientWidth - 8, 200);
+      const vp0 = page.getViewport({ scale: 1 });
+      const vp = page.getViewport({ scale: (w / vp0.width) * dpr });
+      const cv = document.createElement('canvas');
+      cv.width = vp.width; cv.height = vp.height;
+      cv.style.width = (vp.width / dpr) + 'px';
+      cv.className = 'pvpage';
+      body.appendChild(cv);
+      await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+      if (!document.body.contains(ov)) return;
+    }
+  } catch (e) {
+    console.error(e);
+    if (body && document.body.contains(ov)) body.innerHTML = `<div class="mut" style="padding:24px;text-align:center">مش قادر يفتح الملف هنا.<br><br><a class="booklink" href="${esc(url)}" target="_blank" rel="noopener">افتحه في تاب جديد</a></div>`;
+  }
+}
+{ const pvc = document.createElement('style'); pvc.textContent = '#pdfv{position:fixed;inset:0;z-index:99;background:#0b0f14;display:flex;flex-direction:column}#pdfv .pvbar{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#1a2129}#pdfv .pvt{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start}#pdfv .pvx,#pdfv .pvd{background:#2b3646;color:#eee;border:1px solid #3a4654;border-radius:8px;padding:6px 12px;text-decoration:none;cursor:pointer;font-size:14px}#pdfv .pvbody{flex:1;overflow:auto;padding:4px}#pdfv .pvpage{display:block;margin:6px auto;background:#fff;max-width:100%}button.booklink{font:inherit;cursor:pointer;text-align:start}'; document.head.appendChild(pvc); }
+
 const VIEWS = { sums: vSums, books: vBooks, stats: vStats, cert: vCert, home: vHome, course: vCourse, lesson: vLesson, mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
 
 async function render() {
@@ -430,6 +480,7 @@ const ACT = {
       else { const on = !has; el.classList.toggle('on', on); el.textContent = on ? '★ محفوظ' : '☆ حفظ'; }
     } catch (e) { console.error(e); S.msg = errText(e); S.good = false; render(); }
   },
+  openpdf: d => openPdf(d.u, d.t),
   nav: d => { if (d.reset) { S.section = 'all'; S.filter = 'all'; S.grade = 'all'; S.subject = 'all'; S.teacher = 'all'; S.fo = {}; S.q = ''; } go(d.v); },
   google: async () => {
     const wantsTeacher = !!(document.querySelector('[name=teacher]') || {}).checked;
