@@ -16,6 +16,9 @@ const grOpts = (sec, cur) => '<option value="">اختار الصف</option>' + O
 const SUBJ = { english: 'إنجليزي' };
 const BOOKS = {"primary": {"g1": [["الترم الأول", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary1/Term1/StudentBook/English_Prim1_Tr1.pdf"], ["الترم التاني", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary1/Term2/StudentBook/English_Prim1_Tr2.pdf"]], "g2": [["الترم الأول", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary2/Term1/StudentBook/English_Prim2_Tr1.pdf"], ["الترم التاني", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary2/Term2/StudentBook/English_Prim2_Tr2.pdf"]], "g3": [["الترم الأول", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary3/Term1/StudentBook/English_Prim3_Tr1.pdf"], ["الترم التاني", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary3/Term2/StudentBook/English_Prim3_Tr2.pdf"]], "g4": [["الترم الأول", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary4/Term1/StudentBook/English_Prim4_Tr1.pdf"], ["الترم التاني", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary4/Term2/StudentBook/English_Prim4_Tr2.pdf"]], "g5": [["الترم الأول", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary5/Term1/StudentBook/English_Prim5_Tr1.pdf"], ["الترم التاني", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary5/Term2/StudentBook/English_Prim5_Tr2.pdf"]], "g6": [["الترم الأول", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary6/Term1/StudentBook/English_Prim6_Tr1.pdf"], ["الترم التاني", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Primary/Primary6/Term2/StudentBook/English_Prim6_Tr2.pdf"]]}, "prep": {"g1": [["الترم الأول (2026/2027)", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory1/Term1/StudentBook/English_sec_lang_prep1_t1.pdf"]], "g2": [["الترم الأول (2026/2027)", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory2/Term1/StudentBook/English_sec_lang_prep2_t1.pdf"]], "g3": [["الترم الأول (2026/2027)", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory3/Term1/StudentBook/English_sec_lang_prep3_t1.pdf"], ["الترم التاني", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Prepratory/Prepratory3/Term2/StudentBook/English_Prp3_Tr2.pdf"]]}, "secondary": {"g1": [["الترم الأول (2025/2026)", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Secondry/Secondry1/Term1/StudentBook/English_1sec_t1.pdf"], ["الترم الأول - لغة أجنبية تانية (2026/2027)", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/English_second_language_secondary1.pdf"]], "g2": [["الترم الأول - لغة أجنبية تانية (2026/2027)", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/English_second_language_secondary2.pdf"]], "g3": [["الترم الأول (2026/2027)", "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry3/Term1/StudentBook/English_language_Sec3_tr1.pdf"]]}};
 const LV = { beginner: 'مبتدئ', intermediate: 'متوسط', advanced: 'متقدم' };
+const ST = { government: 'حكومي', private: 'خاص', international: 'انترناشيونال' };
+const stRadios = (name, cur) => Object.keys(ST).map(k => `<label class="chk"><input type="radio" name="${name}" value="${k}" ${cur === k ? 'checked' : ''}> ${ST[k]}</label>`).join('');
+const stChecks = cur => Object.keys(ST).map(k => `<label class="chk"><input type="checkbox" name="stypes" value="${k}" ${(cur || []).includes(k) ? 'checked' : ''}> ${ST[k]}</label>`).join('');
 
 const S = { user: null, profile: null, admin: false, view: 'auth', p: {}, msg: '', good: false, signingUp: false, authTab: 'login', filter: 'all', section: 'all', grade: 'all', subject: 'all', teacher: 'all', fo: {}, bk: 'primary', sm: 'primary', q: '', quizRes: null, sgr: 'all', stch: 'all' };
 
@@ -136,7 +139,7 @@ function vAuth() {
     ${su ? '<label>الاسم</label><input name="name" required maxlength="60" autocomplete="name">' : ''}
     <label>الإيميل</label><input name="email" type="email" required autocomplete="email" dir="ltr">
     <label>الباسورد</label><input name="password" type="password" required minlength="6" autocomplete="${su ? 'new-password' : 'current-password'}" dir="ltr">
-    ${su ? '<label class="chk"><input type="checkbox" name="teacher"> أنا مدرس (الحساب بيتفعل بعد موافقة الإدارة)</label><p class="mut">الدراسة مجانية للطلاب.</p>' : ''}
+    ${su ? '<label>نوع المدرسة</label>' + stRadios('stype', '') + '<label class="chk"><input type="checkbox" name="teacher"> أنا مدرس (الحساب بيتفعل بعد موافقة الإدارة)</label><p class="mut">الدراسة مجانية للطلاب.</p>' : ''}
     <button type="submit" style="width:100%">${su ? 'إنشاء الحساب' : 'دخول'}</button>
   </form>
   <div class="mut" style="text-align:center;margin:12px 0 8px">أو</div>
@@ -145,18 +148,25 @@ function vAuth() {
 
 async function vHome() {
   const all = await colSnap(F.query(F.collection(db, 'courses'), F.where('published', '==', true)));
+  const myst = (!S.admin && S.profile && S.profile.role !== 'teacher') ? (S.profile.schoolType || null) : null;
+  const vis = myst ? all.filter(c => !c.schoolTypes || !c.schoolTypes.length || c.schoolTypes.includes(myst)) : all;
   const q = (S.q || '').trim().toLowerCase();
-  const list = all.filter(c => (S.filter === 'all' || c.level === S.filter) && (S.grade === 'all' || c.grade === S.grade) && (S.subject === 'all' || (c.subject || 'english') === S.subject) && (S.teacher === 'all' || c.teacherName === S.teacher) && (S.section === 'all' || (S.section === 'none' ? !SEC[c.section] : c.section === S.section)) && (!q || (c.title + ' ' + c.description).toLowerCase().includes(q)));
+  const list = vis.filter(c => (S.filter === 'all' || c.level === S.filter) && (S.grade === 'all' || c.grade === S.grade) && (S.subject === 'all' || (c.subject || 'english') === S.subject) && (S.teacher === 'all' || c.teacherName === S.teacher) && (S.section === 'all' || (S.section === 'none' ? !SEC[c.section] : c.section === S.section)) && (!q || (c.title + ' ' + c.description).toLowerCase().includes(q)));
   const chip = (v, l) => `<button class="${S.filter === v ? 'on' : ''}" data-act="filter" data-v="${v}">${l}</button>`;
   const schip = (v, l) => `<button class="${S.section === v ? 'on' : ''}" data-act="section" data-v="${v}">${l}</button>`;
-  const card = c => `<div class="card click" data-act="course" data-id="${esc(c.id)}" data-text="${esc((c.title + ' ' + c.description).toLowerCase())}"><b>${esc(c.title)}</b>${SEC[c.section] ? `<span class="tag">${SEC[c.section]}</span>` : ''}<span class="tag">${LV[c.level] || ''}</span><div class="mut">${esc(c.description)}</div><div class="mut">المدرس: ${esc(c.teacherName)}</div>${starBtn('c:' + c.id, 'c', c.title, '')}</div>`;
+  const card = c => `<div class="card click" data-act="course" data-id="${esc(c.id)}" data-text="${esc((c.title + ' ' + c.description).toLowerCase())}"><b>${esc(c.title)}</b>${SEC[c.section] ? `<span class="tag">${SEC[c.section]}</span>` : ''}<span class="tag">${LV[c.level] || ''}</span>${c.schoolTypes && c.schoolTypes.length ? `<span class="tag">${c.schoolTypes.map(k => ST[k] || k).join(' / ')}</span>` : ''}<div class="mut">${esc(c.description)}</div><div class="mut">المدرس: ${esc(c.teacherName)}</div>${starBtn('c:' + c.id, 'c', c.title, '')}</div>`;
   let top = '', rec = '';
   const st = streakNow();
   if (st > 0) top += `<div class="card streak">🔥 ${st} ${st === 1 ? 'يوم' : 'أيام'} ورا بعض</div>`;
+  if (S.profile && S.profile.role !== 'teacher' && !S.admin) {
+    const st0 = S.profile.schoolType;
+    if (!st0 || S.stEdit) top += `<div class="card"><b>إنت في مدرسة إيه؟</b><div class="mut">اختار نوع مدرستك عشان نظهرلك المنهج المناسب</div><div class="row" style="margin-top:6px">${Object.keys(ST).map(k => `<button class="${st0 === k ? 'ok' : 'sec'}" data-act="schooltype" data-v="${k}">${ST[k]}</button>`).join('')}</div></div>`;
+    else top += `<div class="card"><div class="row"><span class="mut">مدرستك: <b>${ST[st0] || st0}</b></span><button class="sec sm" data-act="stedit">غيّر</button></div></div>`;
+  }
   let ens = [];
   try { ens = await colSnap(F.query(F.collection(db, 'enrollments'), F.where('uid', '==', S.user.uid))); } catch (e) { console.error(e); }
   for (const e of ens.slice(0, 3)) {
-    const c = all.find(x => x.id === e.courseId); if (!c) continue;
+    const c = vis.find(x => x.id === e.courseId); if (!c) continue;
     const ls = await lessonsOf(c.id);
     const pr = await F.getDoc(F.doc(db, 'progress', eid(c.id)));
     const done = pr.exists() ? (pr.data().done || []) : [];
@@ -164,18 +174,18 @@ async function vHome() {
     if (nx) { top += `<div class="card click next" data-act="lesson" data-id="${esc(c.id)}" data-lid="${esc(nx.id)}"><div class="mut">الدرس الجاي</div><b>${esc(nx.title)}</b><div class="mut">${esc(c.title)}</div></div>`; break; }
   }
   if (ens.length && !q && S.filter === 'all' && S.section === 'all') {
-    const cnt = {}; ens.forEach(e => { const c = all.find(x => x.id === e.courseId); if (c) cnt[c.level] = (cnt[c.level] || 0) + 1; });
+    const cnt = {}; ens.forEach(e => { const c = vis.find(x => x.id === e.courseId); if (c) cnt[c.level] = (cnt[c.level] || 0) + 1; });
     const lvl = Object.keys(cnt).sort((x, y) => cnt[y] - cnt[x])[0];
-    const sug = all.filter(c => c.level === lvl && !ens.some(e => e.courseId === c.id)).slice(0, 3);
+    const sug = vis.filter(c => c.level === lvl && !ens.some(e => e.courseId === c.id)).slice(0, 3);
     if (sug.length) rec = `<h3>كورسات ليك</h3>` + sug.map(card).join('');
   }
   if (S.section === 'all') {
-    const n = k => all.filter(c => k === 'none' ? !SEC[c.section] : c.section === k).length;
+    const n = k => vis.filter(c => k === 'none' ? !SEC[c.section] : c.section === k).length;
     const sc = (k, l) => `<div class="card click" data-act="section" data-v="${k}"><b>${l}</b><div class="mut">${n(k)} كورس</div></div>`;
     return top + `<h2>الأقسام</h2>` + Object.keys(SEC).map(k => sc(k, SEC[k])).join('') + (n('none') ? sc('none', 'كورسات تانية') : '') + rec;
   }
   const gm = GR[S.section] || {};
-  const inSec = all.filter(c => S.section === 'none' ? !SEC[c.section] : c.section === S.section);
+  const inSec = vis.filter(c => S.section === 'none' ? !SEC[c.section] : c.section === S.section);
   const subs = [...new Set(['english'].concat(inSec.map(c => c.subject || 'english')))];
   const teachers = [...new Set(inSec.map(c => c.teacherName).filter(Boolean))];
   const ch = (act, cur, v, l) => `<button class="${cur === v ? 'on' : ''}" data-act="${act}" data-v="${esc(v)}">${esc(l)}</button>`;
@@ -195,6 +205,8 @@ async function vCourse() {
   const cs = await F.getDoc(F.doc(db, 'courses', cid));
   if (!cs.exists()) return '<div class="card">الكورس مش موجود.</div>';
   const c = { id: cid, ...cs.data() };
+  { const stx = (!S.admin && S.profile && S.profile.role !== 'teacher') ? S.profile.schoolType : null;
+    if (stx && c.schoolTypes && c.schoolTypes.length && !c.schoolTypes.includes(stx) && c.teacherUid !== S.user.uid) return `<div class="card">الكورس ده مخصص لمدارس ${c.schoolTypes.map(k => ST[k] || k).join(' / ')}، ومش متاح لنوع مدرستك.</div><button class="sec" data-act="nav" data-v="home">رجوع</button>`; }
   const lessons = await lessonsOf(cid);
   const en = (await F.getDoc(F.doc(db, 'enrollments', eid(cid)))).exists();
   const pr = await F.getDoc(F.doc(db, 'progress', eid(cid)));
@@ -264,7 +276,7 @@ async function vMine() {
 async function vTeach() {
   const mine = await colSnap(F.query(F.collection(db, 'courses'), F.where('teacherUid', '==', S.user.uid)));
   return `<h2>كورساتي كمدرس</h2>` + mine.map(c => `<div class="card click" data-act="editcourse" data-id="${esc(c.id)}"><b>${esc(c.title)}</b><span class="tag">${LV[c.level] || ''}</span><span class="tag">${c.published ? 'منشور' : 'مسودة'}</span></div>`).join('') +
-    `<div class="card"><h3>كورس جديد</h3><form data-form="newcourse"><label>العنوان</label><input name="title" required maxlength="80"><label>الوصف</label><textarea name="description" required maxlength="1000"></textarea><label>القسم</label><select name="section" required>${secOpts('')}</select><label>الصف</label><select name="grade" required>${grOpts('', '')}</select><label>المستوى</label><select name="level"><option value="beginner">مبتدئ</option><option value="intermediate">متوسط</option><option value="advanced">متقدم</option></select><button type="submit">إنشاء (مسودة)</button></form></div>`;
+    `<div class="card"><h3>كورس جديد</h3><form data-form="newcourse"><label>العنوان</label><input name="title" required maxlength="80"><label>الوصف</label><textarea name="description" required maxlength="1000"></textarea><label>القسم</label><select name="section" required>${secOpts('')}</select><label>الصف</label><select name="grade" required>${grOpts('', '')}</select><label>المستوى</label><select name="level"><option value="beginner">مبتدئ</option><option value="intermediate">متوسط</option><option value="advanced">متقدم</option></select><label>يظهر لطلاب مدارس (من غير اختيار = الكل)</label>${stChecks([])}<button type="submit">إنشاء (مسودة)</button></form></div>`;
 }
 
 async function vEdit() {
@@ -276,6 +288,7 @@ async function vEdit() {
   const sel = v => c.level === v ? 'selected' : '';
   return `<h2>تعديل الكورس</h2><div class="card"><form data-form="savecourse" data-id="${esc(cid)}"><label>العنوان</label><input name="title" required maxlength="80" value="${esc(c.title)}"><label>الوصف</label><textarea name="description" required maxlength="1000">${esc(c.description)}</textarea>
     <input type="hidden" name="subject" value="${esc(c.subject || 'english')}"><label>القسم</label><select name="section" required>${secOpts(c.section)}</select><label>الصف</label><select name="grade" required>${grOpts(c.section, c.grade)}</select><label>المستوى</label><select name="level"><option value="beginner" ${sel('beginner')}>مبتدئ</option><option value="intermediate" ${sel('intermediate')}>متوسط</option><option value="advanced" ${sel('advanced')}>متقدم</option></select>
+    <label>يظهر لطلاب مدارس (من غير اختيار = الكل)</label>${stChecks(c.schoolTypes)}
     <label class="chk"><input type="checkbox" name="published" ${c.published ? 'checked' : ''}> منشور للطلاب</label><div class="row" style="margin-top:8px"><button type="submit">حفظ</button><button type="button" class="del" data-act="delcourse" data-id="${esc(cid)}">مسح الكورس</button></div></form></div>
     <h3>الدروس</h3>` + ls.map(l => `<div class="card lesson"><span>${l.order}. ${esc(l.title)}</span><span class="row"><button class="sec sm" data-act="editlesson" data-id="${esc(cid)}" data-lid="${esc(l.id)}">تعديل</button><button class="del sm" data-act="dellesson" data-id="${esc(cid)}" data-lid="${esc(l.id)}">مسح</button></span></div>`).join('') +
     lessonForm(cid, null, ls.length + 1) + `<button class="sec" data-act="course" data-id="${esc(cid)}" style="margin-top:8px">شوف الكورس</button>`;
@@ -415,6 +428,7 @@ const ACT = {
   nav: d => { if (d.reset) { S.section = 'all'; S.filter = 'all'; S.grade = 'all'; S.subject = 'all'; S.teacher = 'all'; S.fo = {}; S.q = ''; } go(d.v); },
   google: async () => {
     const wantsTeacher = !!(document.querySelector('[name=teacher]') || {}).checked;
+    const stEl = document.querySelector('[name=stype]:checked');
     S.signingUp = true;
     try {
       const cred = await F.signInWithPopup(auth, F.googleProvider);
@@ -424,6 +438,7 @@ const ACT = {
       if (!snap.exists()) {
         try { await F.setDoc(F.doc(db, 'settings', 'app'), { adminUid: cred.user.uid }); } catch (e) { /* admin already exists */ }
         await F.setDoc(ref, { name: cred.user.displayName || cred.user.email, email: cred.user.email, role: 'student', wantsTeacher });
+        if (stEl && ST[stEl.value]) await F.updateDoc(ref, { schoolType: stEl.value });
       }
       await loadProfile();
       S.signingUp = false;
@@ -446,6 +461,16 @@ const ACT = {
   },
   retryquiz() { S.quizRes = null; render(); },
   tab: d => { S.authTab = d.v; S.msg = ''; render(); },
+  schooltype: async d => {
+    if (!ST[d.v] || !S.user) return;
+    try {
+      await F.updateDoc(F.doc(db, 'users', S.user.uid), { schoolType: d.v });
+      S.profile.schoolType = d.v; S.stEdit = false;
+      say('اتحفظ: مدرسة ' + ST[d.v], true);
+    } catch (e) { say(errText(e), false); }
+    render();
+  },
+  stedit: () => { S.stEdit = !S.stEdit; render(); },
   grade: d => { S.grade = d.v; render(); },
   subject: d => { S.subject = d.v; render(); },
   teacher: d => { S.teacher = d.v; render(); },
@@ -511,6 +536,7 @@ const FORMS = {
       S.user = cred.user;
       try { await F.setDoc(F.doc(db, 'settings', 'app'), { adminUid: cred.user.uid }); } catch (e) { /* admin already exists */ }
       await F.setDoc(F.doc(db, 'users', cred.user.uid), { name, email, role: 'student', wantsTeacher: f.elements.teacher.checked });
+      { const stEl = f.querySelector('[name=stype]:checked'); if (stEl && ST[stEl.value]) await F.updateDoc(F.doc(db, 'users', cred.user.uid), { schoolType: stEl.value }); }
       await loadProfile();
       S.signingUp = false;
       say(f.elements.teacher.checked ? 'الحساب اتعمل. طلب المدرس مستني موافقة الإدارة.' : 'الحساب اتعمل', true);
@@ -518,11 +544,13 @@ const FORMS = {
     } finally { S.signingUp = false; }
   },
   async newcourse(f) {
-    const ref = await F.addDoc(F.collection(db, 'courses'), { title: f.elements.title.value.trim(), description: f.elements.description.value.trim(), level: f.elements.level.value, section: f.elements.section.value, grade: f.elements.grade.value, subject: 'english', teacherUid: S.user.uid, teacherName: S.profile.name, published: false, createdAt: F.serverTimestamp() });
+    const stypes = [...f.querySelectorAll('[name=stypes]:checked')].map(x => x.value);
+    const ref = await F.addDoc(F.collection(db, 'courses'), { title: f.elements.title.value.trim(), description: f.elements.description.value.trim(), level: f.elements.level.value, section: f.elements.section.value, grade: f.elements.grade.value, subject: 'english', teacherUid: S.user.uid, teacherName: S.profile.name, published: false, schoolTypes: stypes, createdAt: F.serverTimestamp() });
     go('editcourse', { id: ref.id });
   },
   async savecourse(f) {
-    await F.updateDoc(F.doc(db, 'courses', f.dataset.id), { title: f.elements.title.value.trim(), description: f.elements.description.value.trim(), level: f.elements.level.value, section: f.elements.section.value, grade: f.elements.grade.value, subject: f.elements.subject.value || 'english', published: f.elements.published.checked });
+    const stypes = [...f.querySelectorAll('[name=stypes]:checked')].map(x => x.value);
+    await F.updateDoc(F.doc(db, 'courses', f.dataset.id), { title: f.elements.title.value.trim(), description: f.elements.description.value.trim(), level: f.elements.level.value, section: f.elements.section.value, grade: f.elements.grade.value, subject: f.elements.subject.value || 'english', published: f.elements.published.checked, schoolTypes: stypes });
     say('اتحفظ', true); render();
   },
   async savelesson(f) {
