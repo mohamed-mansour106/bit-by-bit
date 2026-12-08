@@ -127,6 +127,14 @@ function header() {
 }
 function msgBox() { return S.msg ? `<div class="msg ${S.good ? 'good' : ''}">${esc(S.msg)}</div>` : ''; }
 const pendBanner = () => (S.profile && S.profile.wantsTeacher && S.profile.role !== 'teacher') ? `<div class="card"><b>⏳ طلب تفعيل المدرس قيد المراجعة</b><div class="mut">طلبك وصل للإدارة ومستني الموافقة. لحد ما يتفعل، تقدر تستخدم التطبيق كطالب عادي.</div></div>` : '';
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isStandalone = () => (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+const installCard = () => {
+  if (isStandalone()) return '';
+  if (S.installPrompt) return `<div class="card"><div class="row"><span>📱 ثبّت Bit by Bit على موبايلك واشتغل من غير متصفح</span><button class="ok sm" data-act="install">ثبّت التطبيق</button></div></div>`;
+  if (isIOS() && !S.iosHintOff) return `<div class="card"><b>📱 ثبّت التطبيق</b><div class="mut">من سفاري: دوس زرار المشاركة (Share) وبعدين اختار "إضافة إلى الشاشة الرئيسية" (Add to Home Screen).</div><button class="sec sm" data-act="ioshide" style="margin-top:6px">تمام</button></div>`;
+  return '';
+};
 function nav() {
   if (!S.user) return '';
   const t = (v, l) => `<button data-act="nav" data-v="${v}" ${v === 'home' ? 'data-reset="1"' : ''} class="${S.view === v ? 'on' : ''}">${l}</button>`;
@@ -158,6 +166,7 @@ async function vHome() {
   const schip = (v, l) => `<button class="${S.section === v ? 'on' : ''}" data-act="section" data-v="${v}">${l}</button>`;
   const card = c => `<div class="card click" data-act="course" data-id="${esc(c.id)}" data-text="${esc((c.title + ' ' + c.description).toLowerCase())}"><b>${esc(c.title)}</b>${SEC[c.section] ? `<span class="tag">${SEC[c.section]}</span>` : ''}<span class="tag">${LV[c.level] || ''}</span>${c.schoolTypes && c.schoolTypes.length ? `<span class="tag">${c.schoolTypes.map(k => ST[k] || k).join(' / ')}</span>` : ''}<div class="mut">${esc(c.description)}</div><div class="mut">المدرس: ${esc(c.teacherName)}</div>${starBtn('c:' + c.id, 'c', c.title, '')}</div>`;
   let top = '', rec = '';
+  top += installCard();
   const st = streakNow();
   if (st > 0) top += `<div class="card streak">🔥 ${st} ${st === 1 ? 'يوم' : 'أيام'} ورا بعض</div>`;
   if (S.profile && S.profile.role !== 'teacher' && !S.admin) {
@@ -520,6 +529,14 @@ const ACT = {
     S.quizRes = { lid: d.lid, picks, score }; render();
   },
   retryquiz() { S.quizRes = null; render(); },
+  install: async () => {
+    const p = S.installPrompt;
+    if (!p) return;
+    S.installPrompt = null;
+    try { p.prompt(); await p.userChoice; } catch (e) { /* dismissed */ }
+    render();
+  },
+  ioshide: () => { S.iosHintOff = true; render(); },
   askteacher: async () => {
     if (!S.user || !S.profile || isTeacher() || S.profile.wantsTeacher) return;
     try {
@@ -673,6 +690,8 @@ document.addEventListener('input', e => {
   const t = S.q.trim().toLowerCase();
   document.querySelectorAll('#clist .card').forEach(c => { c.style.display = !t || c.dataset.text.includes(t) ? '' : 'none'; });
 });
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.installPrompt = e; if (S.user) render(); });
+window.addEventListener('appinstalled', () => { S.installPrompt = null; if (S.user) render(); });
 if ('serviceWorker' in navigator) {
   const hadSW = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
