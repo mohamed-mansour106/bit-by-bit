@@ -173,11 +173,11 @@ async function vHome() {
     const nx = ls.find(l => !done.includes(l.id));
     if (nx) { top += `<div class="card click next" data-act="lesson" data-id="${esc(c.id)}" data-lid="${esc(nx.id)}"><div class="mut">الدرس الجاي</div><b>${esc(nx.title)}</b><div class="mut">${esc(c.title)}</div></div>`; break; }
   }
-  if (ens.length && !q && S.filter === 'all' && S.section === 'all') {
-    const cnt = {}; ens.forEach(e => { const c = vis.find(x => x.id === e.courseId); if (c) cnt[c.level] = (cnt[c.level] || 0) + 1; });
-    const lvl = Object.keys(cnt).sort((x, y) => cnt[y] - cnt[x])[0];
-    const sug = vis.filter(c => c.level === lvl && !ens.some(e => e.courseId === c.id)).slice(0, 3);
-    if (sug.length) rec = `<h3>كورسات ليك</h3>` + sug.map(card).join('');
+  if (!q && S.filter === 'all' && S.section === 'all') {
+    const mine = [];
+    for (const e of ens) { const c = vis.find(x => x.id === e.courseId); if (c && !mine.some(m => m.id === c.id)) mine.push(c); }
+    for (const s of savedList()) { if (!s.k.startsWith('c:')) continue; const c = vis.find(x => x.id === s.k.slice(2)); if (c && !mine.some(m => m.id === c.id)) mine.push(c); }
+    rec = `<h3>كورسات ليك</h3>` + (mine.length ? mine.map(card).join('') : `<div class="card mut">لسه مفيش كورسات هنا. اختار قسم من اللي فوق وابدأ أول كورس مجاناً — أي كورس تبدأه أو تحفظه هيظهرلك هنا.</div>`);
   }
   if (S.section === 'all') {
     const n = k => vis.filter(c => k === 'none' ? !SEC[c.section] : c.section === k).length;
