@@ -140,9 +140,10 @@ function vAuth() {
     ${su ? '<label>الاسم</label><input name="name" required maxlength="60" autocomplete="name">' : ''}
     <label>الإيميل</label><input name="email" type="email" required autocomplete="email" dir="ltr">
     <label>الباسورد</label><input name="password" type="password" required minlength="6" autocomplete="${su ? 'new-password' : 'current-password'}" dir="ltr">
-    ${su ? '<label>نوع المدرسة</label>' + stRadios('stype', '') + '<label class="chk"><input type="checkbox" name="teacher"> أنا مدرس (الحساب بيتفعل بعد موافقة الإدارة)</label><p class="mut">الدراسة مجانية للطلاب.</p>' : ''}
+    ${su ? '<label>نوع المدرسة</label>' + stRadios('stype', '') + '<label class="chk"><input type="checkbox" name="teacher"${S.preT ? ' checked' : ''}> أنا مدرس (الحساب بيتفعل بعد موافقة الإدارة)</label><p class="mut">الدراسة مجانية للطلاب.</p>' : ''}
     <button type="submit" style="width:100%">${su ? 'إنشاء الحساب' : 'دخول'}</button>
   </form>
+  ${su ? '' : '<p class="mut" style="text-align:center;margin:10px 0 0">أنا مدرس ومعايا دروس: <a href="#" data-act="teachersignup" style="color:#7dd3fc">سجّل كمدرس وانشر كورسك ببلاش</a></p>'}
   <div class="mut" style="text-align:center;margin:12px 0 8px">أو</div>
   <button class="sec" style="width:100%" data-act="google">${su ? 'التسجيل' : 'الدخول'} بحساب جوجل</button></div>`;
 }
@@ -529,6 +530,7 @@ const ACT = {
     render();
   },
   tab: d => { S.authTab = d.v; S.msg = ''; render(); },
+  teachersignup: () => { S.authTab = 'signup'; S.preT = true; S.msg = ''; render(); },
   schooltype: async d => {
     if (!ST[d.v] || !S.user) return;
     try {
@@ -692,3 +694,4 @@ document.addEventListener('change', e => {
 { const st2 = document.createElement('style'); st2.textContent = '.fbox{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:8px 0;padding:2px 10px}.fhead{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;color:inherit;font:inherit;font-weight:700;padding:10px 0;cursor:pointer}.fbox .chips{padding-bottom:8px}'; document.head.appendChild(st2); }
 
 { const st3 = document.createElement('style'); st3.textContent = '.booklink{display:block;margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;color:inherit;text-decoration:none;background:rgba(255,255,255,.04)}nav{overflow-x:auto}.brow{display:flex;gap:8px;align-items:stretch}.brow .booklink{flex:1;margin-top:8px}.star{margin-top:8px;padding:6px 10px;font-size:13px;background:transparent;border:1px solid var(--line);border-radius:10px;color:inherit;white-space:nowrap}.star.on{color:#fbbf24;border-color:#fbbf24}nav button{padding-left:5px;padding-right:5px;font-size:13px;white-space:nowrap;flex:0 0 auto}'; document.head.appendChild(st3); }
+
