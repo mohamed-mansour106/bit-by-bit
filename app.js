@@ -126,10 +126,11 @@ function header() {
   return `<header><img src="${LOGO}" alt="Bit by Bit"><div><b>Bit by Bit</b><span>${S.user ? esc(S.profile ? S.profile.name : '') : 'كورسات إنجليزي'}</span></div></header>`;
 }
 function msgBox() { return S.msg ? `<div class="msg ${S.good ? 'good' : ''}">${esc(S.msg)}</div>` : ''; }
+const pendBanner = () => (S.profile && S.profile.wantsTeacher && S.profile.role !== 'teacher') ? `<div class="card"><b>⏳ طلب تفعيل المدرس قيد المراجعة</b><div class="mut">طلبك وصل للإدارة ومستني الموافقة. لحد ما يتفعل، تقدر تستخدم التطبيق كطالب عادي.</div></div>` : '';
 function nav() {
   if (!S.user) return '';
   const t = (v, l) => `<button data-act="nav" data-v="${v}" ${v === 'home' ? 'data-reset="1"' : ''} class="${S.view === v ? 'on' : ''}">${l}</button>`;
-  return `<nav>${t('home', 'الكورسات')}${t('books', 'الكتب')}${t('sums', 'ملخصات')}${t('mine', 'كورساتي')}${isTeacher() ? t('teach', 'تدريس') + t('stats', 'إحصائيات') : ''}${S.admin ? t('admin', 'إدارة') : ''}<button data-act="logout">خروج</button></nav>`;
+  return `<nav>${t('home', 'الكورسات')}${t('books', 'الكتب')}${t('sums', 'ملخصات')}${t('mine', 'كورساتي')}${isTeacher() ? t('teach', 'تدريس') + t('stats', 'إحصائيات') : ''}${S.admin ? t('admin', 'إدارة' + (S.pend ? `<span style="background:#ef4444;color:#fff;border-radius:10px;padding:1px 7px;font-size:12px;margin-inline-start:4px">${S.pend}</span>` : '')) : ''}<button data-act="logout">خروج</button></nav>`;
 }
 
 function vAuth() {
@@ -162,6 +163,7 @@ async function vHome() {
     const st0 = S.profile.schoolType;
     if (!st0 || S.stEdit) top += `<div class="card"><b>إنت في مدرسة إيه؟</b><div class="mut">اختار نوع مدرستك عشان نظهرلك المنهج المناسب</div><div class="row" style="margin-top:6px">${Object.keys(ST).map(k => `<button class="${st0 === k ? 'ok' : 'sec'}" data-act="schooltype" data-v="${k}">${ST[k]}</button>`).join('')}</div></div>`;
     else top += `<div class="card"><div class="row"><span class="mut">مدرستك: <b>${ST[st0] || st0}</b></span><button class="sec sm" data-act="stedit">غيّر</button></div></div>`;
+    if (!S.profile.wantsTeacher) top += `<div class="card"><div class="row"><span class="mut">لو إنت مدرس وعايز تضيف كورساتك:</span><button class="sec sm" data-act="askteacher">اطلب تفعيل مدرس</button></div></div>`;
   }
   let ens = [];
   try { ens = await colSnap(F.query(F.collection(db, 'enrollments'), F.where('uid', '==', S.user.uid))); } catch (e) { console.error(e); }
@@ -457,7 +459,8 @@ async function render() {
     else if (S.view === 'admin' && !S.admin) body = '<div class="card">القسم ده للإدارة بس.</div>';
     else body = await VIEWS[S.view]();
   } catch (e) { console.error(e); S.msg = errText(e); S.good = false; body = ''; }
-  $app.innerHTML = header() + msgBox() + body + nav();
+  if (S.admin && (!S.pendAt || Date.now() - S.pendAt > 60000)) { try { const pu = await colSnap(F.query(F.collection(db, 'users'), F.where('wantsTeacher', '==', true))); S.pend = pu.filter(u => u.role !== 'teacher').length; S.pendAt = Date.now(); } catch (e) { /* count unavailable */ } }
+  $app.innerHTML = header() + msgBox() + pendBanner() + body + nav();
   window.scrollTo(0, 0);
 }
 
@@ -516,6 +519,15 @@ const ACT = {
     S.quizRes = { lid: d.lid, picks, score }; render();
   },
   retryquiz() { S.quizRes = null; render(); },
+  askteacher: async () => {
+    if (!S.user || !S.profile || isTeacher() || S.profile.wantsTeacher) return;
+    try {
+      await F.updateDoc(F.doc(db, 'users', S.user.uid), { wantsTeacher: true });
+      S.profile.wantsTeacher = true;
+      say('طلبك اتبعت للإدارة. هيتفعل حسابك كمدرس بعد الموافقة.', true);
+    } catch (e) { say(errText(e), false); }
+    render();
+  },
   tab: d => { S.authTab = d.v; S.msg = ''; render(); },
   schooltype: async d => {
     if (!ST[d.v] || !S.user) return;
