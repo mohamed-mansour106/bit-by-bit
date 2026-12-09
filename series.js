@@ -1,11 +1,11 @@
-// المسلسلات: عشان تضيف حلقة جديدة زوّد سطر في episodes. yt = كود فيديو يوتيوب. soon = تاريخ العرض لو لسه ماتنشرتش.
+// المسلسلات: عشان تضيف حلقة جديدة زوّد سطر في episodes. mp4 = لينك الفيديو على GitHub Releases. cid/lid = صفحة الحلقة (كورس ودرس). yt = يوتيوب (اختياري). soon = تاريخ العرض لو لسه ماتنشرتش.
 export const SERIES = [
   {
     id: 'amal-roby',
     title: 'أمل وروبي',
     desc: 'مسلسل كرتون قصير بيعلّم إنجليزي تانية إعدادي بقصة أمل وصاحبها الروبوت روبي، مع مس سلمى. كل حلقة بكلمات وجمل من المنهج.',
     episodes: [
-      { n: 1, title: 'التحدي الجديد', yt: 'ILJhpaJdcC8' },
+      { n: 1, title: 'التحدي الجديد', mp4: 'https://github.com/mohamed-mansour106/bit-by-bit/releases/download/p8t1-videos/amal-roby-ep1.mp4', cid: 'S40qFWJuDlNPjVme2gEJ', lid: 'iL2NpW8sy3yQ0NhtT4kS', yt: 'ILJhpaJdcC8' },
       { n: 2, title: 'الحلقة التانية', soon: 'الأحد 13 ديسمبر' }
     ]
   }
