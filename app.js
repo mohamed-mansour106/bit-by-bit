@@ -154,7 +154,7 @@ function vAuth() {
     ${su ? '<label>نوع المدرسة</label>' + stRadios('stype', '') + '<label class="chk"><input type="checkbox" name="teacher"' + (S.preT ? ' checked' : '') + '> أنا مدرس (الحساب بيتفعل بعد موافقة الإدارة)</label><p class="mut">الدراسة مجانية للطلاب.</p>' : ''}
     <button type="submit" style="width:100%">${su ? 'إنشاء الحساب' : 'دخول'}</button>
   </form>
-  ${su ? '' : '<p class="mut" style="text-align:center;margin:10px 0 0">أنا مدرس ومعايا دروس: <a href="#" data-act="teachersignup" style="color:#7dd3fc">سجّل كمدرس وانشر كورسك ببلاش</a></p>'}
+  ${su ? '' : '<button type="button" class="sec" style="width:100%;margin-top:12px;border:1px solid #7dd3fc;color:#7dd3fc" data-act="teachersignup">👩‍🏫 أنا مدرس - سجّل وانشر كورسك ببلاش</button>'}
   <div class="mut" style="text-align:center;margin:12px 0 8px">أو</div>
   <button class="sec" style="width:100%" data-act="google">${su ? 'التسجيل' : 'الدخول'} بحساب جوجل</button></div>`;
 }
