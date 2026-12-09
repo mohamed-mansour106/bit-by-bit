@@ -1,5 +1,6 @@
 import * as F from './fb.js';
 import { LOGO } from './logo.js';
+import { SERIES } from './series.js';
 
 const { auth, db } = F;
 const $app = document.getElementById('app');
@@ -194,7 +195,7 @@ async function vHome() {
   if (S.section === 'all') {
     const n = k => vis.filter(c => k === 'none' ? !SEC[c.section] : c.section === k).length;
     const sc = (k, l) => `<div class="card click" data-act="section" data-v="${k}"><b>${l}</b><div class="mut">${n(k)} كورس</div></div>`;
-    return top + `<h2>الأقسام</h2>` + Object.keys(SEC).map(k => sc(k, SEC[k])).join('') + (n('none') ? sc('none', 'كورسات تانية') : '') + rec;
+    return top + `<h2>الأقسام</h2>` + Object.keys(SEC).map(k => sc(k, SEC[k])).join('') + (n('none') ? sc('none', 'كورسات تانية') : '') + `<div class="card click" data-act="nav" data-v="series"><b>🎬 مسلسلات</b><div class="mut">${SERIES.length} مسلسل</div></div>` + rec;
   }
   const gm = GR[S.section] || {};
   const inSec = vis.filter(c => S.section === 'none' ? !SEC[c.section] : c.section === S.section);
@@ -465,7 +466,15 @@ async function openPdf(url, title) {
 }
 { const pvc = document.createElement('style'); pvc.textContent = '#pdfv{position:fixed;inset:0;z-index:99;background:#0b0f14;display:flex;flex-direction:column}#pdfv .pvbar{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#1a2129}#pdfv .pvt{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start}#pdfv .pvx,#pdfv .pvd{background:#2b3646;color:#eee;border:1px solid #3a4654;border-radius:8px;padding:6px 12px;text-decoration:none;cursor:pointer;font-size:14px}#pdfv .pvbody{flex:1;overflow:auto;padding:4px}#pdfv .pvpage{display:block;margin:6px auto;background:#fff;max-width:100%}button.booklink{font:inherit;cursor:pointer;text-align:start}'; document.head.appendChild(pvc); }
 
-const VIEWS = { sums: vSums, books: vBooks, stats: vStats, cert: vCert, home: vHome, course: vCourse, lesson: vLesson, mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
+async function vSeries() {
+  const sr = SERIES.find(x => x.id === (S.p && S.p.id));
+  if (!sr) return `<h2>🎬 مسلسلات</h2>` + SERIES.map(x => `<div class="card click" data-act="series" data-id="${esc(x.id)}"><b>${esc(x.title)}</b><span class="tag">${x.episodes.filter(e => e.yt).length} حلقة</span><div class="mut">${esc(x.desc)}</div></div>`).join('') + `<button class="sec" data-act="nav" data-v="home" data-reset="1" style="margin-top:8px">رجوع للأقسام</button>`;
+  return `<div class="card"><h2 style="margin-top:0">${esc(sr.title)}</h2><div class="body">${esc(sr.desc)}</div></div><h3>الحلقات</h3>` +
+    sr.episodes.map(e => e.yt ? `<div class="card"><b>الحلقة ${e.n}: ${esc(e.title)}</b><div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${esc(e.yt)}" allowfullscreen loading="lazy"></iframe></div><a href="https://youtu.be/${esc(e.yt)}" target="_blank" rel="noopener noreferrer" class="mut">افتح على يوتيوب</a></div>` : `<div class="card mut"><b>الحلقة ${e.n}: ${esc(e.title)}</b><div>قريباً${e.soon ? ' · ' + esc(e.soon) : ''}</div></div>`).join('') +
+    `<button class="sec" data-act="nav" data-v="series" style="margin-top:8px">كل المسلسلات</button>`;
+}
+
+const VIEWS = { series: vSeries, sums: vSums, books: vBooks, stats: vStats, cert: vCert, home: vHome, course: vCourse, lesson: vLesson, mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
 
 async function render() {
   let body;
@@ -500,6 +509,7 @@ const ACT = {
     } catch (e) { console.error(e); S.msg = errText(e); S.good = false; render(); }
   },
   openpdf: d => openPdf(d.u, d.t),
+  series: d => go('series', { id: d.id }),
   nav: d => { if (d.reset) { S.section = 'all'; S.filter = 'all'; S.grade = 'all'; S.subject = 'all'; S.teacher = 'all'; S.fo = {}; S.q = ''; } go(d.v); },
   google: async () => {
     const wantsTeacher = !!(document.querySelector('[name=teacher]') || {}).checked;
