@@ -1,17 +1,19 @@
 import * as F from './fb.js';
 import { LOGO } from './logo.js';
 import { SERIES } from './series.js';
+import { examView, examNew, examPick, examBack } from './exam.js';
 
 const { auth, db } = F;
 const $app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const SEC = { foundation: 'تأسيس', primary: 'ابتدائي', prep: 'إعدادي', secondary: 'ثانوي' };
+const SEC = { foundation: 'تأسيس', primary: 'ابتدائي', prep: 'إعدادي', secondary: 'ثانوي', skills: 'مهارات اللغة' };
 const secOpts = cur => '<option value="">اختار القسم</option>' + Object.keys(SEC).map(k => `<option value="${k}" ${cur === k ? 'selected' : ''}>${SEC[k]}</option>`).join('');
 const GR = {
   foundation: { kg: 'مرحلة الحضانة (KG)', fp: 'تأسيس للابتدائي', fe: 'تأسيس للإعدادي', fs: 'تأسيس للثانوي' },
   primary: { g1: 'الصف الأول الابتدائي', g2: 'الصف الثاني الابتدائي', g3: 'الصف الثالث الابتدائي', g4: 'الصف الرابع الابتدائي', g5: 'الصف الخامس الابتدائي', g6: 'الصف السادس الابتدائي' },
   prep: { g1: 'الصف الأول الإعدادي', g2: 'الصف الثاني الإعدادي', g3: 'الصف الثالث الإعدادي' },
-  secondary: { g1: 'الصف الأول الثانوي', g2: 'الصف الثاني الثانوي', g3: 'الصف الثالث الثانوي' }
+  secondary: { g1: 'الصف الأول الثانوي', g2: 'الصف الثاني الثانوي', g3: 'الصف الثالث الثانوي' },
+  skills: { listening: 'Listening (استماع)', reading: 'Reading (قراءة)', writing: 'Writing (كتابة)', speaking: 'Speaking (محادثة)', grammar: 'Grammar (قواعد)' }
 };
 const grOpts = (sec, cur) => '<option value="">اختار الصف</option>' + Object.keys(GR[sec] || {}).map(k => `<option value="${k}" ${cur === k ? 'selected' : ''}>${GR[sec][k]}</option>`).join('');
 const SUBJ = { english: 'إنجليزي' };
@@ -195,7 +197,7 @@ async function vHome() {
   if (S.section === 'all') {
     const n = k => vis.filter(c => k === 'none' ? !SEC[c.section] : c.section === k).length;
     const sc = (k, l) => `<div class="card click" data-act="section" data-v="${k}"><b>${l}</b><div class="mut">${n(k)} كورس</div></div>`;
-    return top + `<h2>الأقسام</h2>` + Object.keys(SEC).map(k => sc(k, SEC[k])).join('') + (n('none') ? sc('none', 'كورسات تانية') : '') + `<div class="card click" data-act="nav" data-v="series"><b>🎬 مسلسلات</b><div class="mut">${SERIES.length} مسلسل</div></div>` + rec;
+    return top + `<h2>الأقسام</h2>` + Object.keys(SEC).map(k => sc(k, SEC[k])).join('') + (n('none') ? sc('none', 'كورسات تانية') : '') + `<div class="card click" data-act="nav" data-v="series"><b>🎬 مسلسلات</b><div class="mut">${SERIES.length} مسلسل</div></div><div class="card click" data-act="nav" data-v="exam"><b>📝 English Exam</b><div class="mut">اختبار تحديد المستوى (CEFR)</div></div>` + rec;
   }
   const gm = GR[S.section] || {};
   const inSec = vis.filter(c => S.section === 'none' ? !SEC[c.section] : c.section === S.section);
@@ -474,7 +476,7 @@ async function vSeries() {
     `<button class="sec" data-act="nav" data-v="series" style="margin-top:8px">كل المسلسلات</button>`;
 }
 
-const VIEWS = { series: vSeries, sums: vSums, books: vBooks, stats: vStats, cert: vCert, home: vHome, course: vCourse, lesson: vLesson, mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
+const VIEWS = { exam: () => examView(S, esc), series: vSeries, sums: vSums, books: vBooks, stats: vStats, cert: vCert, home: vHome, course: vCourse, lesson: vLesson, mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
 
 async function render() {
   let body;
@@ -491,6 +493,9 @@ async function render() {
 
 /* ---------- actions ---------- */
 const ACT = {
+  examstart: () => { S.ex = examNew(); render(); },
+  exampick: d => { examPick(S.ex, Number(d.i)); render(); },
+  examback: () => { examBack(S.ex); render(); },
   bookstage: d => { S.bk = d.v; render(); },
   sumstage: d => { S.sm = d.v; S.sgr = 'all'; S.stch = 'all'; render(); },
   sgrade: d => { S.sgr = d.v; S.stch = 'all'; render(); },
