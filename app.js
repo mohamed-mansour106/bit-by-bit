@@ -240,6 +240,16 @@ async function vCourse() {
     `<button class="sec" data-act="nav" data-v="home" style="margin-top:8px">رجوع</button>`;
 }
 
+// Lesson comments (shared markup). Used by app.js; mock page uses the same function.
+function cmTime(ms) { const d = new Date(ms); const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; }
+function cmHtml(list, cid, lid, me, ownerUid, isAdmin, err) {
+  const rows = err ? `<div class="mut">التعليقات مش متاحة دلوقتي، جرب تاني بعد شوية.</div>` : list.length ? list.map(x => {
+    const own = x.uid === me, teacher = x.uid === ownerUid, canDel = own || me === ownerUid || isAdmin;
+    return `<div style="border-top:1px solid var(--line);padding:10px 0"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b dir="auto">${esc(x.name || 'طالب')}</b>${teacher ? '<span class="tag" style="margin:0;background:#10301f;color:#8de0b0">مدرس</span>' : ''}<span class="mut" dir="ltr">${cmTime(x.ms)}</span>${canDel ? `<button class="sec" style="margin-inline-start:auto;padding:2px 10px;font-size:12px" data-act="delcomment" data-id="${esc(cid)}" data-lid="${esc(lid)}" data-cid="${esc(x.id)}">مسح</button>` : ''}</div><div dir="auto" style="margin-top:4px;white-space:pre-wrap;word-break:break-word">${esc(x.text)}</div></div>`;
+  }).join('') : '<div class="mut">لسه مفيش تعليقات. اكتب أول سؤال أو تعليق.</div>';
+  return `<div class="card"><h3 style="margin-top:0">💬 اسأل أو علّق على الدرس</h3><div class="mut" style="margin-bottom:6px">لو حاجة وقفت قدامك في الدرس اكتب سؤالك هنا والمدرس أو زميل يرد عليك.</div><form data-form="addcomment" data-id="${esc(cid)}" data-lid="${esc(lid)}"><textarea name="text" maxlength="500" dir="auto" style="min-height:70px" placeholder="اكتب سؤالك أو تعليقك (لحد 500 حرف)" required></textarea><button type="submit">إرسال</button></form><div style="margin-top:10px">${rows}</div></div>`;
+}
+
 async function vLesson() {
   const { id: cid, lid } = S.p;
   const cs = await F.getDoc(F.doc(db, 'courses', cid));
@@ -266,8 +276,12 @@ async function vLesson() {
       }).join('') + `</div>`).join('') +
       (enrolled ? (R ? `<button style="display:block;margin:14px auto 0" class="sec" data-act="retryquiz" data-id="${esc(cid)}" data-lid="${esc(lid)}">جرب تاني</button>` : `<button style="display:block;margin:14px auto 0" data-act="submitquiz" data-id="${esc(cid)}" data-lid="${esc(lid)}">شوف النتيجة</button>`) : '<div class="mut">اشترك في الكورس علشان تحل الاختبار.</div>') + `</div>`;
   }
+  let cmList = [], cmErr = false;
+  try { cmList = (await colSnap(F.collection(db, 'courses', cid, 'lessons', lid, 'comments'))).map(x => ({ ...x, ms: x.ts && x.ts.toMillis ? x.ts.toMillis() : Date.now() })).sort((p, q) => q.ms - p.ms).slice(0, 60); } catch (e) { console.error(e); cmErr = true; }
+  const cmBox = cmHtml(cmList, cid, lid, S.user.uid, c.teacherUid, !!S.admin, cmErr);
   return `<div class="mut">${esc(c.title)} - ${l.unit ? (() => { const us = lessons.filter(x => x.unit === l.unit); return 'وحدة ' + l.unit + (l.unitTitle ? ': ' + esc(l.unitTitle) : '') + ' - درس ' + (us.indexOf(l) + 1) + ' من ' + us.length; })() : 'درس ' + (i + 1) + ' من ' + lessons.length}</div><h2 style="margin-top:4px" dir="auto">${esc(l.title)}</h2>${vid}${dlgHtml(l.dialogue)}<div class="card body">${esc(l.body)}</div>${quizHtml}
     ${enrolled ? `<button class="${isDone ? 'sec' : 'ok'}" data-act="toggledone" data-id="${esc(cid)}" data-lid="${esc(lid)}">${isDone ? 'لغي علامة الخلص' : 'خلصت الدرس'}</button>` : '<div class="mut">اشترك في الكورس علشان تتابع تقدمك.</div>'}
+    ${cmBox}
     <div class="row" style="margin-top:10px">${i > 0 ? `<button class="sec" data-act="lesson" data-id="${esc(cid)}" data-lid="${esc(lessons[i - 1].id)}">السابق</button>` : ''}${i < lessons.length - 1 ? `<button class="sec" data-act="lesson" data-id="${esc(cid)}" data-lid="${esc(lessons[i + 1].id)}">التالي</button>` : ''}<button class="sec" data-act="course" data-id="${esc(cid)}">الكورس</button></div>`;
 }
 
@@ -616,6 +630,11 @@ const ACT = {
     await F.deleteDoc(F.doc(db, 'courses', d.id));
     say('الكورس اتمسح', true); go('teach');
   },
+  async delcomment(d) {
+    if (!confirm('تمسح التعليق؟')) return;
+    await F.deleteDoc(F.doc(db, 'courses', d.id, 'lessons', d.lid, 'comments', d.cid));
+    render();
+  },
   async dellesson(d) {
     if (!confirm('تمسح الدرس؟')) return;
     await F.deleteDoc(F.doc(db, 'courses', d.id, 'lessons', d.lid));
@@ -661,6 +680,13 @@ const FORMS = {
     const stypes = [...f.querySelectorAll('[name=stypes]:checked')].map(x => x.value);
     await F.updateDoc(F.doc(db, 'courses', f.dataset.id), { title: f.elements.title.value.trim(), description: f.elements.description.value.trim(), level: f.elements.level.value, section: f.elements.section.value, grade: f.elements.grade.value, subject: f.elements.subject.value || 'english', published: f.elements.published.checked, schoolTypes: stypes });
     say('اتحفظ', true); render();
+  },
+  async addcomment(f) {
+    const text = f.elements.text.value.trim();
+    if (!text) return;
+    const nm = (S.profile && S.profile.name) || S.user.displayName || 'طالب';
+    await F.addDoc(F.collection(db, 'courses', f.dataset.id, 'lessons', f.dataset.lid, 'comments'), { uid: S.user.uid, name: String(nm).slice(0, 60), text: text.slice(0, 500), ts: F.serverTimestamp() });
+    render();
   },
   async savelesson(f) {
     const cid = f.dataset.id, lid = f.dataset.lid;
