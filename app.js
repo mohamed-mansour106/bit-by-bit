@@ -537,7 +537,7 @@ const ACT = {
   },
   openpdf: d => openPdf(d.u, d.t),
   series: d => go('series', { id: d.id }),
-  nav: d => { if (d.reset) { S.section = 'all'; S.filter = 'all'; S.grade = 'all'; S.subject = 'all'; S.teacher = 'all'; S.fo = {}; S.q = ''; } S.hist = []; go(d.v); },
+  nav: d => { if (d.reset) { S.section = 'all'; S.filter = 'all'; S.grade = 'all'; S.subject = 'all'; S.teacher = 'all'; S.fo = {}; S.q = ''; } S.hist = []; go(d.v, undefined, true); },
   google: async () => {
     const wantsTeacher = !!(document.querySelector('[name=teacher]') || {}).checked;
     const stEl = document.querySelector('[name=stype]:checked');
