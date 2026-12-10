@@ -51,7 +51,13 @@ function errText(e) {
 }
 
 function say(text, good) { S.msg = text; S.good = !!good; }
-function go(view, p) { S.view = view; S.p = p || {}; S.msg = ''; render(); }
+function go(view, p, viaBack) {
+  S.hist = S.hist || [];
+  if (view === 'auth') S.hist = [];
+  else if (!viaBack && S.view && S.view !== 'auth' && (S.view !== view || JSON.stringify(S.p || {}) !== JSON.stringify(p || {}))) { S.hist.push({ v: S.view, p: S.p }); if (S.hist.length > 40) S.hist.shift(); }
+  S.view = view; S.p = p || {}; S.msg = ''; render();
+}
+function goBack() { const h = (S.hist || []).pop(); if (h) go(h.v, h.p, true); else go('home'); }
 
 function ytId(u) {
   try {
@@ -501,12 +507,14 @@ async function render() {
     else body = await VIEWS[S.view]();
   } catch (e) { console.error(e); S.msg = errText(e); S.good = false; body = ''; }
   if (S.admin && (!S.pendAt || Date.now() - S.pendAt > 60000)) { try { const pu = await colSnap(F.query(F.collection(db, 'users'), F.where('wantsTeacher', '==', true))); S.pend = pu.filter(u => u.role !== 'teacher').length; S.pendAt = Date.now(); } catch (e) { /* count unavailable */ } }
-  $app.innerHTML = header() + msgBox() + pendBanner() + body + nav();
+  const bk = (S.user && S.view !== 'auth' && S.hist && S.hist.length) ? '<button class="sec" data-act="goback" style="width:100%;margin-bottom:8px">→ رجوع</button>' : '';
+  $app.innerHTML = header() + bk + msgBox() + pendBanner() + body + nav();
   window.scrollTo(0, 0);
 }
 
 /* ---------- actions ---------- */
 const ACT = {
+  goback: () => goBack(),
   examstart: () => { S.ex = examNew(); render(); },
   exampick: d => { examPick(S.ex, Number(d.i)); render(); },
   examback: () => { examBack(S.ex); render(); },
@@ -529,7 +537,7 @@ const ACT = {
   },
   openpdf: d => openPdf(d.u, d.t),
   series: d => go('series', { id: d.id }),
-  nav: d => { if (d.reset) { S.section = 'all'; S.filter = 'all'; S.grade = 'all'; S.subject = 'all'; S.teacher = 'all'; S.fo = {}; S.q = ''; } go(d.v); },
+  nav: d => { if (d.reset) { S.section = 'all'; S.filter = 'all'; S.grade = 'all'; S.subject = 'all'; S.teacher = 'all'; S.fo = {}; S.q = ''; } S.hist = []; go(d.v); },
   google: async () => {
     const wantsTeacher = !!(document.querySelector('[name=teacher]') || {}).checked;
     const stEl = document.querySelector('[name=stype]:checked');
