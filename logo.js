@@ -1,2 +1,2 @@
 // Dorak Tefham logo, resolved relative to the unchanged app URL.
-export const LOGO = new URL('./dorak-192.png', import.meta.url).href;
+export const LOGO = new URL('./icon.svg', import.meta.url).href;
