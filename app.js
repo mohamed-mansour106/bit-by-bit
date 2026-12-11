@@ -132,7 +132,7 @@ async function syncEnroll(cid, doneIds) {
 
 /* ---------- views ---------- */
 function header() {
-  return `<header><img src="${LOGO}" alt="Bit by Bit"><div><b>Bit by Bit</b><span>${S.user ? esc(S.profile ? S.profile.name : '') : 'كورسات إنجليزي'}</span></div></header>`;
+  return `<header><img src="${LOGO}" alt=""><div><b>دورك تفهم</b><span lang="en" dir="ltr" style="text-align:right">Dorak Tefham</span><span>${S.user ? esc(S.profile ? S.profile.name : '') : 'كورسات إنجليزي'}</span></div></header>`;
 }
 function msgBox() { return S.msg ? `<div class="msg ${S.good ? 'good' : ''}">${esc(S.msg)}</div>` : ''; }
 const pendBanner = () => (S.profile && S.profile.wantsTeacher && S.profile.role !== 'teacher') ? `<div class="card"><b>⏳ طلب تفعيل المدرس قيد المراجعة</b><div class="mut">طلبك وصل للإدارة ومستني الموافقة. لحد ما يتفعل، تقدر تستخدم التطبيق كطالب عادي.</div></div>` : '';
@@ -140,7 +140,7 @@ const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.
 const isStandalone = () => (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 const installCard = () => {
   if (isStandalone()) return '';
-  if (S.installPrompt) return `<div class="card"><div class="row"><span>📱 ثبّت Bit by Bit على موبايلك واشتغل من غير متصفح</span><button class="ok sm" data-act="install">ثبّت التطبيق</button></div></div>`;
+  if (S.installPrompt) return `<div class="card"><div class="row"><span>📱 ثبّت دورك تفهم على موبايلك واشتغل من غير متصفح</span><button class="ok sm" data-act="install">ثبّت التطبيق</button></div></div>`;
   if (isIOS() && !S.iosHintOff) return `<div class="card"><b>📱 ثبّت التطبيق</b><div class="mut">من سفاري: دوس زرار المشاركة (Share) وبعدين اختار "إضافة إلى الشاشة الرئيسية" (Add to Home Screen).</div><button class="sec sm" data-act="ioshide" style="margin-top:6px">تمام</button></div>`;
   return '';
 };
@@ -372,7 +372,7 @@ async function vCert() {
   const pr = await F.getDoc(F.doc(db, 'progress', eid(cid)));
   const done = pr.exists() ? (pr.data().done || []) : [];
   if (!ls.length || !ls.every(l => done.includes(l.id))) return '<div class="card">الشهادة بتظهر لما تخلص كل دروس الكورس.</div><button class="sec" data-act="course" data-id="' + esc(cid) + '">رجوع</button>';
-  return `<div class="cert"><div class="cert-in"><img src="${LOGO}" alt=""><div class="k">شهادة إتمام</div><div class="s">Bit by Bit</div><p>بنشهد إن</p><div class="n">${esc(S.profile.name)}</div><p>أتم بنجاح كورس</p><div class="c">${esc(c.title)}</div><p class="d">${new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' })}<br>المدرس: ${esc(c.teacherName)}</p></div></div>
+  return `<div class="cert"><div class="cert-in"><img src="${LOGO}" alt=""><div class="k">شهادة إتمام</div><div class="s">دورك تفهم <bdi lang="en">| Dorak Tefham</bdi></div><p>بنشهد إن</p><div class="n">${esc(S.profile.name)}</div><p>أتم بنجاح كورس</p><div class="c">${esc(c.title)}</div><p class="d">${new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' })}<br>المدرس: ${esc(c.teacherName)}</p></div></div>
     <div class="row noprint" style="margin-top:12px"><button class="ok" data-act="print">حمّل الشهادة PDF</button><button class="sec" data-act="course" data-id="${esc(cid)}">رجوع</button></div><p class="mut noprint">هتفتح شاشة الطباعة: اختار "حفظ كـ PDF".</p>`;
 }
 
