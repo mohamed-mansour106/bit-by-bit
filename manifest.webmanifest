@@ -1,6 +1,6 @@
 {
-  "name": "Bit by Bit",
-  "short_name": "Bit by Bit",
+  "name": "دورك تفهم | Dorak Tefham",
+  "short_name": "دورك تفهم",
   "description": "كورسات إنجليزي مجانية",
   "start_url": "./",
   "scope": "./",
@@ -17,19 +17,19 @@
       "purpose": "any"
     },
     {
-      "src": "https://github.com/mohamed-mansour106/bit-by-bit/releases/download/p8t1-videos/6-icon-192.png",
+      "src": "https://github.com/mohamed-mansour106/bit-by-bit/releases/download/dorak-brand-icons-v1/13-dorak-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "https://github.com/mohamed-mansour106/bit-by-bit/releases/download/p8t1-videos/7-icon-512.png",
+      "src": "https://github.com/mohamed-mansour106/bit-by-bit/releases/download/dorak-brand-icons-v1/14-dorak-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "https://github.com/mohamed-mansour106/bit-by-bit/releases/download/p8t1-videos/8-icon-maskable-512.png",
+      "src": "https://github.com/mohamed-mansour106/bit-by-bit/releases/download/dorak-brand-icons-v1/15-dorak-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

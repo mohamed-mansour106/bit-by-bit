@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Live Tutor Test - Bit by Bit</title>
+<title>Live Tutor Test - Dorak Tefham</title>
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
 <style>
   * { box-sizing: border-box; }
   html, body { width:100%; height:100%; margin:0; background:#101418; color:#eee;
@@ -248,7 +249,7 @@ document.getElementById("newc").onclick = () => { chatHist.length = 0; view = []
 
 // ---------- app content grounding ----------
 const NO_CTX = {
-  en: "\n\nNo matching app content was found for this question. If it asks about Bit by Bit lessons or books, say honestly that this is not covered in the app yet.",
+  en: "\n\nNo matching app content was found for this question. If it asks about Dorak Tefham lessons or books, say honestly that this is not covered in the app yet.",
   ar: "\n\nلم يتم العثور على محتوى مطابق في التطبيق لهذا السؤال. إذا كان السؤال عن دروس أو كتب التطبيق، قولي بصراحة إن هذا غير موجود في التطبيق بعد."
 };
 let appContent = [];
@@ -272,7 +273,7 @@ function findContext(q) {
 async function askAI(userText) {
   const contents = chatHist.slice(-8).concat([{ role: "user", parts: [{ text: userText }] }]);
   const ctx = findContext(userText);
-  const sys = SYS[lang] + (ctx ? "\n\nRelevant content from the Bit by Bit app:\n" + ctx : NO_CTX[lang]);
+  const sys = SYS[lang] + (ctx ? "\n\nRelevant content from the Dorak Tefham app:\n" + ctx : NO_CTX[lang]);
   const ac = new AbortController();
   const to = setTimeout(() => ac.abort(), 25000);
   const r = await fetch(PROXY_URL, {
