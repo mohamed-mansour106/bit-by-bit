@@ -1,5 +1,5 @@
 // Network-first with a 4 s limit: online users get fresh files, slow or offline users get the stored copy. Firebase SDK files are stored on first use.
-const C = 'bbb-shell-v3';
+const C = 'bbb-shell-v4';
 const isFB = u => u.hostname === 'www.gstatic.com' && u.pathname.startsWith('/firebasejs/');
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
