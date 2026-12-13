@@ -414,6 +414,7 @@ function ensureCss() {
 .gtile{padding:8px 12px;font-size:15px}
 .gtile.on{background:#2b4a8d;color:#fff}
 .gtimer{height:6px;background:#1b2a4d;border-radius:6px;overflow:hidden;margin:8px 0}
+button[disabled]{opacity:.45;cursor:default}
 .gtimer i{display:block;height:100%;background:linear-gradient(90deg,#1f6b43,#eab308,#ef4444);width:100%;animation-name:gqt;animation-timing-function:linear;animation-fill-mode:forwards}
 @keyframes gqt{from{width:100%}to{width:0%}}
 </style>`);
