@@ -340,12 +340,27 @@ async function vEditLesson() {
 }
 
 async function vAdmin() {
-  const users = await colSnap(F.collection(db, 'users'));
+  const noAccess = '<div class="card">القسم ده للإدارة بس.</div>';
+  const uid = auth.currentUser?.uid;
+  const stillAdminSession = () => !!uid && uid === auth.currentUser?.uid && uid === S.user?.uid && S.admin && !S.cached && S.view === 'admin';
+  if (!stillAdminSession()) return noAccess;
+  const { getDocFromServer, getDocsFromServer } = await import('https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js');
+  if (!stillAdminSession()) return noAccess;
+  const conf = await getDocFromServer(F.doc(db, 'settings', 'app'));
+  if (!stillAdminSession() || !conf.exists() || conf.data().adminUid !== uid) return noAccess;
+  const users = (await getDocsFromServer(F.collection(db, 'users'))).docs.map(d => ({ ...d.data(), id: d.id }));
+  if (!stillAdminSession()) return noAccess;
   const req = users.filter(u => u.wantsTeacher && u.role !== 'teacher');
   const teachers = users.filter(u => u.role === 'teacher');
   return `<h2>الإدارة</h2><h3>طلبات مدرسين</h3>` + (req.length ? req.map(u => `<div class="card lesson"><span>${esc(u.name)}<div class="mut" dir="ltr">${esc(u.email)}</div></span><button class="ok sm" data-act="approve" data-id="${esc(u.id)}">فعّل كمدرس</button></div>`).join('') : '<div class="card mut">مفيش طلبات.</div>') +
     `<h3>المدرسين</h3>` + (teachers.length ? teachers.map(u => `<div class="card lesson"><span>${esc(u.name)}<div class="mut" dir="ltr">${esc(u.email)}</div></span><button class="del sm" data-act="revoke" data-id="${esc(u.id)}">شيل</button></div>`).join('') : '<div class="card mut">لسه مفيش مدرسين.</div>') +
-    `<p class="mut">عدد المستخدمين: ${users.length}</p>`;
+    `<details class="card"><summary style="cursor:pointer;font-weight:700">المستخدمون المسجلون (${users.length})</summary><p class="mut">الاسم والإيميل المسجّلين · للأدمن فقط</p>` +
+    (users.length ? users.map(u => {
+      const email = typeof u.email === 'string' ? u.email.trim() : '';
+      const storedName = typeof u.name === 'string' ? u.name.trim() : '';
+      const name = storedName && !/\S+@\S+/.test(storedName) && storedName.toLowerCase() !== email.toLowerCase() ? storedName : 'الاسم مش متاح';
+      return `<div style="border-top:1px solid var(--line);padding:10px 0;overflow-wrap:anywhere"><bdi dir="auto"><b>${esc(name)}</b></bdi><div class="mut">${email ? `<bdi dir="ltr">${esc(email)}</bdi>` : 'الإيميل مش متاح'}</div></div>`;
+    }).join('') : '<p class="mut">مفيش ملفات مستخدمين.</p>') + '</details>';
 }
 
 async function vStats() {
@@ -499,7 +514,11 @@ async function vSeries() {
 
 const VIEWS = { exam: () => examView(S, esc), games: () => vGames(S), game: () => vGame(S), series: vSeries, sums: vSums, books: vBooks, stats: vStats, cert: vCert, home: vHome, course: vCourse, lesson: vLesson, mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
 
+let renderTicket = 0;
 async function render() {
+  const ticket = ++renderTicket;
+  const renderingAdmin = S.view === 'admin';
+  const adminUid = renderingAdmin ? auth.currentUser?.uid : null;
   let body;
   try {
     if (!S.user || S.view === 'auth') body = vAuth();
@@ -508,6 +527,7 @@ async function render() {
     else body = await VIEWS[S.view]();
   } catch (e) { console.error(e); S.msg = errText(e); S.good = false; body = ''; }
   if (S.admin && (!S.pendAt || Date.now() - S.pendAt > 60000)) { try { const pu = await colSnap(F.query(F.collection(db, 'users'), F.where('wantsTeacher', '==', true))); S.pend = pu.filter(u => u.role !== 'teacher').length; S.pendAt = Date.now(); } catch (e) { /* count unavailable */ } }
+  if (renderingAdmin && (ticket !== renderTicket || S.view !== 'admin' || auth.currentUser?.uid !== adminUid)) return;
   const bk = (S.user && S.view !== 'auth' && S.hist && S.hist.length) ? '<button class="sec" data-act="goback" style="width:100%;margin-bottom:8px">→ رجوع</button>' : '';
   $app.innerHTML = header() + bk + msgBox() + pendBanner() + body + nav();
   window.scrollTo(0, 0);
