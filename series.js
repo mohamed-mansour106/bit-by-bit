@@ -9,5 +9,13 @@ export const SERIES = [
       { n: 2, title: 'سباق مع الوقت', mp4: 'https://github.com/mohamed-mansour106/bit-by-bit/releases/download/p8t1-videos/1-ep2v2.mp4', cid: 'S40qFWJuDlNPjVme2gEJ', lid: 'HUqbdji0eYKS0riIZDGj' },
       { n: 3, title: 'الزحمة' }
     ]
+  },
+  {
+    id: 'maple-step-library',
+    title: 'Maple Step Library',
+    desc: 'قصص قصيرة بالإنجليزي. اسمع الحوار وحاول تحل اللغز قبل ما تعرف الإجابة.',
+    episodes: [
+      { n: 1, title: 'The Two Blue Books', mp4: 'https://github.com/mohamed-mansour106/bit-by-bit/releases/download/maple-step-library-videos/1-Maple-Step-Library-E01-The-Two-Blue-Books.mp4' }
+    ]
   }
 ];
