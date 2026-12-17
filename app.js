@@ -1,3 +1,4 @@
+import { walkthroughCard } from './home-walkthrough.js';
 import * as F from './fb.js';
 import { LOGO } from './logo.js';
 import { SERIES } from './series.js';
@@ -175,7 +176,7 @@ async function vHome() {
   const chip = (v, l) => `<button class="${S.filter === v ? 'on' : ''}" data-act="filter" data-v="${v}">${l}</button>`;
   const schip = (v, l) => `<button class="${S.section === v ? 'on' : ''}" data-act="section" data-v="${v}">${l}</button>`;
   const card = c => `<div class="card click" data-act="course" data-id="${esc(c.id)}" data-text="${esc((c.title + ' ' + c.description).toLowerCase())}"><b>${esc(c.title)}</b>${SEC[c.section] ? `<span class="tag">${SEC[c.section]}</span>` : ''}<span class="tag">${LV[c.level] || ''}</span>${c.schoolTypes && c.schoolTypes.length ? `<span class="tag">${c.schoolTypes.map(k => ST[k] || k).join(' / ')}</span>` : ''}<div class="mut">${esc(c.description)}</div><div class="mut">المدرس: ${esc(c.teacherName)}</div>${starBtn('c:' + c.id, 'c', c.title, '')}</div>`;
-  let top = '', rec = '';
+  let top = S.section === 'all' ? walkthroughCard() : '', rec = '';
   top += installCard();
   const st = streakNow();
   if (st > 0) top += `<div class="card streak">🔥 ${st} ${st === 1 ? 'يوم' : 'أيام'} ورا بعض</div>`;
