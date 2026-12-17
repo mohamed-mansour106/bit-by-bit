@@ -1,3 +1,4 @@
+import { makeSharing, readShareAddress, updateShareAddress } from './sharing.js';
 import { walkthroughCard } from './home-walkthrough.js';
 import * as F from './fb.js?v=teacher-dashboard-20261217';
 import { LOGO } from './logo.js';
@@ -58,8 +59,12 @@ function go(view, p, viaBack) {
   S.hist = S.hist || [];
   if (view === 'auth') S.hist = [];
   else if (!viaBack && S.view && S.view !== 'auth' && (S.view !== view || JSON.stringify(S.p || {}) !== JSON.stringify(p || {}))) { S.hist.push({ v: S.view, p: S.p }); if (S.hist.length > 40) S.hist.shift(); }
-  S.view = view; S.p = p || {}; S.msg = ''; render();
+  S.view = view; S.p = p || {}; S.msg = '';
+  if (view !== 'auth') updateShareAddress(view,S.p.id);
+  render();
 }
+function useShareTarget() { const target=S.sharePending; S.sharePending=null; return target; }
+function afterSignIn() { const target=useShareTarget(); if(target) go(target.view,{id:target.id},true); else go('home'); }
 function goBack() { const h = (S.hist || []).pop(); if (h) go(h.v, h.p, true); else go('home'); }
 
 function ytId(u) {
@@ -155,7 +160,8 @@ function nav() {
 
 function vAuth() {
   const su = S.authTab === 'signup';
-  return `<div class="card"><div class="row"><button class="${su ? 'sec' : ''}" data-act="tab" data-v="login">دخول</button><button class="${su ? '' : 'sec'}" data-act="tab" data-v="signup">حساب جديد</button></div>
+  const shareHint = S.sharePending ? `<div class="card"><b>${S.sharePending.view==='sharedcourse'?'كورس متشارك معاك':'صفحة مدرس متشاركة معاك'}</b><div class="mut">سجّل دخول أو اعمل حساب عشان تفتح اللينك.</div></div>` : '';
+  return shareHint + `<div class="card"><div class="row"><button class="${su ? 'sec' : ''}" data-act="tab" data-v="login">دخول</button><button class="${su ? '' : 'sec'}" data-act="tab" data-v="signup">حساب جديد</button></div>
   <form data-form="${su ? 'signup' : 'login'}" style="margin-top:10px">
     ${su ? '<label>الاسم</label><input name="name" required maxlength="60" autocomplete="name">' : ''}
     <label>الإيميل</label><input name="email" type="email" required autocomplete="email" dir="ltr">
@@ -224,11 +230,15 @@ async function vHome() {
     (list.length ? '<div id="clist">' + list.map(card).join('') + '</div>' : '<div class="card mut">' + (q ? 'مفيش كورس بالاسم ده.' : 'مفيش كورسات بالفلاتر دي.') + '</div>');
 }
 
-async function vCourse() {
+async function vCourse(shared = false) {
   const cid = S.p.id;
-  const cs = await F.getDoc(F.doc(db, 'courses', cid));
-  if (!cs.exists()) return '<div class="card">الكورس مش موجود.</div>';
-  const c = { id: cid, ...cs.data() };
+  if (shared && (S.cached || auth.currentUser?.uid !== S.user?.uid)) return sharing.unavail();
+  let cs;
+  try { cs = await (shared ? F.getDocFromServer : F.getDoc)(F.doc(db,'courses',cid)); }
+  catch (e) { if (shared && e.code === 'permission-denied') return sharing.unavail(); throw e; }
+  if (!cs.exists()) return shared ? sharing.unavail() : '<div class="card">الكورس مش موجود.</div>';
+  const c = { ...cs.data(), id: cid };
+  if (shared && (c.published !== true || !sharing.schoolAllowed(c))) return sharing.unavail();
   { const stx = (!S.admin && S.profile && S.profile.role !== 'teacher') ? S.profile.schoolType : null;
     if (stx && c.schoolTypes && c.schoolTypes.length && !c.schoolTypes.includes(stx) && c.teacherUid !== S.user.uid) return `<div class="card">الكورس ده مخصص لمدارس ${c.schoolTypes.map(k => ST[k] || k).join(' / ')}، ومش متاح لنوع مدرستك.</div><button class="sec" data-act="nav" data-v="home">رجوع</button>`; }
   const lessons = await lessonsOf(cid);
@@ -240,7 +250,7 @@ async function vCourse() {
   if (en) { const ee = (await F.getDoc(F.doc(db, 'enrollments', eid(cid)))).data(); if (ee && ee.teacherUid !== c.teacherUid) await syncEnroll(cid, done); }
   return `<div class="card"><h2 style="margin-top:0">${esc(c.title)}<span class="tag">${LV[c.level] || ''}</span></h2>
     <div class="body">${esc(c.description)}</div><div class="mut">المدرس: ${esc(c.teacherName)}${c.published ? '' : ' (مسودة، مش ظاهر للطلاب)'}</div>
-    ${dashboard.followControl(c)}
+    ${dashboard.followControl(c)} ${sharing.courseButton(c)}
     ${en ? `<div class="bar"><i style="width:${pct}%"></i></div><div class="mut">خلصت ${done.filter(d => lessons.some(l => l.id === d)).length} من ${lessons.length} (${pct}%)</div>${pct === 100 ? `<button class="ok" data-act="cert" data-id="${esc(cid)}" style="margin-top:8px">شهادة الإتمام</button>` : ''}` :
       `<button class="ok" data-act="enroll" data-id="${esc(cid)}" style="margin-top:8px">اشترك مجاناً</button>`}</div>
     <h3>الدروس</h3>` +
@@ -314,7 +324,7 @@ async function vMine() {
 
 async function vTeach() {
   const mine = await colSnap(F.query(F.collection(db, 'courses'), F.where('teacherUid', '==', S.user.uid)));
-  return dashboard.dashboardTop() + `<h3>كورساتي كمدرس</h3>` + mine.map(c => `<div class="card click" data-act="editcourse" data-id="${esc(c.id)}"><b>${esc(c.title)}</b><span class="tag">${LV[c.level] || ''}</span><span class="tag">${c.published ? 'منشور' : 'مسودة'}</span></div>`).join('') +
+  return dashboard.dashboardTop() + `<div class="card row shared-kt"><span class="mut">صفحتك اللي الطلبة بيشوفوها</span>${sharing.profileButton(S.user.uid,mine.some(c=>c.published===true))}</div><h3>كورساتي كمدرس</h3>` + mine.map(c => `<div class="card click" data-act="editcourse" data-id="${esc(c.id)}"><b>${esc(c.title)}</b><span class="tag">${LV[c.level] || ''}</span><span class="tag">${c.published ? 'منشور' : 'مسودة'}</span> ${sharing.courseButton(c)}</div>`).join('') +
     `<div class="card"><h3>كورس جديد</h3><form data-form="newcourse"><label>العنوان</label><input name="title" required maxlength="80"><label>الوصف</label><textarea name="description" required maxlength="1000"></textarea><label>القسم</label><select name="section" required>${secOpts('')}</select><label>الصف</label><select name="grade" required>${grOpts('', '')}</select><label>المستوى</label><select name="level"><option value="beginner">مبتدئ</option><option value="intermediate">متوسط</option><option value="advanced">متقدم</option></select><label>يظهر لطلاب مدارس (من غير اختيار = الكل)</label>${stChecks([])}<button type="submit">إنشاء (مسودة)</button></form></div>`;
 }
 
@@ -325,7 +335,7 @@ async function vEdit() {
   const c = cs.data();
   const ls = await lessonsOf(cid);
   const sel = v => c.level === v ? 'selected' : '';
-  return `<h2>تعديل الكورس</h2><div class="card"><form data-form="savecourse" data-id="${esc(cid)}"><label>العنوان</label><input name="title" required maxlength="80" value="${esc(c.title)}"><label>الوصف</label><textarea name="description" required maxlength="1000">${esc(c.description)}</textarea>
+  return `<h2>تعديل الكورس</h2>${sharing.courseButton({...c,id:cid})}<div class="card"><form data-form="savecourse" data-id="${esc(cid)}"><label>العنوان</label><input name="title" required maxlength="80" value="${esc(c.title)}"><label>الوصف</label><textarea name="description" required maxlength="1000">${esc(c.description)}</textarea>
     <input type="hidden" name="subject" value="${esc(c.subject || 'english')}"><label>القسم</label><select name="section" required>${secOpts(c.section)}</select><label>الصف</label><select name="grade" required>${grOpts(c.section, c.grade)}</select><label>المستوى</label><select name="level"><option value="beginner" ${sel('beginner')}>مبتدئ</option><option value="intermediate" ${sel('intermediate')}>متوسط</option><option value="advanced" ${sel('advanced')}>متقدم</option></select>
     <label>يظهر لطلاب مدارس (من غير اختيار = الكل)</label>${stChecks(c.schoolTypes)}
     <label class="chk"><input type="checkbox" name="published" ${c.published ? 'checked' : ''}> منشور للطلاب</label><div class="row" style="margin-top:8px"><button type="submit">حفظ</button><button type="button" class="del" data-act="delcourse" data-id="${esc(cid)}">مسح الكورس</button></div></form></div>
@@ -523,12 +533,12 @@ async function vSeries() {
 }
 
 const dashboard = buildTeacherDashboard({ F, S, esc, go, say, render });
-const VIEWS = { ...dashboard.views, exam: () => examView(S, esc), games: () => vGames(S), game: () => vGame(S), series: vSeries, sums: vSums, books: vBooks, stats: vStats, cert: vCert, home: vHome, course: vCourse, lesson: vLesson, mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
+const sharing = makeSharing({ F, S, esc, go });
+const VIEWS = { ...dashboard.views, shareteacher: sharing.profile, sharedcourse: () => vCourse(true), exam: () => examView(S, esc), games: () => vGames(S), game: () => vGame(S), series: vSeries, sums: vSums, books: vBooks, stats: vStats, cert: vCert, home: vHome, course: vCourse, lesson: vLesson, mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
 
 let renderTicket = 0;
 async function render() {
   const ticket = ++renderTicket;
-  const guarded = dashboard.teacherOnly(S.view) || ['admin','teacherrequestreview','studentfollows','course'].includes(S.view);
   const guardedUid = S.user?.uid;
   const renderingAdmin = S.view === 'admin' || S.view === 'teacherrequestreview';
   const adminUid = renderingAdmin ? auth.currentUser?.uid : null;
@@ -538,9 +548,9 @@ async function render() {
     else if (dashboard.teacherOnly(S.view) && !isTeacher()) body = '<div class="card">القسم ده للمدرسين بس.</div>';
     else if (renderingAdmin && !S.admin) body = '<div class="card">القسم ده للإدارة بس.</div>';
     else body = await VIEWS[S.view]();
-  } catch (e) { if (guarded && (ticket !== renderTicket || S.user?.uid !== guardedUid)) return; console.error(e); S.msg = errText(e); S.good = false; body = ''; }
+  } catch (e) { if (ticket !== renderTicket || S.user?.uid !== guardedUid) return; console.error(e); S.msg = errText(e); S.good = false; body = ''; }
   if (S.admin && (!S.pendAt || Date.now() - S.pendAt > 60000)) { try { const pu = await colSnap(F.query(F.collection(db, 'users'), F.where('wantsTeacher', '==', true))); S.pend = pu.filter(u => u.role !== 'teacher').length; S.pendAt = Date.now(); } catch (e) { /* count unavailable */ } }
-  if (guarded && (ticket !== renderTicket || S.user?.uid !== guardedUid)) return;
+  if (ticket !== renderTicket || S.user?.uid !== guardedUid) return;
   if (renderingAdmin && auth.currentUser?.uid !== adminUid) return;
   const bk = (S.user && S.view !== 'auth' && S.hist && S.hist.length) ? '<button class="sec" data-act="goback" style="width:100%;margin-bottom:8px">→ رجوع</button>' : '';
   $app.innerHTML = header() + bk + msgBox() + pendBanner() + body + nav();
@@ -551,6 +561,7 @@ async function render() {
 /* ---------- actions ---------- */
 const ACT = {
   ...dashboard.actions,
+  ...sharing.actions,
   goback: () => goBack(),
   gact: d => gAct(d, { S, go, render, markStudyDay }),
   examstart: () => { S.ex = examNew(); render(); },
@@ -592,7 +603,7 @@ const ACT = {
       }
       await loadProfile();
       S.signingUp = false;
-      go('home');
+      afterSignIn();
     } finally { S.signingUp = false; }
   },
   cert: d => go('cert', { id: d.id }),
@@ -715,7 +726,7 @@ const FORMS = {
       await loadProfile();
       S.signingUp = false;
       say(f.elements.teacher.checked ? 'الحساب اتعمل. طلب المدرس مستني موافقة الإدارة.' : 'الحساب اتعمل', true);
-      go('home'); S.msg = 'الحساب اتعمل'; S.good = true; render();
+      afterSignIn(); S.msg = 'الحساب اتعمل'; S.good = true; render();
     } finally { S.signingUp = false; }
   },
   async newcourse(f) {
@@ -754,6 +765,7 @@ document.addEventListener('submit', async e => {
 });
 
 const CK = 'bbb_last_user';
+S.sharePending = readShareAddress(location.href);
 try { const c = JSON.parse(localStorage.getItem(CK) || 'null'); if (c && c.uid) { S.user = { uid: c.uid, email: c.email, displayName: c.name }; S.profile = c.profile || null; S.admin = !!c.admin; S.view = 'home'; S.cached = true; } } catch (e) {}
 let splashDone = false, booted = false;
 const hideSplash = () => { if (splashDone) return; splashDone = true; const sp = document.getElementById('splash'); if (!sp) return; sp.classList.add('hide'); setTimeout(() => sp.remove(), 700); };
@@ -763,20 +775,23 @@ F.onAuthStateChanged(auth, async u => {
   if (u) {
     const hadCache = S.cached; S.user = u; S.cached = false;
     try {
-      await loadProfile(); if (S.view === 'auth') S.view = 'home';
+      await loadProfile();
+      const target=useShareTarget();
+      if (target) { S.view=target.view;S.p={id:target.id}; } else if (S.view==='auth') S.view='home';
       try { localStorage.setItem(CK, JSON.stringify({ uid: u.uid, email: u.email, name: u.displayName, profile: S.profile, admin: S.admin })); } catch (e) {}
     } catch (e) { console.error(e); if (!hadCache) { S.msg = errText(e); S.good = false; } }
-    const busy = hadCache && booted && (window.scrollY > 5 || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || ''));
+    const busy = !['shareteacher','sharedcourse'].includes(S.view) && hadCache && booted && (window.scrollY > 5 || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || ''));
     if (!busy) await render();
   } else {
     try { localStorage.removeItem(CK); } catch (e) {}
-    S.user = null; S.cached = false; S.profile = null; S.admin = false; S.view = 'auth';
+    S.user = null; S.cached = false; S.profile = null; S.admin = false; S.view = 'auth'; S.hist = []; S.p = {};
+    if (!S.sharePending) S.sharePending = readShareAddress(location.href);
     await render();
   }
   booted = true;
   hideSplash();
 });
-if (S.cached) { $app.innerHTML = header() + nav() + '<div class="mut" style="padding:20px;text-align:center">جاري التحميل...</div>'; hideSplash(); render(); }
+if (S.cached) { $app.innerHTML = (S.sharePending ? '' : header()+nav()) + '<div class="mut" style="padding:20px;text-align:center">جاري التحميل...</div>'; hideSplash(); if (!S.sharePending) render(); }
 
 document.addEventListener('input', e => {
   if (e.target.id !== 'q') return;
