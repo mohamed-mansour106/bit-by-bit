@@ -1,9 +1,10 @@
 import { walkthroughCard } from './home-walkthrough.js';
-import * as F from './fb.js';
+import * as F from './fb.js?v=teacher-dashboard-20261217';
 import { LOGO } from './logo.js';
 import { SERIES } from './series.js';
 import { examView, examNew, examPick, examBack } from './exam.js';
 import { vGames, vGame, gAct } from './games.js';
+import { buildTeacherDashboard, safeStudentName } from './teacher-dashboard.js';
 
 const { auth, db } = F;
 const $app = document.getElementById('app');
@@ -239,6 +240,7 @@ async function vCourse() {
   if (en) { const ee = (await F.getDoc(F.doc(db, 'enrollments', eid(cid)))).data(); if (ee && ee.teacherUid !== c.teacherUid) await syncEnroll(cid, done); }
   return `<div class="card"><h2 style="margin-top:0">${esc(c.title)}<span class="tag">${LV[c.level] || ''}</span></h2>
     <div class="body">${esc(c.description)}</div><div class="mut">المدرس: ${esc(c.teacherName)}${c.published ? '' : ' (مسودة، مش ظاهر للطلاب)'}</div>
+    ${dashboard.followControl(c)}
     ${en ? `<div class="bar"><i style="width:${pct}%"></i></div><div class="mut">خلصت ${done.filter(d => lessons.some(l => l.id === d)).length} من ${lessons.length} (${pct}%)</div>${pct === 100 ? `<button class="ok" data-act="cert" data-id="${esc(cid)}" style="margin-top:8px">شهادة الإتمام</button>` : ''}` :
       `<button class="ok" data-act="enroll" data-id="${esc(cid)}" style="margin-top:8px">اشترك مجاناً</button>`}</div>
     <h3>الدروس</h3>` +
@@ -295,7 +297,7 @@ async function vLesson() {
 
 async function vMine() {
   const ens = await colSnap(F.query(F.collection(db, 'enrollments'), F.where('uid', '==', S.user.uid)));
-  if (!ens.length) return savedHtml() + '<h2>كورساتي</h2><div class="card mut">لسه ما اشتركتش في كورس. من تاب "الكورسات" اختار كورس واشترك مجاناً.</div>';
+  if (!ens.length) return savedHtml() + dashboard.manageLink() + '<h2>كورساتي</h2><div class="card mut">لسه ما اشتركتش في كورس. من تاب "الكورسات" اختار كورس واشترك مجاناً.</div>';
   const rows = [];
   for (const e of ens) {
     const cs = await F.getDoc(F.doc(db, 'courses', e.courseId));
@@ -307,12 +309,12 @@ async function vMine() {
     const pct = ls.length ? Math.round(100 * done / ls.length) : 0;
     rows.push(`<div class="card click" data-act="course" data-id="${esc(e.courseId)}"><b>${esc(c.title)}</b><div class="bar"><i style="width:${pct}%"></i></div><div class="mut">${done} من ${ls.length} (${pct}%)</div></div>`);
   }
-  return savedHtml() + '<h2>كورساتي</h2>' + (rows.join('') || '<div class="card mut">الكورسات اللي اشتركت فيها مش متاحة دلوقتي.</div>');
+  return savedHtml() + dashboard.manageLink() + '<h2>كورساتي</h2>' + (rows.join('') || '<div class="card mut">الكورسات اللي اشتركت فيها مش متاحة دلوقتي.</div>');
 }
 
 async function vTeach() {
   const mine = await colSnap(F.query(F.collection(db, 'courses'), F.where('teacherUid', '==', S.user.uid)));
-  return `<h2>كورساتي كمدرس</h2>` + mine.map(c => `<div class="card click" data-act="editcourse" data-id="${esc(c.id)}"><b>${esc(c.title)}</b><span class="tag">${LV[c.level] || ''}</span><span class="tag">${c.published ? 'منشور' : 'مسودة'}</span></div>`).join('') +
+  return dashboard.dashboardTop() + `<h3>كورساتي كمدرس</h3>` + mine.map(c => `<div class="card click" data-act="editcourse" data-id="${esc(c.id)}"><b>${esc(c.title)}</b><span class="tag">${LV[c.level] || ''}</span><span class="tag">${c.published ? 'منشور' : 'مسودة'}</span></div>`).join('') +
     `<div class="card"><h3>كورس جديد</h3><form data-form="newcourse"><label>العنوان</label><input name="title" required maxlength="80"><label>الوصف</label><textarea name="description" required maxlength="1000"></textarea><label>القسم</label><select name="section" required>${secOpts('')}</select><label>الصف</label><select name="grade" required>${grOpts('', '')}</select><label>المستوى</label><select name="level"><option value="beginner">مبتدئ</option><option value="intermediate">متوسط</option><option value="advanced">متقدم</option></select><label>يظهر لطلاب مدارس (من غير اختيار = الكل)</label>${stChecks([])}<button type="submit">إنشاء (مسودة)</button></form></div>`;
 }
 
@@ -353,7 +355,7 @@ async function vAdmin() {
   if (!stillAdminSession()) return noAccess;
   const req = users.filter(u => u.wantsTeacher && u.role !== 'teacher');
   const teachers = users.filter(u => u.role === 'teacher');
-  return `<h2>الإدارة</h2><h3>طلبات مدرسين</h3>` + (req.length ? req.map(u => `<div class="card lesson"><span>${esc(u.name)}<div class="mut" dir="ltr">${esc(u.email)}</div></span><button class="ok sm" data-act="approve" data-id="${esc(u.id)}">فعّل كمدرس</button></div>`).join('') : '<div class="card mut">مفيش طلبات.</div>') +
+  return `<h2>الإدارة</h2>${dashboard.adminLink()}<h3>طلبات مدرسين</h3>` + (req.length ? req.map(u => `<div class="card lesson"><span>${esc(u.name)}<div class="mut" dir="ltr">${esc(u.email)}</div></span><button class="ok sm" data-act="approve" data-id="${esc(u.id)}">فعّل كمدرس</button></div>`).join('') : '<div class="card mut">مفيش طلبات.</div>') +
     `<h3>المدرسين</h3>` + (teachers.length ? teachers.map(u => `<div class="card lesson"><span>${esc(u.name)}<div class="mut" dir="ltr">${esc(u.email)}</div></span><button class="del sm" data-act="revoke" data-id="${esc(u.id)}">شيل</button></div>`).join('') : '<div class="card mut">لسه مفيش مدرسين.</div>') +
     `<details class="card"><summary style="cursor:pointer;font-weight:700">المستخدمون المسجلون (${users.length})</summary><p class="mut">الاسم والإيميل المسجّلين · للأدمن فقط</p>` +
     (users.length ? users.map(u => {
@@ -365,19 +367,26 @@ async function vAdmin() {
 }
 
 async function vStats() {
-  const mine = await colSnap(F.query(F.collection(db, 'courses'), F.where('teacherUid', '==', S.user.uid)));
-  let ens;
-  try { ens = await colSnap(F.query(F.collection(db, 'enrollments'), F.where('teacherUid', '==', S.user.uid))); }
-  catch (e) { console.error(e); return '<h2>إحصائيات</h2><div class="card">مش قادر أقرا الأرقام. اتأكد إن آخر قواعد Firestore اتنشرت.</div>'; }
-  if (!mine.length) return '<h2>إحصائيات</h2><div class="card mut">لسه معندكش كورسات.</div>';
-  return '<h2>إحصائيات</h2>' + mine.map(c => {
+  const uid = S.user.uid;
+  const head = '<div class="dash-heading dash-page-heading"><h2>متابعة الطلبة المسجلين</h2><button type="button" class="sec sm" data-act="nav" data-v="teach">رجوع للوحة المدرس</button></div>';
+  if (S.cached || auth.currentUser?.uid !== uid) return head + '<p class="mut">افتح الصفحة وأنت متصل بالنت.</p>';
+  const serverList = async (name) => (await F.getDocsFromServer(F.query(F.collection(db,name), F.where('teacherUid','==',uid)))).docs.map(d=>({...d.data(),id:d.id}));
+  const prof = await F.getDocFromServer(F.doc(db,'users',uid));
+  if (prof.data()?.role !== 'teacher' || auth.currentUser?.uid !== uid) return head + '<p class="mut">القسم ده للمدرسين بس.</p>';
+  const mine = await serverList('courses');
+  if (!mine.length) return head + '<div class="card mut">لسه معندكش كورسات.</div>';
+  const ens = await serverList('enrollments');
+  const course = mine.some(c=>c.id===S.p.course) ? S.p.course : '';
+  const count = value => Number.isSafeInteger(value) && value > 0 ? value : 0;
+  return head + `<div class="card"><label>الكورس<select name="statsCourse"><option value="">كل كورساتي</option>${mine.map(c=>`<option value="${esc(c.id)}" ${c.id===course?'selected':''}>${esc(c.title)}</option>`).join('')}</select></label><p class="mut">آخر إنجاز مسجل للدروس اللي الطالب علّم عليها إنها خلصت. من غير درجات اختبارات أو بيانات تواصل.</p></div>` + (course ? mine.filter(c=>c.id===course) : mine).map(c => {
     const es = ens.filter(e => e.courseId === c.id);
-    const pc = e => e.total ? Math.round(100 * (e.doneCount || 0) / e.total) : 0;
-    const fin = es.filter(e => e.total && e.doneCount >= e.total).length;
-    const avg = es.length ? Math.round(es.reduce((s, e) => s + pc(e), 0) / es.length) : 0;
-    return `<div class="card"><b>${esc(c.title)}</b><span class="tag">${c.published ? 'منشور' : 'مسودة'}</span>
-      <div class="mut">المسجلين: ${es.length} | خلصوا الكورس: ${fin} | متوسط التقدم: ${avg}%</div>
-      ${es.map(e => `<div class="lesson mut"><span>${esc(e.studentName || 'طالب')}</span><span>${pc(e)}%</span></div>`).join('')}</div>`;
+    const done = e => Math.min(count(e.doneCount),count(e.total));
+    const pc = e => count(e.total) ? Math.round(100 * done(e) / e.total) : 0;
+    const fin = es.filter(e => count(e.total) && done(e) >= e.total).length;
+    const avg = es.length ? Math.round(es.reduce((sum,e)=>sum+pc(e),0)/es.length) : 0;
+    return `<div class="card"><bdi dir="auto"><b>${esc(c.title)}</b></bdi><span class="tag">${c.published?'منشور':'مسودة'}</span>
+      <p class="mut">المسجلين: ${es.length} | خلصوا الكورس: ${fin} | متوسط التقدم: ${avg}%</p>
+      ${es.map(e=>`<div class="dash-line"><div class="lesson"><bdi dir="auto">${esc(safeStudentName(e.studentName))}</bdi><span>${pc(e)}%</span></div><div class="bar"><i style="width:${pc(e)}%"></i></div><div class="mut">خلّص ${done(e)} من ${count(e.total)} درس</div></div>`).join('') || '<p class="mut">لسه مفيش طلبة مسجلين في الكورس ده.</p>'}</div>`;
   }).join('');
 }
 async function vCert() {
@@ -513,29 +522,35 @@ async function vSeries() {
     `<button class="sec" data-act="nav" data-v="series" style="margin-top:8px">كل المسلسلات</button>`;
 }
 
-const VIEWS = { exam: () => examView(S, esc), games: () => vGames(S), game: () => vGame(S), series: vSeries, sums: vSums, books: vBooks, stats: vStats, cert: vCert, home: vHome, course: vCourse, lesson: vLesson, mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
+const dashboard = buildTeacherDashboard({ F, S, esc, go, say, render });
+const VIEWS = { ...dashboard.views, exam: () => examView(S, esc), games: () => vGames(S), game: () => vGame(S), series: vSeries, sums: vSums, books: vBooks, stats: vStats, cert: vCert, home: vHome, course: vCourse, lesson: vLesson, mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
 
 let renderTicket = 0;
 async function render() {
   const ticket = ++renderTicket;
-  const renderingAdmin = S.view === 'admin';
+  const guarded = dashboard.teacherOnly(S.view) || ['admin','teacherrequestreview','studentfollows','course'].includes(S.view);
+  const guardedUid = S.user?.uid;
+  const renderingAdmin = S.view === 'admin' || S.view === 'teacherrequestreview';
   const adminUid = renderingAdmin ? auth.currentUser?.uid : null;
   let body;
   try {
     if (!S.user || S.view === 'auth') body = vAuth();
-    else if ((S.view === 'teach' || S.view === 'stats' || S.view === 'editcourse' || S.view === 'editlesson') && !isTeacher()) body = '<div class="card">القسم ده للمدرسين بس.</div>';
-    else if (S.view === 'admin' && !S.admin) body = '<div class="card">القسم ده للإدارة بس.</div>';
+    else if (dashboard.teacherOnly(S.view) && !isTeacher()) body = '<div class="card">القسم ده للمدرسين بس.</div>';
+    else if (renderingAdmin && !S.admin) body = '<div class="card">القسم ده للإدارة بس.</div>';
     else body = await VIEWS[S.view]();
-  } catch (e) { console.error(e); S.msg = errText(e); S.good = false; body = ''; }
+  } catch (e) { if (guarded && (ticket !== renderTicket || S.user?.uid !== guardedUid)) return; console.error(e); S.msg = errText(e); S.good = false; body = ''; }
   if (S.admin && (!S.pendAt || Date.now() - S.pendAt > 60000)) { try { const pu = await colSnap(F.query(F.collection(db, 'users'), F.where('wantsTeacher', '==', true))); S.pend = pu.filter(u => u.role !== 'teacher').length; S.pendAt = Date.now(); } catch (e) { /* count unavailable */ } }
-  if (renderingAdmin && (ticket !== renderTicket || S.view !== 'admin' || auth.currentUser?.uid !== adminUid)) return;
+  if (guarded && (ticket !== renderTicket || S.user?.uid !== guardedUid)) return;
+  if (renderingAdmin && auth.currentUser?.uid !== adminUid) return;
   const bk = (S.user && S.view !== 'auth' && S.hist && S.hist.length) ? '<button class="sec" data-act="goback" style="width:100%;margin-bottom:8px">→ رجوع</button>' : '';
   $app.innerHTML = header() + bk + msgBox() + pendBanner() + body + nav();
   window.scrollTo(0, 0);
+  dashboard.onRendered();
 }
 
 /* ---------- actions ---------- */
 const ACT = {
+  ...dashboard.actions,
   goback: () => goBack(),
   gact: d => gAct(d, { S, go, render, markStudyDay }),
   examstart: () => { S.ex = examNew(); render(); },
@@ -683,6 +698,7 @@ document.addEventListener('click', async e => {
 });
 
 const FORMS = {
+  ...dashboard.forms,
   async login(f) {
     await F.signInWithEmailAndPassword(auth, f.elements.email.value.trim(), f.elements.password.value);
   },
@@ -781,6 +797,7 @@ if ('serviceWorker' in navigator) {
 
 
 document.addEventListener('change', e => {
+  dashboard.onChange(e);
   if (e.target.name !== 'section') return;
   const g = e.target.form && e.target.form.elements.grade; if (g) g.innerHTML = grOpts(e.target.value, '');
 });
