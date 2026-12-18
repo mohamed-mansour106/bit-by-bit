@@ -1,3 +1,4 @@
+import { lessonSampler, watchAndFollow, resourceCard, mobilePdfLabel } from './growth-pilot.js?v=20261218a';
 import { makeSharing, readShareAddress, updateShareAddress } from './sharing.js';
 import { walkthroughCard } from './home-walkthrough.js';
 import * as F from './fb.js?v=teacher-dashboard-20261217';
@@ -161,7 +162,7 @@ function nav() {
 function vAuth() {
   const su = S.authTab === 'signup';
   const shareHint = S.sharePending ? `<div class="card"><b>${S.sharePending.view==='sharedcourse'?'كورس متشارك معاك':'صفحة مدرس متشاركة معاك'}</b><div class="mut">سجّل دخول أو اعمل حساب عشان تفتح اللينك.</div></div>` : '';
-  return shareHint + `<div class="card"><div class="row"><button class="${su ? 'sec' : ''}" data-act="tab" data-v="login">دخول</button><button class="${su ? '' : 'sec'}" data-act="tab" data-v="signup">حساب جديد</button></div>
+  return shareHint + (!S.sharePending && !su ? lessonSampler() : '') + `<div class="card"><div class="row"><button class="${su ? 'sec' : ''}" data-act="tab" data-v="login">دخول</button><button class="${su ? '' : 'sec'}" data-act="tab" data-v="signup">حساب جديد</button></div>
   <form data-form="${su ? 'signup' : 'login'}" style="margin-top:10px">
     ${su ? '<label>الاسم</label><input name="name" required maxlength="60" autocomplete="name">' : ''}
     <label>الإيميل</label><input name="email" type="email" required autocomplete="email" dir="ltr">
@@ -212,7 +213,7 @@ async function vHome() {
   if (S.section === 'all') {
     const n = k => vis.filter(c => k === 'none' ? !SEC[c.section] : c.section === k).length;
     const sc = (k, l) => `<div class="card click" data-act="section" data-v="${k}"><b>${l}</b><div class="mut">${n(k)} كورس</div></div>`;
-    return top + `<h2>الأقسام</h2>` + Object.keys(SEC).map(k => sc(k, SEC[k])).join('') + (n('none') ? sc('none', 'كورسات تانية') : '') + `<div class="card click" data-act="nav" data-v="series"><b>🎬 مسلسلات</b><div class="mut">${SERIES.length} مسلسل</div></div><div class="card click" data-act="nav" data-v="exam"><b>📝 English Exam</b><div class="mut">اختبار تحديد المستوى (CEFR)</div></div>` + rec;
+    return top + `<h2>الأقسام</h2>` + Object.keys(SEC).map(k => sc(k, SEC[k])).join('') + (n('none') ? sc('none', 'كورسات تانية') : '') + `<div class="card click" data-act="nav" data-v="series"><b>🎬 مسلسلات</b><div class="mut">${SERIES.length} مسلسل</div></div><div class="card click" data-act="nav" data-v="exam"><b>📝 English Exam</b><div class="mut">اختبار تحديد المستوى (CEFR)</div></div>` + rec + watchAndFollow();
   }
   const gm = GR[S.section] || {};
   const inSec = vis.filter(c => S.section === 'none' ? !SEC[c.section] : c.section === S.section);
@@ -253,7 +254,7 @@ async function vCourse(shared = false) {
     ${dashboard.followControl(c)} ${sharing.courseButton(c)}
     ${en ? `<div class="bar"><i style="width:${pct}%"></i></div><div class="mut">خلصت ${done.filter(d => lessons.some(l => l.id === d)).length} من ${lessons.length} (${pct}%)</div>${pct === 100 ? `<button class="ok" data-act="cert" data-id="${esc(cid)}" style="margin-top:8px">شهادة الإتمام</button>` : ''}` :
       `<button class="ok" data-act="enroll" data-id="${esc(cid)}" style="margin-top:8px">اشترك مجاناً</button>`}</div>
-    <h3>الدروس</h3>` +
+    ${resourceCard(c, mySt())}<h3>الدروس</h3>` +
     (lessons.length ? lessonRows(cid, lessons, done, (l, i) => `<div class="card click lesson" data-act="lesson" data-id="${esc(cid)}" data-lid="${esc(l.id)}"><span dir="auto" style="flex:1;text-align:start">${i + 1}. ${esc(l.title)}</span><span>${done.includes(l.id) ? '✔' : ''}</span></div>`)
       : '<div class="card mut">لسه مفيش دروس.</div>') +
     (owner ? `<button class="sec" data-act="editcourse" data-id="${esc(cid)}">تعديل الكورس</button>` : '') +
@@ -447,7 +448,7 @@ const tk = a => /^غير مكتوب/.test(a) ? 'بدون اسم على المل�
 function hostedCards(n) {
   const l = HOSTED.filter(x => x.sec === S.sm && x.g === n && (!mySt() || S.sumAll || x.tr.includes(mySt())) && (S.stch === 'all' || tk(x.a) === S.stch));
   if (!l.length) return '';
-  return l.map(x => `<div class="card"><b>${esc(x.t)}</b><div class="mut" dir="auto">${esc(x.a)} · ${x.p} صفحة · ${x.m} MB</div><div class="brow"><button class="booklink" data-act="openpdf" data-u="${esc(x.u)}" data-t="${esc(x.t)}">فتح الـ PDF جوا التطبيق</button>${starBtn('s:' + x.u, 's', x.t + ' (' + x.a + ')', x.u)}</div><a class="booklink" href="${esc(safeUrl(x.s) || '#')}" target="_blank" rel="noopener noreferrer">صفحة المصدر</a></div>`).join('');
+  return l.map(x => `<div class="card"><b>${esc(x.t)}</b><div class="mut" dir="auto">${esc(x.a)} · ${x.p} صفحة · ${x.m} MB</div>${mobilePdfLabel(x.u) ? `<p class="growth-format" data-pdf-format>${esc(mobilePdfLabel(x.u))}</p>` : ''}<div class="brow"><button class="booklink" data-act="openpdf" data-u="${esc(x.u)}" data-t="${esc(x.t)}">فتح الـ PDF جوا التطبيق</button>${starBtn('s:' + x.u, 's', x.t + ' (' + x.a + ')', x.u)}</div><a class="booklink" href="${esc(safeUrl(x.s) || '#')}" target="_blank" rel="noopener noreferrer">صفحة المصدر</a></div>`).join('');
 }
 function sharedCards(n) {
   const l = SHARED.filter(x => x.sec === S.sm && x.g === n && (!mySt() || S.sumAll || x.tr.includes(mySt())) && (S.stch === 'all' || tk(x.a) === S.stch));
