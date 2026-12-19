@@ -7,6 +7,9 @@
 <style>
 :root{--bg:#0b1220;--card:#121c33;--line:#243257;--tx:#e8eefc;--mut:#9fb0d6;--red:#e8412c;--blue:#4f8cff;--ok:#34d399}
 *{box-sizing:border-box}
+/* Keep app text from entering the browser selection; leave text editing intact. */
+body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+input:not([readonly]):not([disabled]),textarea:not([readonly]):not([disabled]){-webkit-touch-callout:default;-webkit-user-select:text;user-select:text}
 body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,"Noto Sans Arabic",Arial,sans-serif;line-height:1.6}
 #app{max-width:560px;margin:0 auto;padding:12px 14px 40px}
 h1{font-size:19px;margin:8px 0 4px}
@@ -34,6 +37,13 @@ a.dl{cursor:pointer}
 <div class="mut">ملفات PDF مجانية من مدرسين، بنفس شكلها الأصلي واسم المدرس عليها من غير أي تعديل.</div>
 <div class="note">كل ملف جنبه صفحة المصدر اللي اتحمّل منها. الحقوق لأصحابها.</div>
 <div class="chips" id="chips"></div><div id="list"></div></div>
+<script>
+// Native copy still works inside editable form fields, including when fixing typed text.
+for (const type of ['copy','cut']) document.addEventListener(type, e => {
+  const editor = e.target instanceof Element && e.target.closest('input:not([readonly]):not([disabled]),textarea:not([readonly]):not([disabled])');
+  if (!editor) e.preventDefault();
+});
+</script>
 <script>
 const G={1:'أولى إعدادي',2:'تانية إعدادي',3:'تالتة إعدادي'};let M=[],cur=1;
 const PDF_PROXY='https://bitbybit-tutor-proxy.ofu-mansour.workers.dev/pdf?u=';
