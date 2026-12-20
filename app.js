@@ -248,6 +248,7 @@ async function vCourse(shared = false) {
   const done = pr.exists() ? (pr.data().done || []) : [];
   const owner = c.teacherUid === S.user.uid;
   const pct = lessons.length ? Math.round(100 * done.filter(d => lessons.some(l => l.id === d)).length / lessons.length) : 0;
+  const episodePosters = new Map(SERIES.flatMap(series => series.episodes.filter(e => e.openCourse && e.cid === cid && e.poster).map(e => [e.lid, e.poster])));
   if (en) { const ee = (await F.getDoc(F.doc(db, 'enrollments', eid(cid)))).data(); if (ee && ee.teacherUid !== c.teacherUid) await syncEnroll(cid, done); }
   return `<div class="card"><h2 style="margin-top:0">${esc(c.title)}<span class="tag">${LV[c.level] || ''}</span></h2>
     <div class="body">${esc(c.description)}</div><div class="mut">المدرس: ${esc(c.teacherName)}${c.published ? '' : ' (مسودة، مش ظاهر للطلاب)'}</div>
@@ -255,7 +256,7 @@ async function vCourse(shared = false) {
     ${en ? `<div class="bar"><i style="width:${pct}%"></i></div><div class="mut">خلصت ${done.filter(d => lessons.some(l => l.id === d)).length} من ${lessons.length} (${pct}%)</div>${pct === 100 ? `<button class="ok" data-act="cert" data-id="${esc(cid)}" style="margin-top:8px">شهادة الإتمام</button>` : ''}` :
       `<button class="ok" data-act="enroll" data-id="${esc(cid)}" style="margin-top:8px">اشترك مجاناً</button>`}</div>
     ${resourceCard(c, mySt())}<h3>الدروس</h3>` +
-    (lessons.length ? lessonRows(cid, lessons, done, (l, i) => `<div class="card click lesson" data-act="lesson" data-id="${esc(cid)}" data-lid="${esc(l.id)}"><span dir="auto" style="flex:1;text-align:start">${i + 1}. ${esc(l.title)}</span><span>${done.includes(l.id) ? '✔' : ''}</span></div>`)
+    (lessons.length ? lessonRows(cid, lessons, done, (l, i) => `<div class="card click lesson" data-act="lesson" data-id="${esc(cid)}" data-lid="${esc(l.id)}">${episodePosters.has(l.id) ? `<img src="${esc(episodePosters.get(l.id))}" alt="" width="92" height="52" style="object-fit:cover;border-radius:7px;flex:none;margin-inline-end:9px" decoding="async" loading="lazy">` : ''}<span dir="auto" style="flex:1;text-align:start">${i + 1}. ${esc(l.title)}</span><span>${done.includes(l.id) ? '✔' : ''}</span></div>`)
       : '<div class="card mut">لسه مفيش دروس.</div>') +
     (owner ? `<button class="sec" data-act="editcourse" data-id="${esc(cid)}">تعديل الكورس</button>` : '') +
     `<button class="sec" data-act="nav" data-v="home" style="margin-top:8px">رجوع</button>`;
@@ -529,7 +530,7 @@ async function vSeries() {
   const sr = SERIES.find(x => x.id === (S.p && S.p.id));
   if (!sr) return `<h2>🎬 مسلسلات</h2>` + SERIES.map(x => `<div class="card click" data-act="series" data-id="${esc(x.id)}"><b>${esc(x.title)}</b><span class="tag">${x.episodes.filter(e => e.yt || e.mp4).length} حلقة</span><div class="mut">${esc(x.desc)}</div></div>`).join('') + `<button class="sec" data-act="nav" data-v="home" data-reset="1" style="margin-top:8px">رجوع للأقسام</button>`;
   return `<div class="card"><h2 style="margin-top:0">${esc(sr.title)}</h2><div class="body">${esc(sr.desc)}</div></div><h3>الحلقات</h3>` +
-    sr.episodes.map(e => (e.mp4 || e.yt) ? `<div class="card"><b>الحلقة ${e.n}: ${esc(e.title)}</b><div class="vid">${e.mp4 ? `<video controls playsinline preload="metadata" src="${esc(e.mp4)}" style="position:absolute;inset:0;width:100%;height:100%;background:#000"></video>` : `<iframe src="https://www.youtube-nocookie.com/embed/${esc(e.yt)}" allowfullscreen loading="lazy"></iframe>`}</div>${e.cid ? `<button data-act="${e.openCourse ? 'course' : 'lesson'}" data-id="${esc(e.cid)}" data-lid="${esc(e.lid)}" style="margin:8px 0">${e.openCourse ? 'كورس الحلقة: شرح وكلمات واختبار' : 'صفحة الحلقة: كلمات وملاحظات واختبار'}</button><br>` : ''}${e.yt ? `<a href="https://youtu.be/${esc(e.yt)}" target="_blank" rel="noopener noreferrer" class="mut">افتح على يوتيوب</a>` : ''}</div>` : `<div class="card mut"><b>الحلقة ${e.n}: ${esc(e.title)}</b><div>قريباً${e.soon ? ' · ' + esc(e.soon) : ''}</div></div>`).join('') +
+    sr.episodes.map(e => (e.mp4 || e.yt) ? `<div class="card"><b>الحلقة ${e.n}: ${esc(e.title)}</b><div class="vid">${e.mp4 ? `<video controls playsinline preload="metadata"${e.poster ? ` poster="${esc(e.poster)}"` : ''} src="${esc(e.mp4)}" style="position:absolute;inset:0;width:100%;height:100%;background:#000"></video>` : `<iframe src="https://www.youtube-nocookie.com/embed/${esc(e.yt)}" allowfullscreen loading="lazy"></iframe>`}</div>${e.cid ? `<button data-act="${e.openCourse ? 'course' : 'lesson'}" data-id="${esc(e.cid)}" data-lid="${esc(e.lid)}" style="margin:8px 0">${e.openCourse ? 'كورس الحلقة: شرح وكلمات واختبار' : 'صفحة الحلقة: كلمات وملاحظات واختبار'}</button><br>` : ''}${e.yt ? `<a href="https://youtu.be/${esc(e.yt)}" target="_blank" rel="noopener noreferrer" class="mut">افتح على يوتيوب</a>` : ''}</div>` : `<div class="card mut"><b>الحلقة ${e.n}: ${esc(e.title)}</b><div>قريباً${e.soon ? ' · ' + esc(e.soon) : ''}</div></div>`).join('') +
     `<button class="sec" data-act="nav" data-v="series" style="margin-top:8px">كل المسلسلات</button>`;
 }
 
