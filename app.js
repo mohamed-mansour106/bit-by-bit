@@ -427,6 +427,17 @@ function savedHtml() {
     : (safeUrl(x.url) ? `<div class="card"><b>${esc(x.title)}</b><span class="tag">${x.t === 'b' ? 'كتاب' : 'ملخص'}</span><div class="brow"><a class="booklink" href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener noreferrer">افتح من المصدر</a>${starBtn(x.k, x.t, x.title, x.url)}</div></div>` : '')).join('');
   return '<h2>المحفوظات</h2>' + (items || '<div class="card mut">لسه ما حفظتش حاجة. دوس "☆ حفظ" على أي كورس أو كتاب أو ملخص.</div>');
 }
+const READER_S2_LINK = 'https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/English_language_2sec_t1.pdf';
+const READER_S2_COURSE = 'https://mohamed-mansour106.github.io/bit-by-bit/?course=1cNskMzXLBwsMBQh844k';
+function readerS2Html() {
+  return `<section class="reader-links" aria-label="قصة الترم الأول" style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px">
+    <b>قصة الترم الأول</b><div class="mut" dir="ltr" style="text-align:right">Around the World in Eighty Days</div>
+    <div class="brow"><a class="booklink" style="min-height:44px;display:inline-flex;align-items:center;gap:.35em" href="${READER_S2_LINK}#page=93" target="_blank" rel="noopener noreferrer">افتح القصة في كتاب الوزارة <span class="mut">(PDF ص ٩٣)</span></a></div>
+    <div class="brow"><a class="booklink" style="min-height:44px;display:inline-flex;align-items:center;gap:.35em" href="${READER_S2_LINK}#page=130" target="_blank" rel="noopener noreferrer">افتح أسئلة القصة <span class="mut">(PDF ص ١٣٠)</span></a></div>
+    <div class="brow"><a class="booklink" style="min-height:44px;display:inline-flex;align-items:center;gap:.35em" href="${READER_S2_COURSE}">شوف شرح الفصول الستة في الكورس</a></div>
+    <div class="mut" style="font-size:12px">لو الـPDF فتح من البداية، اكتب رقم الصفحة في عارض الـPDF.</div>
+  </section>`;
+}
 async function vBooks() {
   if (mySt() === 'international' && !S.sumAll) return soon('الكتب المدرسية', 'الكتب');
   const st = Object.keys(SEC).filter(k => BOOKS[k]);
@@ -434,7 +445,7 @@ async function vBooks() {
   const gm = GR[S.bk] || {};
   const rows = Object.keys(gm).map(g => {
     const bs = (BOOKS[S.bk] || {})[g] || [];
-    return `<div class="card"><b>${gm[g]}</b><div class="mut">إنجليزي</div>` + (bs.length ? bs.map(b => linkRow(b[1], b[0], 'b:' + b[1], 'b', gm[g] + ' - ' + b[0])).join('') : '<div class="mut" style="margin-top:6px">لسه مفيش لينك رسمي متأكد منه للصف ده.</div>') + '</div>';
+    return `<div class="card"><b>${gm[g]}</b><div class="mut">إنجليزي</div>` + (bs.length ? bs.map(b => linkRow(b[1], b[0], 'b:' + b[1], 'b', gm[g] + ' - ' + b[0])).join('') : '<div class="mut" style="margin-top:6px">لسه مفيش لينك رسمي متأكد منه للصف ده.</div>') + (S.bk === 'secondary' && g === 'g2' ? readerS2Html() : '') + '</div>';
   }).join('');
   return `<h2>الكتب المدرسية</h2>${stBar()}<div class="mut">اللينكات من موقع وزارة التربية والتعليم الرسمي، والكتاب بيتفتح من مصدره.</div><div class="chips">${chips}</div>` + rows;
 }
