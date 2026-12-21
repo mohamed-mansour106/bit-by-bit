@@ -15,7 +15,8 @@ export const SERIES = [
     title: 'Maple Step Library',
     desc: 'قصص قصيرة بالإنجليزي. اسمع الحوار وحاول تحل اللغز قبل ما تعرف الإجابة.',
     episodes: [
-      { n: 1, title: 'The Two Blue Books', mp4: 'https://github.com/mohamed-mansour106/bit-by-bit/releases/download/maple-step-library-videos/1-Maple-Step-Library-E01-The-Two-Blue-Books.mp4', cid: '3rs9Z5mUrBq2E4wo0Opj', lid: 'OmE0yzJ6mzsVAD1lyyCB', openCourse: true, poster: './maple-step-e01-cover.webp' }
+      { n: 1, title: 'The Two Blue Books', mp4: 'https://github.com/mohamed-mansour106/bit-by-bit/releases/download/maple-step-library-videos/1-Maple-Step-Library-E01-The-Two-Blue-Books.mp4', cid: '3rs9Z5mUrBq2E4wo0Opj', lid: 'OmE0yzJ6mzsVAD1lyyCB', openCourse: true, poster: './maple-step-e01-cover.webp' },
+      { n: 2, title: 'The Missing Star Bookmark', mp4: 'https://github.com/mohamed-mansour106/bit-by-bit/releases/download/maple-step-library-videos/Maple-Step-Library-E02-The-Missing-Star-Bookmark.mp4', cid: 'svHuahSLKEE5mSRwVBTY', lid: 'fXNYFMO6QAEKOaVC068c', openCourse: true, poster: './maple-step-e02-cover.webp' }
     ]
   }
 ];
