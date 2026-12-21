@@ -481,6 +481,21 @@ const FOUNDATION_SUMMARIES = [
     "p": 31,
     "m": "3.3",
     "u": "https://mohamed-mansour106.github.io/bit-by-bit/summaries/english-letters-mahmoud-mamdouh.pdf"
+  },
+  {
+    "tr": [
+      "gov",
+      "private"
+    ],
+    "sec": "foundation",
+    "g": 2,
+    "t": "كراسة تأسيس إنجليزي: الحروف والأصوات",
+    "a": "",
+    "s": "https://www.facebook.com/100063694466377/posts/1822448956554902/",
+    "p": 30,
+    "m": "5.1",
+    "u": "https://mohamed-mansour106.github.io/bit-by-bit/summaries/alphabet-and-phonics-foundation-booklet.pdf",
+    "sourceNote": "كراسة متداولة على فيسبوك · شاركتها صفحة أسماء هيكل"
   }
 ];
 const HOSTED = [...GRADE_SUMMARIES, ...FOUNDATION_SUMMARIES];
@@ -492,7 +507,7 @@ const tk = a => /^غير مكتوب/.test(a) ? 'بدون اسم على المل�
 function hostedCards(n) {
   const l = HOSTED.filter(x => x.sec === S.sm && x.g === n && (!mySt() || S.sumAll || x.tr.includes(mySt())) && (S.stch === 'all' || tk(x.a) === S.stch));
   if (!l.length) return '';
-  return l.map(x => `<div class="card"><b>${esc(x.t)}</b><div class="mut" dir="auto">${esc(x.a)} · ${x.p} صفحة · ${x.m} MB</div>${mobilePdfLabel(x.u) ? `<p class="growth-format" data-pdf-format>${esc(mobilePdfLabel(x.u))}</p>` : ''}<div class="brow"><button class="booklink" data-act="openpdf" data-u="${esc(x.u)}" data-t="${esc(x.t)}">فتح الـ PDF جوا التطبيق</button>${starBtn('s:' + x.u, 's', x.t + ' (' + x.a + ')', x.u)}</div><a class="booklink" href="${esc(safeUrl(x.s) || '#')}" target="_blank" rel="noopener noreferrer">صفحة المصدر</a></div>`).join('');
+  return l.map(x => `<div class="card"><b>${esc(x.t)}</b><div class="mut" dir="auto">${x.a ? esc(x.a) + ' · ' : ''}${x.p} صفحة · ${x.m} MB${x.sourceNote ? `<br>${esc(x.sourceNote)}` : ''}</div>${mobilePdfLabel(x.u) ? `<p class="growth-format" data-pdf-format>${esc(mobilePdfLabel(x.u))}</p>` : ''}<div class="brow"><button class="booklink" data-act="openpdf" data-u="${esc(x.u)}" data-t="${esc(x.t)}">فتح الـ PDF جوا التطبيق</button>${starBtn('s:' + x.u, 's', x.t + (x.a ? ' (' + x.a + ')' : ''), x.u)}</div><a class="booklink" href="${esc(safeUrl(x.s) || '#')}" target="_blank" rel="noopener noreferrer">صفحة المصدر</a></div>`).join('');
 }
 function sharedCards(n) {
   const l = SHARED.filter(x => x.sec === S.sm && x.g === n && (!mySt() || S.sumAll || x.tr.includes(mySt())) && (S.stch === 'all' || tk(x.a) === S.stch));
@@ -507,7 +522,7 @@ async function vSums() {
   const gm = foundation ? { g1: GR.foundation.kg, g2: GR.foundation.fp } : (GR[S.sm] || {});
   const pre = SUMS_SLUG[S.sm][0];
   const sgv = Object.keys(gm).includes(S.sgr) ? S.sgr : 'all';
-  const tl = [...new Set([...HOSTED, ...SHARED].filter(x => x.sec === S.sm && (sgv === 'all' || 'g' + x.g === sgv)).map(x => tk(x.a)))];
+  const tl = [...new Set([...HOSTED, ...SHARED].filter(x => x.sec === S.sm && (sgv === 'all' || 'g' + x.g === sgv)).map(x => tk(x.a)).filter(Boolean))];
   const fb = (k, title, cur, label, chs) => `<div class="fbox"><button type="button" class="fhead" data-act="fbox" data-v="${k}"><span>${title}</span><span class="mut">${esc(label)} ${S.fo[k] ? '▲' : '▼'}</span></button>${S.fo[k] ? `<div class="chips">${chs}</div>` : ''}</div>`;
   const cb = (act, cur, v, l) => `<button class="${cur === v ? 'on' : ''}" data-act="${act}" data-v="${esc(v)}">${esc(l)}</button>`;
   const sfilters = fb('sgr', 'الصفوف', sgv, sgv === 'all' ? 'الكل' : gm[sgv], cb('sgrade', sgv, 'all', 'كل الصفوف') + Object.keys(gm).map(k => cb('sgrade', sgv, k, gm[k])).join('')) +
@@ -520,7 +535,7 @@ async function vSums() {
     }
     return `<div class="card"><b>${gm[g]}</b><div class="mut">إنجليزي</div>${linkRow(SUMS_SRC + pre + (i + 1) + '/english', 'ملخصات الزتونة (مجانية، من غير تسجيل)', 's:' + SUMS_SRC + pre + (i + 1) + '/english', 's', 'ملخصات إنجليزي ' + gm[g])}</div>` + hostedCards(i + 1) + sharedCards(i + 1);
   }).join('');
-  return `<h2>ملخصات ومراجعات</h2>${stBar()}<div class="mut">اسم صاحب الملخص ظاهر على كل ملف. ملفات PDF مجانية من غير تعديل، وجنبها صفحة المصدر.</div>
+  return `<h2>ملخصات ومراجعات</h2>${stBar()}<div class="mut">ملفات PDF مجانية من غير تعديل، وجنبها صفحة المصدر. اسم صاحب الملخص ظاهر لو متاح.</div>
     <div class="card"><b>المصدر الرسمي</b><div class="mut">وزارة التربية والتعليم: منصة التعليم الإلكتروني</div>${linkRow('https://moe.gov.eg/ar/elearningenterypage/', 'منصة التعليم الإلكتروني (الوزارة)', 's:https://moe.gov.eg/ar/elearningenterypage/', 's', 'منصة التعليم الإلكتروني (الوزارة)')}</div>
     <div class="chips">${chips}</div>` + sfilters + (rows || '<div class="mut">مفيش ملخصات مطابقة للفلاتر دي.</div>');
 }
