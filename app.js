@@ -1,8 +1,8 @@
 import { localLessons } from './offline.js?v=1';
-import {teacherRailSlot,hydrateTeacherRail,mountTeacherRail} from './teacher-strip.js?v=teacher-filter-1';
+import {teacherRailSlot,hydrateTeacherRail,mountTeacherRail} from './teacher-strip.js?v=teacher-filter-menu-2';
 import {readerRecap, mountReaderRecap} from './reader-recap.js?v=1';
 import { lessonSampler, watchAndFollow, resourceCard, mobilePdfLabel } from './growth-pilot.js?v=20261218a';
-import { makeSharing, readShareAddress, updateShareAddress } from './sharing.js?v=lesson-share-direct-2';
+import { makeSharing, readShareAddress, updateShareAddress } from './sharing.js?v=lesson-share-menu-3';
 import { walkthroughCard } from './home-walkthrough.js';
 import * as F from './fb.js?v=teacher-dashboard-20261217';
 import { LOGO } from './logo.js';
