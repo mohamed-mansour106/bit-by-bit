@@ -1,4 +1,4 @@
-import {groupTeachers,teacherAvatar} from './teacher-strip.js?v=teacher-strip-1';
+import {groupTeachers,teacherAvatar} from './teacher-strip.js?v=teacher-filter-1';
 const validId = id => typeof id === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(id);
 const kinds = { shareteacher:'teacher', sharedcourse:'course' };
 export function readShareAddress(address) {
