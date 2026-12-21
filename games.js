@@ -392,7 +392,7 @@ export function vGame(S) {
       ${g.daily && st.daily.date === todayStr() && st.daily.done ? '<div class="msg good">◎ خلصت تحدي اليوم!</div>' : ''}
       <div class="row" style="justify-content:center;margin-top:12px">
         <button data-act="gact" data-a="again">العب تاني</button>
-        <button class="sec" data-act="gact" data-a="back">رجوع للألعاب</button>
+        <button class="sec back-nav" data-act="gact" data-a="back">رجوع للألعاب</button>
       </div></div>`;
   }
   if (g.id === 'match') return head + vMatch(g);

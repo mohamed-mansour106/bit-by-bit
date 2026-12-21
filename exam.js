@@ -91,7 +91,7 @@ export function examView(S, esc) {
   const ex = S.ex;
   if (!ex) {
     let last = ''; try { const r = JSON.parse(localStorage.getItem('bbb_exam') || 'null'); if (r) last = `<div class="mut">آخر نتيجة ليك: ${esc(r.level)} (${r.total} من ${Q.length})</div>`; } catch (e) { /* no saved result */ }
-    return `<h2>📝 English Exam</h2><div class="card"><b>اختبار تحديد مستواك في الإنجليزي</b><div class="body">${GN} سؤال قواعد ومفردات بتتدرج من سهل لصعب (من A1 لحد C1)، وبعدهم قسم قراءة (نصين) وقسم استماع (مقطعين صوت). اختار الإجابة الصح لكل سؤال، ومفيش وقت محدد. في الآخر هتعرف مستواك بحسب CEFR وإيه الكورسات المناسبة ليك.</div>${last}<button style="display:block;margin:14px auto 0" data-act="examstart">ابدأ الاختبار</button></div><button class="sec" data-act="nav" data-v="home" data-reset="1" style="margin-top:8px">رجوع للأقسام</button>`;
+    return `<h2>📝 English Exam</h2><div class="card"><b>اختبار تحديد مستواك في الإنجليزي</b><div class="body">${GN} سؤال قواعد ومفردات بتتدرج من سهل لصعب (من A1 لحد C1)، وبعدهم قسم قراءة (نصين) وقسم استماع (مقطعين صوت). اختار الإجابة الصح لكل سؤال، ومفيش وقت محدد. في الآخر هتعرف مستواك بحسب CEFR وإيه الكورسات المناسبة ليك.</div>${last}<button style="display:block;margin:14px auto 0" data-act="examstart">ابدأ الاختبار</button></div><button class="sec back-nav" data-act="nav" data-v="home" data-reset="1" style="margin-top:8px">رجوع للأقسام</button>`;
   }
   if (ex.done) {
     const r = examResult(ex);
@@ -103,5 +103,5 @@ export function examView(S, esc) {
   const q = Q[ex.i], pct = Math.round(ex.i / Q.length * 100);
   return `<h2>📝 English Exam</h2><div class="mut">سؤال ${ex.i + 1} من ${Q.length}</div><div style="background:#2b3646;border-radius:6px;height:8px;margin:6px 0 12px"><div style="background:#4cc38a;height:8px;border-radius:6px;width:${pct}%"></div></div><div class="card">${q.sec ? `<div class="mut">${q.sec === 'reading' ? '📖 قسم القراءة: اقرا النص وجاوب' : '🎧 قسم الاستماع: اسمع المقطع (تقدر تسمعه أكتر من مرة) وجاوب'}</div>` : ''}${q.tx ? `<div dir="ltr" style="text-align:left;background:#1d2733;border-radius:8px;padding:10px;margin:8px 0;line-height:1.6">${esc(q.tx)}</div>` : ''}${q.au ? `<audio controls preload="auto" src="${esc(q.au)}" style="width:100%;margin:8px 0"></audio>` : ''}<div dir="ltr" style="text-align:left;font-size:18px;margin-bottom:10px"><b>${esc(q.q)}</b></div>` +
     q.o.map((t, oi) => `<button class="sec" dir="ltr" data-act="exampick" data-i="${oi}" style="display:block;width:100%;text-align:left;margin:6px 0">${esc(t)}</button>`).join('') + `</div>` +
-    (ex.i > 0 ? `<button class="sec" data-act="examback">السؤال اللي فات</button>` : '');
+    (ex.i > 0 ? `<button class="sec back-nav" data-act="examback">السؤال اللي فات</button>` : '');
 }

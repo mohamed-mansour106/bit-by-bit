@@ -48,7 +48,7 @@ export function buildTeacherDashboard({F,S,esc,go,say,render}) {
   const getStudent = async () => { const uid=personSession(); if (!liveSession(uid) || S.profile?.role !== 'student') return false; const p=await get(doc('users',uid)); return liveSession(uid) && p.data()?.role === 'student' && uid; };
   const getSelf = () => { const uid = personSession(); return liveSession(uid) && uid; };
   const getAdmin = async () => { const uid=personSession(); if (!liveSession(uid) || !S.admin) return false; const con=await get(doc('settings','app')); return liveSession(uid) && con.data()?.adminUid === uid && uid; };
-  const heading = (title, back='teach', label='رجوع للوحة المدرس') => `<div class="dash-heading dash-page-heading"><h2>${title}</h2>${nav(back,label,'sec sm')}</div>`;
+  const heading = (title, back='teach', label='رجوع للوحة المدرس') => `<div class="dash-heading dash-page-heading"><h2>${title}</h2>${nav(back,label,'sec sm back-nav')}</div>`;
   const statusChip = status => `<span class="tag">${esc(STATUS[status] || '')}</span>`;
   function dateLabel(t,z) { return t?.toDate && own(ZONES,z) ? new Intl.DateTimeFormat('ar-EG',{timeZone:z,weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit'}).format(t.toDate()) : ''; }
   function formatLive(r) { return `<bdi dir="auto"><b>${esc(r.courseTitle)}</b></bdi> ${statusChip(r.status)}<div class="mut">${esc(dateLabel(r.startAt,r.zone))} · ${esc(ZONES[r.zone])} · ${esc(r.duration)} دقيقة</div><div class="body dash-wrap">${esc(r.goals)}</div>`; }
@@ -65,7 +65,7 @@ export function buildTeacherDashboard({F,S,esc,go,say,render}) {
     async teacherlesson() {
       const uid=await getTeacherPage('teacherlesson'); if (!uid) return authorized;
       const cs=await mine(uid);
-      return heading('إضافة درس') + (cs.length ? `<div class="card"><form data-form="teacherLessonPick">${coursePicker(cs,'')}<button type="submit">افتح فورم الدرس الجديد</button></form></div>` : `<div class="card mut">اعمل كورس الأول عشان تضيف درس.</div>${nav('teach','رجوع للتدريس')}`);
+      return heading('إضافة درس') + (cs.length ? `<div class="card"><form data-form="teacherLessonPick">${coursePicker(cs,'')}<button type="submit">افتح فورم الدرس الجديد</button></form></div>` : `<div class="card mut">اعمل كورس الأول عشان تضيف درس.</div>${nav('teach','رجوع للتدريس','sec back-nav')}`);
     },
     async teacherquiz() {
       const uid = await getTeacherPage('teacherquiz'); if (!uid) return authorized;

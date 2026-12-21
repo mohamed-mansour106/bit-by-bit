@@ -1,15 +1,15 @@
-import { localLessons } from './offline.js?v=1';
+import { localLessons } from './offline.js?v=red-back-4';
 import {teacherRailSlot,hydrateTeacherRail,mountTeacherRail} from './teacher-strip.js?v=teacher-filter-menu-2';
 import {readerRecap, mountReaderRecap} from './reader-recap.js?v=1';
 import { lessonSampler, watchAndFollow, resourceCard, mobilePdfLabel } from './growth-pilot.js?v=20261218a';
-import { makeSharing, readShareAddress, updateShareAddress } from './sharing.js?v=lesson-share-menu-3';
+import { makeSharing, readShareAddress, updateShareAddress } from './sharing.js?v=red-back-4';
 import { walkthroughCard } from './home-walkthrough.js';
 import * as F from './fb.js?v=teacher-dashboard-20261217';
 import { LOGO } from './logo.js';
 import { SERIES } from './series.js';
-const examModule=()=>import('./exam.js');
-const gamesModule=()=>import('./games.js');
-import { buildTeacherDashboard, safeStudentName } from './teacher-dashboard.js?v=follow-state-1';
+const examModule=()=>import('./exam.js?v=red-back-4');
+const gamesModule=()=>import('./games.js?v=red-back-4');
+import { buildTeacherDashboard, safeStudentName } from './teacher-dashboard.js?v=red-back-4';
 
 const { auth, db } = F;
 const $app = document.getElementById('app');
@@ -260,7 +260,7 @@ async function vHome() {
     box('subject', 'المواد', S.subject, lbl(S.subject, SUBJ), ch('subject', S.subject, 'all', 'كل المواد') + subs.map(k => ch('subject', S.subject, k, SUBJ[k] || k)).join('')) +
     box('teacher', 'المدرسين', S.teacher, lbl(S.teacher, {}), ch('teacher', S.teacher, 'all', 'كل المدرسين') + teachers.map(t => ch('teacher', S.teacher, t, t)).join(''));
   const secName = S.section === 'none' ? 'كورسات تانية' : SEC[S.section];
-  return top + `<div class="row"><button class="sec sm" data-act="section" data-v="all">رجوع للأقسام</button></div><h2>${secName}</h2><input id="q" type="search" placeholder="دور على كورس" value="${esc(S.q || '')}">` + filters +
+  return top + `<div class="row"><button class="sec back-nav sm" data-act="section" data-v="all">رجوع للأقسام</button></div><h2>${secName}</h2><input id="q" type="search" placeholder="دور على كورس" value="${esc(S.q || '')}">` + filters +
     (list.length ? '<div id="clist">' + list.map(card).join('') + '</div>' : '<div class="card mut">' + (q ? 'مفيش كورس بالاسم ده.' : 'مفيش كورسات بالفلاتر دي.') + '</div>');
 }
 
@@ -274,7 +274,7 @@ async function vCourse(shared = false) {
   const c = { ...cs.data(), id: cid };
   if (shared && (c.published !== true || !sharing.schoolAllowed(c))) return sharing.unavail();
   { const stx = (!S.admin && S.profile && S.profile.role !== 'teacher') ? S.profile.schoolType : null;
-    if (stx && c.schoolTypes && c.schoolTypes.length && !c.schoolTypes.includes(stx) && c.teacherUid !== S.user.uid) return `<div class="card">الكورس ده مخصص لمدارس ${c.schoolTypes.map(k => ST[k] || k).join(' / ')}، ومش متاح لنوع مدرستك.</div><button class="sec" data-act="nav" data-v="home">رجوع</button>`; }
+    if (stx && c.schoolTypes && c.schoolTypes.length && !c.schoolTypes.includes(stx) && c.teacherUid !== S.user.uid) return `<div class="card">الكورس ده مخصص لمدارس ${c.schoolTypes.map(k => ST[k] || k).join(' / ')}، ومش متاح لنوع مدرستك.</div><button class="sec back-nav" data-act="nav" data-v="home">رجوع</button>`; }
   const [lessons,enrollment,pr] = await Promise.all([lessonsOf(cid),F.getDoc(F.doc(db,'enrollments',eid(cid))),F.getDoc(F.doc(db,'progress',eid(cid)))]);
   const en=enrollment.exists();
   const done = pr.exists() ? (pr.data().done || []) : [];
@@ -291,7 +291,7 @@ async function vCourse(shared = false) {
     (lessons.length ? lessonRows(cid, lessons, done, (l, i) => `<div class="card click lesson" data-act="lesson" data-id="${esc(cid)}" data-lid="${esc(l.id)}">${episodePosters.has(l.id) ? `<img src="${esc(episodePosters.get(l.id))}" alt="" width="92" height="52" style="object-fit:cover;border-radius:7px;flex:none;margin-inline-end:9px" decoding="async" loading="lazy">` : ''}<span dir="auto" style="flex:1;text-align:start">${i + 1}. ${esc(l.title)}</span><span>${done.includes(l.id) ? '✔' : ''}</span></div>`)
       : '<div class="card mut">لسه مفيش دروس.</div>') +
     (owner ? `<button class="sec" data-act="editcourse" data-id="${esc(cid)}">تعديل الكورس</button>` : '') +
-    `<button class="sec" data-act="nav" data-v="home" style="margin-top:8px">رجوع</button>`;
+    `<button class="sec back-nav" data-act="nav" data-v="home" style="margin-top:8px">رجوع</button>`;
 }
 
 // Lesson comments (shared markup). Used by app.js; mock page uses the same function.
@@ -345,7 +345,7 @@ async function vLesson(shared=false) {
   return `<div class="mut">${esc(c.title)} - ${l.unit ? (() => { const us = lessons.filter(x => x.unit === l.unit); return 'وحدة ' + l.unit + (l.unitTitle ? ': ' + esc(l.unitTitle) : '') + ' - درس ' + (us.indexOf(l) + 1) + ' من ' + us.length; })() : 'درس ' + (i + 1) + ' من ' + lessons.length}</div><h2 style="margin-top:4px" dir="auto">${esc(l.title)}</h2>${vid}${snapshotBadge}${dlgHtml(l.dialogue)}<div class="card body">${esc(l.body)}</div>${quizHtml}
     <div class="row" data-lesson-actions style="justify-content:space-between;align-items:center;margin-bottom:8px">${enrolled ? `<button class="${isDone ? 'sec' : 'ok'}" data-act="toggledone" data-id="${esc(cid)}" data-lid="${esc(lid)}">${isDone ? 'لغي علامة الخلص' : 'خلصت الدرس'}</button>` : '<div class="mut">اشترك في الكورس علشان تتابع تقدمك.</div>'}${sharing.lessonButton(c,l,enrolled)}</div><div class="msg good" role="status" data-lesson-share-status hidden></div>
     ${cmBox}
-    <div class="row" style="margin-top:10px">${i > 0 ? `<button class="sec" data-act="lesson" data-id="${esc(cid)}" data-lid="${esc(lessons[i - 1].id)}">السابق</button>` : ''}${i < lessons.length - 1 ? `<button class="sec" data-act="lesson" data-id="${esc(cid)}" data-lid="${esc(lessons[i + 1].id)}">التالي</button>` : ''}<button class="sec" data-act="course" data-id="${esc(cid)}">الكورس</button></div>`;
+    <div class="row" style="margin-top:10px">${i > 0 ? `<button class="sec back-nav" data-act="lesson" data-id="${esc(cid)}" data-lid="${esc(lessons[i - 1].id)}">السابق</button>` : ''}${i < lessons.length - 1 ? `<button class="sec" data-act="lesson" data-id="${esc(cid)}" data-lid="${esc(lessons[i + 1].id)}">التالي</button>` : ''}<button class="sec back-nav" data-act="course" data-id="${esc(cid)}">الكورس</button></div>`;
 }
 
 async function vMine() {
@@ -392,7 +392,7 @@ async function vEditLesson() {
   const { id: cid, lid } = S.p;
   const ls = await lessonsOf(cid);
   const l = ls.find(x => x.id === lid);
-  return '<h2>تعديل الدرس</h2>' + (l ? lessonForm(cid, l) : '<div class="card">الدرس مش موجود.</div>') + `<button class="sec" data-act="editcourse" data-id="${esc(cid)}">رجوع للكورس</button>`;
+  return '<h2>تعديل الدرس</h2>' + (l ? lessonForm(cid, l) : '<div class="card">الدرس مش موجود.</div>') + `<button class="sec back-nav" data-act="editcourse" data-id="${esc(cid)}">رجوع للكورس</button>`;
 }
 
 async function vAdmin() {
@@ -421,7 +421,7 @@ async function vAdmin() {
 
 async function vStats() {
   const uid = S.user.uid;
-  const head = '<div class="dash-heading dash-page-heading"><h2>متابعة الطلبة المسجلين</h2><button type="button" class="sec sm" data-act="nav" data-v="teach">رجوع للوحة المدرس</button></div>';
+  const head = '<div class="dash-heading dash-page-heading"><h2>متابعة الطلبة المسجلين</h2><button type="button" class="sec back-nav sm" data-act="nav" data-v="teach">رجوع للوحة المدرس</button></div>';
   if (S.cached || auth.currentUser?.uid !== uid) return head + '<p class="mut">افتح الصفحة وأنت متصل بالنت.</p>';
   const serverList = async (name) => (await F.getDocsFromServer(F.query(F.collection(db,name), F.where('teacherUid','==',uid)))).docs.map(d=>({...d.data(),id:d.id}));
   const prof = await F.getDocFromServer(F.doc(db,'users',uid));
@@ -450,9 +450,9 @@ async function vCert() {
   const ls = await lessonsOf(cid);
   const pr = await F.getDoc(F.doc(db, 'progress', eid(cid)));
   const done = pr.exists() ? (pr.data().done || []) : [];
-  if (!ls.length || !ls.every(l => done.includes(l.id))) return '<div class="card">الشهادة بتظهر لما تخلص كل دروس الكورس.</div><button class="sec" data-act="course" data-id="' + esc(cid) + '">رجوع</button>';
+  if (!ls.length || !ls.every(l => done.includes(l.id))) return '<div class="card">الشهادة بتظهر لما تخلص كل دروس الكورس.</div><button class="sec back-nav" data-act="course" data-id="' + esc(cid) + '">رجوع</button>';
   return `<div class="cert"><div class="cert-in"><img src="${LOGO}" alt=""><div class="k">شهادة إتمام</div><div class="s">Bit by Bit</div><p>بنشهد إن</p><div class="n">${esc(S.profile.name)}</div><p>أتم بنجاح كورس</p><div class="c">${esc(c.title)}</div><p class="d">${new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' })}<br>المدرس: ${esc(c.teacherName)}</p></div></div>
-    <div class="row noprint" style="margin-top:12px"><button class="ok" data-act="print">حمّل الشهادة PDF</button><button class="sec" data-act="course" data-id="${esc(cid)}">رجوع</button></div><p class="mut noprint">هتفتح شاشة الطباعة: اختار "حفظ كـ PDF".</p>`;
+    <div class="row noprint" style="margin-top:12px"><button class="ok" data-act="print">حمّل الشهادة PDF</button><button class="sec back-nav" data-act="course" data-id="${esc(cid)}">رجوع</button></div><p class="mut noprint">هتفتح شاشة الطباعة: اختار "حفظ كـ PDF".</p>`;
 }
 
 
@@ -631,10 +631,10 @@ async function openPdf(url, title) {
 
 async function vSeries() {
   const sr = SERIES.find(x => x.id === (S.p && S.p.id));
-  if (!sr) return `<h2>🎬 مسلسلات</h2>` + SERIES.map(x => `<div class="card click" data-act="series" data-id="${esc(x.id)}"><b>${esc(x.title)}</b><span class="tag">${x.episodes.filter(e => e.yt || e.mp4).length} حلقة</span><div class="mut">${esc(x.desc)}</div></div>`).join('') + `<button class="sec" data-act="nav" data-v="home" data-reset="1" style="margin-top:8px">رجوع للأقسام</button>`;
+  if (!sr) return `<h2>🎬 مسلسلات</h2>` + SERIES.map(x => `<div class="card click" data-act="series" data-id="${esc(x.id)}"><b>${esc(x.title)}</b><span class="tag">${x.episodes.filter(e => e.yt || e.mp4).length} حلقة</span><div class="mut">${esc(x.desc)}</div></div>`).join('') + `<button class="sec back-nav" data-act="nav" data-v="home" data-reset="1" style="margin-top:8px">رجوع للأقسام</button>`;
   return `<div class="card"><h2 style="margin-top:0">${esc(sr.title)}</h2><div class="body">${esc(sr.desc)}</div></div><h3>الحلقات</h3>` +
     sr.episodes.map(e => (e.mp4 || e.yt) ? `<div class="card"><b>الحلقة ${e.n}: ${esc(e.title)}</b><div class="vid">${e.mp4 ? `<video controls playsinline preload="metadata"${e.poster ? ` poster="${esc(e.poster)}"` : ''} src="${esc(e.mp4)}" style="position:absolute;inset:0;width:100%;height:100%;background:#000"></video>` : `<iframe src="https://www.youtube-nocookie.com/embed/${esc(e.yt)}" allowfullscreen loading="lazy"></iframe>`}</div>${e.cid ? `<button data-act="${e.openCourse ? 'course' : 'lesson'}" data-id="${esc(e.cid)}" data-lid="${esc(e.lid)}" style="margin:8px 0">${e.openCourse ? 'كورس الحلقة: شرح وكلمات واختبار' : 'صفحة الحلقة: كلمات وملاحظات واختبار'}</button><br>` : ''}${e.yt ? `<a href="https://youtu.be/${esc(e.yt)}" target="_blank" rel="noopener noreferrer" class="mut">افتح على يوتيوب</a>` : ''}</div>` : `<div class="card mut"><b>الحلقة ${e.n}: ${esc(e.title)}</b><div>قريباً${e.soon ? ' · ' + esc(e.soon) : ''}</div></div>`).join('') +
-    `<button class="sec" data-act="nav" data-v="series" style="margin-top:8px">كل المسلسلات</button>`;
+    `<button class="sec back-nav" data-act="nav" data-v="series" style="margin-top:8px">كل المسلسلات</button>`;
 }
 
 const dashboard = buildTeacherDashboard({ F, S, esc, go, say, render });
@@ -659,7 +659,7 @@ async function render() {
   if (!offlineFor() && S.admin && (!S.pendAt || Date.now() - S.pendAt > 60000)) { try { const pu = await colSnap(F.query(F.collection(db, 'users'), F.where('wantsTeacher', '==', true))); S.pend = pu.filter(u => u.role !== 'teacher').length; S.pendAt = Date.now(); } catch (e) { /* count unavailable */ } }
   if (ticket !== renderTicket || S.user?.uid !== guardedUid) return;
   if (renderingAdmin && auth.currentUser?.uid !== adminUid) return;
-  const bk = (S.user && S.view !== 'auth' && S.hist && S.hist.length) ? '<button class="sec" data-act="goback" style="width:100%;margin-bottom:8px">→ رجوع</button>' : '';
+  const bk = (S.user && S.view !== 'auth' && S.hist && S.hist.length) ? '<button class="sec back-nav" data-act="goback" style="width:100%;margin-bottom:8px">→ رجوع</button>' : '';
   $app.innerHTML = header() + bk + msgBox() + (offlineFor()?'':pendBanner()) + (S.user&&!S.cached&&!offlineFor()&&S.view==='home'?offlineCard():'') + body + (offlineFor()&&S.user?'<nav><button data-act="nav" data-v="offline">دروسي أوفلاين</button><button data-act="logout">خروج</button></nav>':nav());
   void sharing.prepareLessonShare($app.querySelector('[data-act=shareLessonNow]'));
   mountTeacherRail($app);
