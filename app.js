@@ -1,3 +1,4 @@
+import { localLessons } from './offline.js?v=1';
 import {teacherRailSlot,hydrateTeacherRail,mountTeacherRail} from './teacher-strip.js?v=teacher-filter-1';
 import {readerRecap, mountReaderRecap} from './reader-recap.js?v=1';
 import { lessonSampler, watchAndFollow, resourceCard, mobilePdfLabel } from './growth-pilot.js?v=20261218a';
@@ -6,8 +7,8 @@ import { walkthroughCard } from './home-walkthrough.js';
 import * as F from './fb.js?v=teacher-dashboard-20261217';
 import { LOGO } from './logo.js';
 import { SERIES } from './series.js';
-import { examView, examNew, examPick, examBack } from './exam.js';
-import { vGames, vGame, gAct } from './games.js';
+const examModule=()=>import('./exam.js');
+const gamesModule=()=>import('./games.js');
 import { buildTeacherDashboard, safeStudentName } from './teacher-dashboard.js?v=follow-state-1';
 
 const { auth, db } = F;
@@ -31,6 +32,37 @@ const stRadios = (name, cur) => Object.keys(ST).map(k => `<label class="chk"><in
 const stChecks = cur => Object.keys(ST).map(k => `<label class="chk"><input type="checkbox" name="stypes" value="${k}" ${(cur || []).includes(k) ? 'checked' : ''}> ${ST[k]}</label>`).join('');
 
 const S = { user: null, profile: null, admin: false, view: 'auth', p: {}, msg: '', good: false, signingUp: false, authTab: 'login', filter: 'all', section: 'all', grade: 'all', subject: 'all', teacher: 'all', fo: {}, bk: 'primary', sm: 'primary', q: '', quizRes: null, sgr: 'all', stch: 'all' };
+
+const offline = localLessons({uid:()=>!S.cached && S.user?.uid===auth.currentUser?.uid ? S.user?.uid : null,esc});
+const offlineLaunch=document.querySelector('meta[name=bbb-offline-launch]')?.content==='1';
+let linkStatus = !navigator.onLine || offlineLaunch ? 'offline' : 'online';
+let refreshSerial = 0;
+const offlineFor = () => linkStatus !== 'online';
+function offlineCard(){return `<div class="card"><button type="button" class="sec" data-act="nav" data-v="offline">دروسي أوفلاين</button><div class="mut">راجع الدروس اللي فتحتها على الجهاز ده.</div></div>`;}
+async function refreshCurrentLesson(){
+  const maybe=S.p, sourceView=S.view, n=++refreshSerial;
+  const startedFromOffline=offlineFor();
+  if(!auth.currentUser||S.cached||!navigator.onLine)return;
+  if(sourceView!=='offlineLesson'&&sourceView!=='lesson'){
+    try{await F.getDocFromServer(F.doc(db,'users',auth.currentUser.uid));if(n===refreshSerial&&navigator.onLine){if(!S.profile)await loadProfile();if(n!==refreshSerial)return;linkStatus='online';if(S.p===maybe&&S.view===sourceView)await render();}}catch(_){}return;
+  }
+  const uid=auth.currentUser.uid,{id:cid,lid}=maybe;
+  async function revoke(){await offline.erase(cid,lid).catch(()=>{});linkStatus='online';go('offline');say('الدرس ده مش متاح لحسابك دلوقتي. النسخة المحفوظة اتمسحت.');return render();}
+  const current=()=>n===refreshSerial&&S.p===maybe&&S.view===sourceView&&auth.currentUser?.uid===uid&&navigator.onLine;
+  try{
+    const [cs,ls,en]=await Promise.all([F.getDocFromServer(F.doc(db,'courses',cid)),F.getDocFromServer(F.doc(db,'courses',cid,'lessons',lid)),F.getDocFromServer(F.doc(db,'enrollments',eid(cid)))]);
+    if(!current())return;
+    if(!S.profile)await loadProfile();
+    if(!current())return;
+    if(!cs.exists()||!cs.data().published||!ls.exists()||!en.exists()||!sharing.schoolAllowed(cs.data()))return revoke();
+    linkStatus='online';
+    S.freshLesson={cid,lid,c:cs.data(),l:ls.data()}; S.offlineReconnected=startedFromOffline;
+    go('lesson',maybe,true);
+  }catch(e){if(e?.code==='permission-denied'&&current())return revoke();}
+}
+window.addEventListener('offline',()=>{linkStatus='offline';refreshSerial++;if(S.view==='lesson')go('offlineLesson',S.p,true);else if(S.user&&!S.cached)go('offline',{},true);else render();});
+window.addEventListener('online',()=>{if(!offlineFor())return;if(!auth.currentUser){linkStatus='online';render();return;}linkStatus='restoring';refreshCurrentLesson();for(const ms of [3500,9000])setTimeout(()=>{if(navigator.onLine&&linkStatus==='restoring')refreshCurrentLesson();},ms);});
+window.addEventListener('focus',()=>{if(navigator.onLine&&offlineFor())refreshCurrentLesson();});
 
 function errText(e) {
   const c = (e && e.code) || '';
@@ -91,13 +123,12 @@ const colSnap = async (q) => (await F.getDocs(q)).docs.map(d => ({ id: d.id, ...
 async function loadProfile() {
   const u = S.user;
   const ref = F.doc(db, 'users', u.uid);
-  let snap = await F.getDoc(ref);
+  const [snap,a] = await Promise.all([F.getDoc(ref), F.getDoc(F.doc(db, 'settings', 'app'))]);
   if (!snap.exists()) {
     const data = { name: u.displayName || u.email, email: u.email, role: 'student', wantsTeacher: false };
     await F.setDoc(ref, data);
     S.profile = data;
   } else S.profile = snap.data();
-  const a = await F.getDoc(F.doc(db, 'settings', 'app'));
   S.admin = a.exists() && a.data().adminUid === u.uid;
 }
 const isTeacher = () => S.profile && S.profile.role === 'teacher';
@@ -178,7 +209,10 @@ function vAuth() {
 }
 
 async function vHome() {
-  const all = await colSnap(F.query(F.collection(db, 'courses'), F.where('published', '==', true)));
+  const [all,ens] = await Promise.all([
+    colSnap(F.query(F.collection(db, 'courses'), F.where('published','==',true))),
+    colSnap(F.query(F.collection(db, 'enrollments'), F.where('uid','==',S.user.uid))).catch(()=>[])
+  ]);
   const myst = (!S.admin && S.profile && S.profile.role !== 'teacher') ? (S.profile.schoolType || null) : null;
   const vis = myst ? all.filter(c => !c.schoolTypes || !c.schoolTypes.length || c.schoolTypes.includes(myst)) : all;
   const q = (S.q || '').trim().toLowerCase();
@@ -196,12 +230,9 @@ async function vHome() {
     else top += `<div class="card"><div class="row"><span class="mut">مدرستك: <b>${ST[st0] || st0}</b></span><button class="sec sm" data-act="stedit">غيّر</button></div></div>`;
     if (!S.profile.wantsTeacher) top += `<div class="card"><div class="row"><span class="mut">لو إنت مدرس وعايز تضيف كورساتك:</span><button class="sec sm" data-act="askteacher">اطلب تفعيل مدرس</button></div></div>`;
   }
-  let ens = [];
-  try { ens = await colSnap(F.query(F.collection(db, 'enrollments'), F.where('uid', '==', S.user.uid))); } catch (e) { console.error(e); }
   for (const e of ens.slice(0, 3)) {
     const c = vis.find(x => x.id === e.courseId); if (!c) continue;
-    const ls = await lessonsOf(c.id);
-    const pr = await F.getDoc(F.doc(db, 'progress', eid(c.id)));
+    const [ls,pr] = await Promise.all([lessonsOf(c.id), F.getDoc(F.doc(db,'progress',eid(c.id)))]);
     const done = pr.exists() ? (pr.data().done || []) : [];
     const nx = ls.find(l => !done.includes(l.id));
     if (nx) { top += `<div class="card click next" data-act="lesson" data-id="${esc(c.id)}" data-lid="${esc(nx.id)}"><div class="mut">الدرس الجاي</div><b>${esc(nx.title)}</b><div class="mut">${esc(c.title)}</div></div>`; break; }
@@ -244,14 +275,13 @@ async function vCourse(shared = false) {
   if (shared && (c.published !== true || !sharing.schoolAllowed(c))) return sharing.unavail();
   { const stx = (!S.admin && S.profile && S.profile.role !== 'teacher') ? S.profile.schoolType : null;
     if (stx && c.schoolTypes && c.schoolTypes.length && !c.schoolTypes.includes(stx) && c.teacherUid !== S.user.uid) return `<div class="card">الكورس ده مخصص لمدارس ${c.schoolTypes.map(k => ST[k] || k).join(' / ')}، ومش متاح لنوع مدرستك.</div><button class="sec" data-act="nav" data-v="home">رجوع</button>`; }
-  const lessons = await lessonsOf(cid);
-  const en = (await F.getDoc(F.doc(db, 'enrollments', eid(cid)))).exists();
-  const pr = await F.getDoc(F.doc(db, 'progress', eid(cid)));
+  const [lessons,enrollment,pr] = await Promise.all([lessonsOf(cid),F.getDoc(F.doc(db,'enrollments',eid(cid))),F.getDoc(F.doc(db,'progress',eid(cid)))]);
+  const en=enrollment.exists();
   const done = pr.exists() ? (pr.data().done || []) : [];
   const owner = c.teacherUid === S.user.uid;
   const pct = lessons.length ? Math.round(100 * done.filter(d => lessons.some(l => l.id === d)).length / lessons.length) : 0;
   const episodePosters = new Map(SERIES.flatMap(series => series.episodes.filter(e => e.openCourse && e.cid === cid && e.poster).map(e => [e.lid, e.poster])));
-  if (en) { const ee = (await F.getDoc(F.doc(db, 'enrollments', eid(cid)))).data(); if (ee && ee.teacherUid !== c.teacherUid) await syncEnroll(cid, done); }
+  if (en && enrollment.data()?.teacherUid !== c.teacherUid) await syncEnroll(cid, done);
   return `<div class="card"><h2 style="margin-top:0">${esc(c.title)}<span class="tag">${LV[c.level] || ''}</span></h2>
     <div class="body">${esc(c.description)}</div><div class="mut">المدرس: ${esc(c.teacherName)}${c.published ? '' : ' (مسودة، مش ظاهر للطلاب)'}</div>
     ${dashboard.followControl(c)} ${sharing.courseButton(c)}
@@ -276,19 +306,26 @@ function cmHtml(list, cid, lid, me, ownerUid, isAdmin, err) {
 
 async function vLesson() {
   const { id: cid, lid } = S.p;
-  const cs = await F.getDoc(F.doc(db, 'courses', cid));
-  const c = { id: cid, ...cs.data() };
-  const lessons = await lessonsOf(cid);
-  const i = lessons.findIndex(l => l.id === lid);
+  if(offlineFor()) return offline.page(cid,lid,dlgHtml);
+  const fresh=S.freshLesson?.cid===cid&&S.freshLesson?.lid===lid?S.freshLesson:null;
+  const [cs,lessons,pr,enrollment] = await Promise.all([F.getDoc(F.doc(db,'courses',cid)),lessonsOf(cid),F.getDoc(F.doc(db,'progress',eid(cid))),F.getDoc(F.doc(db,'enrollments',eid(cid)))]);
+  if(!cs.exists())return '<div class="card">الكورس مش موجود.</div>';
+  const c = {id:cid,...(fresh?.c||cs.data())};
+  let i = lessons.findIndex(l => l.id === lid);
+  if(fresh){if(i<0){i=lessons.length;lessons.push({id:lid,...fresh.l});}else lessons[i]={id:lid,...fresh.l}; S.freshLesson=null;}
   const l = lessons[i];
   if (!l) return '<div class="card">الدرس مش موجود.</div>';
-  const pr = await F.getDoc(F.doc(db, 'progress', eid(cid)));
   const done = pr.exists() ? (pr.data().done || []) : [];
   const isDone = done.includes(lid);
   const yid = ytId(l.videoUrl || ''); const mp4 = /^https:\/\/github\.com\/mohamed-mansour106\/bit-by-bit\/releases\/download\/[\w.\-]+\/[\w.\-]+\.mp4$/.test(l.videoUrl || '') ? l.videoUrl : null; const link = !yid && !mp4 && l.videoUrl ? safeUrl(l.videoUrl) : null;
-  const vid = mp4 ? `<div class="vid"><video controls playsinline preload="metadata" src="${esc(mp4)}" style="position:absolute;inset:0;width:100%;height:100%;background:#000"></video></div>` : yid ? `<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${yid}" allowfullscreen loading="lazy"></iframe></div>` : (link ? `<p><a href="${esc(link)}" target="_blank" rel="noopener noreferrer">رابط الفيديو</a></p>` : '');
-  const enrolled = (await F.getDoc(F.doc(db, 'enrollments', eid(cid)))).exists();
+  const vid = mp4 ? `<div class="vid"><video controls playsinline preload="none" src="${esc(mp4)}" style="position:absolute;inset:0;width:100%;height:100%;background:#000"></video></div>` : yid ? `<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${yid}" allowfullscreen loading="lazy"></iframe></div>` : (link ? `<p><a href="${esc(link)}" target="_blank" rel="noopener noreferrer">رابط الفيديو</a></p>` : '');
+  const enrolled = enrollment.exists();
   const quiz = parseQuiz(l.quizText);
+  const eligible=c.published&&enrolled&&!S.admin&&sharing.schoolAllowed(c)&&auth.currentUser?.uid===S.user?.uid&&cs.metadata?.fromCache!==true&&enrollment.metadata?.fromCache!==true;
+  const reopened=S.offlineReconnected===true;S.offlineReconnected=false;
+  if(eligible)await offline.snapshot({cid,lid,courseTitle:c.title,lessonTitle:l.title,body:l.body,dialogue:l.dialogue,questions:quiz,source:l.videoUrl}).catch(()=>{});
+  const stored=eligible?await offline.lookup(cid,lid).catch(()=>null):null;
+  const snapshotBadge=stored?`<div class="card mut"><div role="status" data-offline-note>${reopened?'الدرس اتحدّث من النت. ':''}${stored.blob?'الفيديو والشرح محفوظين للجهاز ده.':offline.mirror(l.videoUrl)?'الشرح محفوظ. تقدر تحفظ الفيديو ده لو محتاجه أوفلاين.':'الشرح محفوظ. الفيديو ده متاح مع النت بس.'}</div>${!stored.blob&&offline.mirror(l.videoUrl)?`<button class="sec" type="button" data-act="offlineDownload" data-id="${esc(cid)}" data-lid="${esc(lid)}">احفظ الفيديو أوفلاين (حوالي ٦ ميجا)</button>`:''}</div>`:'';
   const last = pr.exists() && pr.data().quizzes ? pr.data().quizzes[lid] : null;
   const R = S.quizRes && S.quizRes.lid === lid ? S.quizRes : null;
   let quizHtml = '';
@@ -300,10 +337,8 @@ async function vLesson() {
       }).join('') + `</div>`).join('') +
       (enrolled ? (R ? `<button style="display:block;margin:14px auto 0" class="sec" data-act="retryquiz" data-id="${esc(cid)}" data-lid="${esc(lid)}">جرب تاني</button>` : `<button style="display:block;margin:14px auto 0" data-act="submitquiz" data-id="${esc(cid)}" data-lid="${esc(lid)}">شوف النتيجة</button>`) : '<div class="mut">اشترك في الكورس علشان تحل الاختبار.</div>') + `</div>`;
   }
-  let cmList = [], cmErr = false;
-  try { cmList = (await colSnap(F.collection(db, 'courses', cid, 'lessons', lid, 'comments'))).map(x => ({ ...x, ms: x.ts && x.ts.toMillis ? x.ts.toMillis() : Date.now() })).sort((p, q) => q.ms - p.ms).slice(0, 60); } catch (e) { console.error(e); cmErr = true; }
-  const cmBox = cmHtml(cmList, cid, lid, S.user.uid, c.teacherUid, !!S.admin, cmErr);
-  return `<div class="mut">${esc(c.title)} - ${l.unit ? (() => { const us = lessons.filter(x => x.unit === l.unit); return 'وحدة ' + l.unit + (l.unitTitle ? ': ' + esc(l.unitTitle) : '') + ' - درس ' + (us.indexOf(l) + 1) + ' من ' + us.length; })() : 'درس ' + (i + 1) + ' من ' + lessons.length}</div><h2 style="margin-top:4px" dir="auto">${esc(l.title)}</h2>${vid}${dlgHtml(l.dialogue)}<div class="card body">${esc(l.body)}</div>${quizHtml}
+  const cmBox=`<div data-lesson-comments data-course="${esc(cid)}" data-lesson="${esc(lid)}" data-owner="${esc(c.teacherUid)}" aria-live="polite"></div>`;
+  return `<div class="mut">${esc(c.title)} - ${l.unit ? (() => { const us = lessons.filter(x => x.unit === l.unit); return 'وحدة ' + l.unit + (l.unitTitle ? ': ' + esc(l.unitTitle) : '') + ' - درس ' + (us.indexOf(l) + 1) + ' من ' + us.length; })() : 'درس ' + (i + 1) + ' من ' + lessons.length}</div><h2 style="margin-top:4px" dir="auto">${esc(l.title)}</h2>${vid}${snapshotBadge}${dlgHtml(l.dialogue)}<div class="card body">${esc(l.body)}</div>${quizHtml}
     ${enrolled ? `<button class="${isDone ? 'sec' : 'ok'}" data-act="toggledone" data-id="${esc(cid)}" data-lid="${esc(lid)}">${isDone ? 'لغي علامة الخلص' : 'خلصت الدرس'}</button>` : '<div class="mut">اشترك في الكورس علشان تتابع تقدمك.</div>'}
     ${cmBox}
     <div class="row" style="margin-top:10px">${i > 0 ? `<button class="sec" data-act="lesson" data-id="${esc(cid)}" data-lid="${esc(lessons[i - 1].id)}">السابق</button>` : ''}${i < lessons.length - 1 ? `<button class="sec" data-act="lesson" data-id="${esc(cid)}" data-lid="${esc(lessons[i + 1].id)}">التالي</button>` : ''}<button class="sec" data-act="course" data-id="${esc(cid)}">الكورس</button></div>`;
@@ -453,7 +488,6 @@ async function vBooks() {
 
 const SUMS_SRC = 'https://zatoona-ai.com/summaries/';
 const SUMS_SLUG = { foundation: ['foundation', 2], primary: ['prim', 6], prep: ['prep', 3], secondary: ['sec', 3] };
-import { HOSTED as GRADE_SUMMARIES } from './hosted-data.js';
 const FOUNDATION_SUMMARIES = [
   {
     "tr": [
@@ -499,7 +533,7 @@ const FOUNDATION_SUMMARIES = [
     "sourceNote": "كراسة متداولة على فيسبوك · شاركتها صفحة أسماء هيكل"
   }
 ];
-const HOSTED = [...GRADE_SUMMARIES, ...FOUNDATION_SUMMARIES];
+let HOSTED;
 const SHARED = [{"tr":["gov","private"],"sec":"primary","g":5,"t":"تقييمات نوفمبر إنجليزي: الصف الخامس الابتدائي، الترم الأول 2027","a":"دار غزة للطبع والنشر والتوزيع","s":"https://www.mediafire.com/file/423y7czpzsq7ntl/November%2BTests%2BPrimary%2B5%2B%2BT1%2B%2B2027%2B%2BBit%2BBy%2BBit.pdf/file","src":"MediaFire"},{"tr":["gov","private"],"sec":"primary","g":6,"t":"تقييمات نوفمبر إنجليزي: الصف السادس الابتدائي، الترم الأول 2027","a":"دار غزة للطبع والنشر والتوزيع","s":"https://www.mediafire.com/file/6fcsxtv49nlwu1n/November+Tests+Primary+6++T1-2027++Bit+By+Bit.pdf/file","src":"MediaFire"},{"tr":["gov","private"],"sec":"primary","g":6,"t":"ملحق المراجعة النهائية والاختبارات إنجليزي","a":"جيم (الأضواء)","s":"https://aloostaz.com/eg/manahej/ibtidai/saf-6/term-1/%D8%A7%D9%84%D9%84%D8%BA%D8%A9-%D8%A7%D9%84%D8%A5%D9%86%D8%AC%D9%84%D9%8A%D8%B2%D9%8A%D8%A9-%D9%84%D8%BA%D8%A9-%D8%A3%D8%AC%D9%86%D8%A8%D9%8A%D8%A9-%D8%A3%D9%88%D9%84%D9%89/%D9%85%D9%84%D8%AD%D9%82-%D8%A7%D9%84%D9%85%D8%B1%D8%A7%D8%AC%D8%B9%D8%A9-%D8%A7%D9%84%D9%86%D9%87%D8%A7%D8%A6%D9%8A%D8%A9-%D9%88%D8%A7%D9%84%D8%A7%D8%AE%D8%AA%D8%A8%D8%A7%D8%B1%D8%A7%D8%AA-%D8%A5%D9%86%D8%AC%D9%84%D9%8A%D8%B2%D9%8A-%D8%A7%D9%84%D8%B5%D9%81-%D8%A7%D9%84%D8%B3%D8%A7%D8%AF%D8%B3-%D8%A7%D9%84%D8%A7%D8%A8%D8%AA%D8%AF%D8%A7%D8%A6%D9%8A-%D8%AC%D9%8A%D9%85-%D8%A7%D9%84%D8%A3%D8%B6%D9%88%D8%A7%D8%A1","src":"ألو أستاذ"},{"tr":["gov","private"],"sec":"primary","g":2,"t":"مذكرة Mr. Hafez in English للصف الثاني الابتدائي 2027 – شرح وأصوات وتدريبات في 146 صفحة","a":"شرح وأصوات وتدريبات في 146 صفحة","s":"https://malazemy.com/file/%D9%85%D8%B0%D9%83%D8%B1%D8%A9-mr-hafez-%D8%A7%D9%86%D8%AC%D9%84%D9%8A%D8%B2%D9%8A-%D8%A7%D9%84%D8%B5%D9%81-%D8%A7%D9%84%D8%AB%D8%A7%D9%86%D9%8A-%D8%A7%D9%84%D8%A7%D8%A8%D8%AA%D8%AF%D8%A7%D8%A6%D9%8A-%D8%AA%D8%B1%D9%85-%D8%A7%D9%88%D9%84-2027","src":"ملازمي"},{"tr":["gov","private"],"sec":"primary","g":2,"t":"Step Ahead إنجليزي تانية ابتدائي: مراجعة نوفمبر 2027 بالدرجات واختبارين وصفحة إجابات نموذجية","a":"فريق منصة ملازمي","s":"https://malazemy.com/file/%D9%85%D8%B1%D8%A7%D8%AC%D8%B9%D8%A9-step-ahead-%D9%84%D8%B4%D9%87%D8%B1-%D9%86%D9%88%D9%81%D9%85%D8%A8%D8%B1-%D8%A5%D9%86%D8%AC%D9%84%D9%8A%D8%B2%D9%8A-prim-2-2027-%D9%85%D8%B9-%D8%A3%D8%B3%D8%A6%D9%84%D8%A9-%D8%A7%D8%B3%D8%AA%D9%85%D8%A7%D8%B9-%D8%A8%D8%A7%D9%84%D9%80-qr","src":"ملازمي"},{"tr":["gov","private"],"sec":"primary","g":5,"t":"8 اختبارات إنجليزي خامسة ابتدائي على منهج نوفمبر 2027: الماضي البسيط والمصريون القدماء وكتابة فقرة من 40 كلمة","a":"فريق منصة ملازمي","s":"https://malazemy.com/file/8-%D8%A7%D8%AE%D8%AA%D8%A8%D8%A7%D8%B1%D8%A7%D8%AA-%D8%A5%D9%86%D8%AC%D9%84%D9%8A%D8%B2%D9%8A-%D9%84%D9%84%D8%B5%D9%81-%D8%A7%D9%84%D8%AE%D8%A7%D9%85%D8%B3-%D8%A7%D9%84%D8%A7%D8%A8%D8%AA%D8%AF%D8%A7%D8%A6%D9%8A-%D8%B9%D9%84%D9%89-%D9%85%D9%86%D9%87%D8%AC-%D9%86%D9%88%D9%81%D9%85%D8%A8%D8%B1-2027-%D9%85%D8%B3%D8%AA%D8%B1-%D8%A3%D8%AD%D9%85%D8%AF-%D8%AD%D8%A7%D9%81%D8%B8","src":"ملازمي"},{"tr":["gov","private"],"sec":"secondary","g":2,"t":"حل Assessment Book إنجليزي تانية ثانوي بكالوريا 2027: الإجابة والترجمة وسبب الاختيار بالعربي – مستر أحمد عبد الفتاح","a":"مستر أحمد عبد الفتاح","s":"https://malazemy.com/file/%D8%A5%D8%AC%D8%A7%D8%A8%D8%A7%D8%AA-assessment-book-%D8%A5%D9%86%D8%AC%D9%84%D9%8A%D8%B2%D9%8A-%D8%AA%D8%A7%D9%86%D9%8A%D8%A9-%D8%AB%D8%A7%D9%86%D9%88%D9%8A-%D8%A8%D9%83%D8%A7%D9%84%D9%88%D8%B1%D9%8A%D8%A7-2027-%D9%85%D8%B9-%D8%B3%D8%A8%D8%A8-%D9%83%D9%84-%D8%A5%D8%AC%D8%A7%D8%A8%D8%A9-%D8%A8%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A","src":"ملازمي"},{"tr":["gov","private"],"sec":"primary","g":1,"t":"Grammar أولى ابتدائي 2027: a وan وبناء الجملة الأولى بالصور مع اختبارات الوحدات – مستر أحمد حافظ","a":"مستر أحمد حافظ","s":"https://malazemy.com/file/grammar-%D8%A3%D9%88%D9%84%D9%89-%D8%A7%D8%A8%D8%AA%D8%AF%D8%A7%D8%A6%D9%8A-%D8%AA%D8%B1%D9%85-%D8%A3%D9%88%D9%84-2027-%D8%A7%D9%84%D8%B6%D9%85%D8%A7%D8%A6%D8%B1-%D9%88a-%D9%88an-%D8%A8%D8%A7%D9%84%D8%B5%D9%88%D8%B1-%D9%85%D8%B3%D8%AA%D8%B1-%D8%A3%D8%AD%D9%85%D8%AF-%D8%AD%D8%A7%D9%81%D8%B8","src":"ملازمي"},{"tr":["gov","private"],"sec":"prep","g":2,"t":"امتحانات نوفمبر إنجليزي تانية إعدادي: 9 نماذج على الفن والمسرح والسفر – مستر أحمد حافظ","a":"مستر أحمد حافظ","s":"https://malazemy.com/file/9-%D9%86%D9%85%D8%A7%D8%B0%D8%AC-%D8%A7%D9%85%D8%AA%D8%AD%D8%A7%D9%86%D8%A7%D8%AA-%D8%A5%D9%86%D8%AC%D9%84%D9%8A%D8%B2%D9%8A-%D9%84%D9%84%D8%B5%D9%81-%D8%A7%D9%84%D8%AB%D8%A7%D9%86%D9%8A-%D8%A7%D9%84%D8%A5%D8%B9%D8%AF%D8%A7%D8%AF%D9%8A-%D8%B9%D9%84%D9%89-%D9%85%D9%86%D9%87%D8%AC-%D9%86%D9%88%D9%81%D9%85%D8%A8%D8%B1-%D9%85%D8%B3%D8%AA%D8%B1-%D8%A3%D8%AD%D9%85%D8%AF-%D8%AD%D8%A7%D9%81%D8%B8","src":"ملازمي"},{"tr":["gov","private"],"sec":"primary","g":5,"t":"مراجعة Connect 5 لخامسة ابتدائي على اختبار نوفمبر 2027: الوحدتان 3 و4 بقطع قراءة وترتيب جمل وعلامات ترقيم بالحل","a":"فريق منصة ملازمي","s":"https://malazemy.com/file/%D9%85%D8%B1%D8%A7%D8%AC%D8%B9%D8%A9-%D9%84%D8%BA%D8%A9-%D8%A5%D9%86%D8%AC%D9%84%D9%8A%D8%B2%D9%8A%D8%A9-connect-5-%D8%A7%D8%AE%D8%AA%D8%A8%D8%A7%D8%B1-%D8%B4%D9%87%D8%B1-%D9%86%D9%88%D9%81%D9%85%D8%A8%D8%B1-%D8%A8%D8%A7%D9%84%D8%AD%D9%84%D9%88%D9%84-%D8%A7%D9%84%D9%86%D9%85%D9%88%D8%B0%D8%AC%D9%8A%D8%A9-%D8%AE%D8%A7%D9%85%D8%B3%D8%A9-%D8%A7%D8%A8%D8%AA%D8%AF%D8%A7%D8%A6%D9%8A-%D8%AA%D8%B1%D9%85-%D8%A3%D9%88%D9%84-2027-pdf","src":"ملازمي"},{"tr":["gov","private"],"sec":"primary","g":3,"t":"Connect 3 لتالتة ابتدائي: مراجعة نوفمبر للوحدتين الثالثة والرابعة من مستر أحمد حافظ","a":"مستر أحمد حافظ","s":"https://malazemy.com/file/%D9%85%D8%B1%D8%A7%D8%AC%D8%B9%D8%A9-connect-3-%D9%84%D8%BA%D8%A9-%D8%A5%D9%86%D8%AC%D9%84%D9%8A%D8%B2%D9%8A%D8%A9-%D9%85%D9%82%D8%B1%D8%B1-%D9%86%D9%88%D9%81%D9%85%D8%A8%D8%B1-%D8%AA%D8%A7%D9%84%D8%AA%D8%A9-%D8%A7%D8%A8%D8%AA%D8%AF%D8%A7%D8%A6%D9%8A-%D8%AA%D8%B1%D9%85-%D8%A3%D9%88%D9%84-2027-pdf-%D9%85%D8%B3%D8%AA%D8%B1-%D8%A3%D8%AD%D9%85%D8%AF-%D8%AD%D8%A7%D9%81%D8%B8","src":"ملازمي"},{"tr":["gov","private"],"sec":"primary","g":2,"t":"November Revision إنجليزي تانية ابتدائي 2027: أفعال الفصل وصوت th وأعمال البيت في 40 صفحة – مستر أحمد حافظ","a":"مستر أحمد حافظ","s":"https://malazemy.com/file/%D9%83%D8%B1%D8%A7%D8%B3%D8%A9-%D8%A7%D9%84%D8%A3%D9%86%D8%B4%D8%B7%D8%A9-%D9%88%D8%A7%D9%84%D9%85%D8%B1%D8%A7%D8%AC%D8%B9%D8%A9-%D8%A7%D9%84%D9%86%D9%87%D8%A7%D8%A6%D9%8A%D8%A9-%D9%81%D9%8A-%D8%A7%D9%84%D8%A5%D9%86%D8%AC%D9%84%D9%8A%D8%B2%D9%8A-connect-2-%D9%84%D9%84%D8%B5%D9%81-%D8%A7%D9%84%D8%AB%D8%A7%D9%86%D9%8A-%D8%A7%D9%84%D8%A7%D8%A8%D8%AA%D8%AF%D8%A7%D8%A6%D9%8A-%D8%A7%D9%84%D8%AA%D8%B1%D9%85-%D8%A7%D9%84%D8%A3%D9%88%D9%84-2027-pdf","src":"ملازمي"},{"tr":["gov","private"],"sec":"primary","g":1,"t":"11 اختبار إنجليزي مصور لأولى ابتدائي على منهج نوفمبر 2027: الحواس والحيوانات وترتيب الكلمات – مستر أحمد حافظ","a":"مستر أحمد حافظ","s":"https://malazemy.com/file/%D8%B3%D9%84%D8%B3%D9%84%D8%A9-%D9%85%D8%B3%D8%AA%D8%B1-%D8%A3%D8%AD%D9%85%D8%AF-%D8%AD%D8%A7%D9%81%D8%B8-12-%D8%AA%D9%82%D9%8A%D9%8A%D9%85%D8%A7-%D9%85%D8%B5%D9%88%D8%B1%D8%A7-%D9%81%D9%8A-%D8%A7%D9%84%D8%A5%D9%86%D8%AC%D9%84%D9%8A%D8%B2%D9%8A-%D9%84%D8%AA%D8%A3%D8%B3%D9%8A%D8%B3-%D8%A7%D9%84%D8%B5%D9%81-%D8%A7%D9%84%D8%A3%D9%88%D9%84-%D8%A7%D9%84%D8%A7%D8%A8%D8%AA%D8%AF%D8%A7%D8%A6%D9%8A-%D8%AA%D8%B1%D9%85-%D8%A3%D9%88%D9%84-2027-pdf","src":"ملازمي"},{"tr":["gov","private"],"sec":"primary","g":3,"t":"مراجعة شهر نوفمبر إنجليزي تالتة ابتدائي Connect 3: الوحدات 3 و4 و5","a":"فريق منصة ملازمي","s":"https://malazemy.com/file/%D8%A3%D9%88%D8%B1%D8%A7%D9%82-%D8%B9%D9%85%D9%84-%D9%88%D8%AA%D8%A3%D8%B3%D9%8A%D8%B3-%D8%A7%D9%84%D9%84%D8%BA%D8%A9-%D8%A7%D9%84%D8%A5%D9%86%D8%AC%D9%84%D9%8A%D8%B2%D9%8A%D8%A9-%D9%85%D9%86%D9%87%D8%AC-connect-3-%D9%84%D9%84%D8%B5%D9%81-%D8%A7%D9%84%D8%AB%D8%A7%D9%84%D8%AB-%D8%A7%D9%84%D8%A7%D8%A8%D8%AA%D8%AF%D8%A7%D8%A6%D9%8A-%D8%A7%D9%84%D8%AA%D8%B1%D9%85-%D8%A7%D9%84%D8%A3%D9%88%D9%84-2027-pdf","src":"ملازمي"},{"tr":["gov","private"],"sec":"primary","g":4,"t":"English November Revision للصف الرابع الابتدائي (Connect 4): الوحدات 3 و4 و5","a":"فريق منصة ملازمي","s":"https://malazemy.com/file/%D9%85%D8%B0%D9%83%D8%B1%D8%A9-%D8%A7%D9%84%D8%AA%D8%AF%D8%B1%D9%8A%D8%A8%D8%A7%D8%AA-%D8%A7%D9%84%D9%85%D9%83%D8%AB%D9%81%D8%A9-%D9%81%D9%8A-%D8%A7%D9%84%D8%A5%D9%86%D8%AC%D9%84%D9%8A%D8%B2%D9%8A-connect-4-%D9%84%D8%AA%D9%84%D8%A7%D9%85%D9%8A%D8%B0-%D8%A7%D9%84%D8%B5%D9%81-%D8%A7%D9%84%D8%B1%D8%A7%D8%A8%D8%B9-%D8%A7%D9%84%D8%A7%D8%A8%D8%AA%D8%AF%D8%A7%D8%A6%D9%8A-%D8%A7%D9%84%D8%AA%D8%B1%D9%85-%D8%A7%D9%84%D8%A3%D9%88%D9%84-2027-pdf","src":"ملازمي"},{"tr":["gov","private"],"sec":"primary","g":5,"t":"مراجعة نوفمبر إنجليزي خامسة ابتدائي Connect 5 (الوحدات 3-5) – Mr. Muharram","a":"Mr. Muharram","s":"https://malazemy.com/file/%D8%AE%D9%84%D8%A7%D8%B5%D8%A9-%D8%A7%D9%84%D9%82%D9%88%D8%A7%D8%B9%D8%AF-%D9%88%D8%A7%D9%84%D9%83%D9%84%D9%85%D8%A7%D8%AA-%D9%81%D9%8A-%D8%A7%D9%84%D9%84%D8%BA%D8%A9-%D8%A7%D9%84%D8%A5%D9%86%D8%AC%D9%84%D9%8A%D8%B2%D9%8A%D8%A9-%D9%83%D9%88%D9%86%D9%83%D8%AA-5-%D9%84%D8%AE%D8%A7%D9%85%D8%B3%D8%A9-%D8%A7%D8%A8%D8%AA%D8%AF%D8%A7%D8%A6%D9%8A-%D8%A7%D9%84%D9%81%D8%B5%D9%84-%D8%A7%D9%84%D8%AF%D8%B1%D8%A7%D8%B3%D9%8A-%D8%A7%D9%84%D8%A3%D9%88%D9%84-2027-pdf","src":"ملازمي"},{"tr":["gov","private"],"sec":"primary","g":6,"t":"مراجعة نوفمبر إنجليزي سادسة ابتدائي Connect 6: مفردات وقواعد وقطع – Mr. Muharram","a":"Mr. Muharram","s":"https://malazemy.com/file/%D8%AF%D9%84%D9%8A%D9%84-%D8%A7%D9%84%D9%85%D8%B1%D8%A7%D8%AC%D8%B9%D8%A9-%D8%A7%D9%84%D8%B4%D8%A7%D9%85%D9%84%D8%A9-%D9%84%D9%85%D9%86%D9%87%D8%AC-connect-6-%D9%81%D9%8A-%D8%A7%D9%84%D9%84%D8%BA%D8%A9-%D8%A7%D9%84%D8%A5%D9%86%D8%AC%D9%84%D9%8A%D8%B2%D9%8A%D8%A9-%D9%84%D9%84%D8%B5%D9%81-%D8%A7%D9%84%D8%B3%D8%A7%D8%AF%D8%B3-%D8%A7%D9%84%D8%A7%D8%A8%D8%AA%D8%AF%D8%A7%D8%A6%D9%8A-%D8%AA%D8%B1%D9%85-%D8%A3%D9%88%D9%84-2027-pdf","src":"ملازمي"},{"tr":["gov","private"],"sec":"prep","g":3,"t":"مراجعة نوفمبر إنجليزي تالتة إعدادي (Units 3-5) مع أسئلة القصة – Mr. Muharram","a":"Mr. Muharram","s":"https://malazemy.com/file/%D9%85%D9%84%D8%B2%D9%85%D8%A9-%D8%A7%D9%84%D8%AA%D9%81%D9%88%D9%82-%D9%84%D9%85%D8%B3%D8%AA%D8%B1-%D9%85%D8%AD%D8%B1%D9%85-%D8%B9%D9%84%D9%8A-%D9%81%D9%8A-%D8%A5%D9%86%D8%AC%D9%84%D9%8A%D8%B2%D9%8A-%D8%A7%D9%84%D8%B4%D9%87%D8%A7%D8%AF%D8%A9-%D8%A7%D9%84%D8%A5%D8%B9%D8%AF%D8%A7%D8%AF%D9%8A%D8%A9-units-3-4-%D8%A7%D9%84%D8%AA%D8%B1%D9%85-%D8%A7%D9%84%D8%A3%D9%88%D9%84-2027-pdf","src":"ملازمي"},{"tr":["gov","private"],"sec":"primary","g":6,"t":"Step Ahead English 6: تقييمات كتاب الوزارة سادسة ابتدائي ترم أول بالإجابات","a":"فريق منصة ملازمي","s":"https://malazemy.com/file/%D8%AD%D9%84-%D8%AA%D8%AF%D8%B1%D9%8A%D8%A8%D8%A7%D8%AA-%D9%88%D8%AA%D9%82%D9%8A%D9%8A%D9%85%D8%A7%D8%AA-%D9%83%D8%AA%D8%A7%D8%A8-step-ahead-%D9%84%D8%BA%D8%A9-%D8%A5%D9%86%D8%AC%D9%84%D9%8A%D8%B2%D9%8A%D8%A9-%D9%84%D9%84%D8%B5%D9%81-%D8%A7%D9%84%D8%B3%D8%A7%D8%AF%D8%B3-256","src":"ملازمي"},{"tr":["gov","private"],"sec":"primary","g":3,"t":"مراجعة أكتوبر إنجليزي تالتة ابتدائي Connect 3 – Mr. Muharram","a":"Mr. Muharram","s":"https://malazemy.com/file/%D8%A7%D9%84%D9%85%D8%B1%D8%A7%D8%AC%D8%B9%D8%A9-%D8%A7%D9%84%D8%AA%D8%A3%D8%B3%D9%8A%D8%B3%D9%8A%D8%A9-%D8%A7%D9%84%D8%B4%D8%A7%D9%85%D9%84%D8%A9-%D9%81%D9%8A-%D8%A7%D9%84%D9%84%D8%BA%D8%A9-%D8%A7%D9%84%D8%A5%D9%86%D8%AC%D9%84%D9%8A%D8%B2%D9%8A%D8%A9-connect-%D9%84%D9%84%D9%85%D8%B1%D8%AD%D9%84%D8%A9-%D8%A7%D9%84%D8%A7%D8%A8%D8%AA%D8%AF%D8%A7%D8%A6%D9%8A%D8%A9-%D8%AA%D8%B1%D9%85-255","src":"ملازمي"},{"tr":["gov","private"],"sec":"prep","g":1,"t":"مراجعة أكتوبر إنجليزي أولى إعدادي (Prep 1) – Mr. Muharram","a":"Mr. Muharram","s":"https://malazemy.com/file/%D9%85%D8%B1%D8%A7%D8%AC%D8%B9%D8%A9-%D9%84%D9%8A%D9%84%D8%A9-%D8%A7%D9%85%D8%AA%D8%AD%D8%A7%D9%86-%D8%A7%D9%84%D9%84%D8%BA%D8%A9-%D8%A7%D9%84%D8%A5%D9%86%D8%AC%D9%84%D9%8A%D8%B2%D9%8A%D8%A9-connect-%D9%84%D8%B4%D9%87%D8%B1-%D8%A3%D9%83%D8%AA%D9%88%D8%A8%D8%B1-%D9%84%D9%84%D8%B5%D9%81-%D8%A7%D9%84%D8%AB%D8%A7%D9%84%D8%AB-254","src":"ملازمي"},{"tr":["gov","private"],"sec":"primary","g":2,"t":"Step Ahead English Prim 2: تقييمات تانية ابتدائي ترم أول بمفتاح الإجابات","a":"فريق منصة ملازمي","s":"https://malazemy.com/file/%D8%AD%D9%84-%D9%83%D8%AA%D8%A7%D8%A8-%D8%A7%D9%84%D8%AA%D9%82%D9%8A%D9%8A%D9%85%D8%A7%D8%AA-%D9%88%D8%A7%D9%84%D8%A3%D8%AF%D8%A7%D8%A1%D8%A7%D8%AA-%D9%81%D9%8A-%D8%A7%D9%84%D9%84%D8%BA%D8%A9-%D8%A7%D9%84%D8%A5%D9%86%D8%AC%D9%84%D9%8A%D8%B2%D9%8A%D8%A9-%D8%AA%D8%A7%D9%86%D9%8A%D8%A9-%D8%A7%D8%A8%D8%AA%D8%AF%D8%A7%D8%A6%D9%8A-%D8%AA%D8%B1%D9%85-230","src":"ملازمي"},{"tr":["gov","private"],"sec":"primary","g":6,"t":"مراجعة أكتوبر إنجليزي سادسة ابتدائي بالإجابات النموذجية – Mr Brain Academy","a":"Mr Brain Academy","s":"https://malazemy.com/file/%D9%85%D8%B1%D8%A7%D8%AC%D8%B9%D8%A9-%D9%84%D9%8A%D9%84%D8%A9-%D8%A7%D9%84%D8%A7%D8%AE%D8%AA%D8%A8%D8%A7%D8%B1-%D9%85%D8%B3%D8%AA%D8%B1-%D8%A8%D8%B1%D9%8A%D9%86-%D9%84%D8%BA%D8%A9-%D8%A5%D9%86%D8%AC%D9%84%D9%8A%D8%B2%D9%8A%D8%A9-%D8%B3%D8%A7%D8%AF%D8%B3%D8%A9-%D8%A7%D8%A8%D8%AA%D8%AF%D8%A7%D8%A6%D9%8A-%D8%B4%D9%87%D8%B1-211","src":"ملازمي"},{"tr":["gov","private"],"sec":"prep","g":1,"t":"مراجعة أكتوبر إنجليزي أولى إعدادي بالإجابات والفقرات – Mr Brain Academy","a":"Mr Brain Academy","s":"https://malazemy.com/file/%D9%85%D8%B1%D8%A7%D8%AC%D8%B9%D8%A9-%D9%85%D8%B3%D8%AA%D8%B1-%D8%A8%D8%B1%D9%8A%D9%86-%D9%81%D9%8A-%D8%A7%D9%84%D9%84%D8%BA%D8%A9-%D8%A7%D9%84%D8%A5%D9%86%D8%AC%D9%84%D9%8A%D8%B2%D9%8A%D8%A9-connect-%D8%A3%D9%88%D9%84%D9%89-%D8%A5%D8%B9%D8%AF%D8%A7%D8%AF%D9%8A-%D8%AA%D8%B1%D9%85-210","src":"ملازمي"},{"tr":["gov","private"],"sec":"primary","g":4,"t":"Prim 4 October Revision إنجليزي رابعة ابتدائي في ورقتين – Mr. Saad Balam","a":"Mr. Saad Balam","s":"https://malazemy.com/file/%D9%85%D8%B1%D8%A7%D8%AC%D8%B9%D8%A9-%D8%A7%D9%84%D9%82%D9%85%D8%A9-%D9%84%D8%B4%D9%87%D8%B1-%D8%A3%D9%83%D8%AA%D9%88%D8%A8%D8%B1-%D9%84%D8%BA%D8%A9-%D8%A5%D9%86%D8%AC%D9%84%D9%8A%D8%B2%D9%8A%D8%A9-%D8%B1%D8%A7%D8%A8%D8%B9%D8%A9-%D8%A7%D8%A8%D8%AA%D8%AF%D8%A7%D8%A6%D9%8A-%D8%AA%D8%B1%D9%85-%D8%A3%D9%88%D9%84-179","src":"ملازمي"},{"tr":["gov","private"],"sec":"prep","g":3,"t":"Prep 3 Revision on Units 1-3 إنجليزي تالتة إعدادي مقرر أكتوبر","a":"فريق منصة ملازمي","s":"https://malazemy.com/file/%D8%A7%D9%84%D9%85%D8%B1%D8%A7%D8%AC%D8%B9%D8%A9-%D8%A7%D9%84%D9%85%D8%B1%D9%83%D8%B2%D8%A9-%D9%88%D8%A7%D9%84%D9%86%D9%87%D8%A7%D8%A6%D9%8A%D8%A9-%D9%84%D8%A5%D9%86%D8%AC%D9%84%D9%8A%D8%B2%D9%8A-%D8%AA%D8%A7%D9%84%D8%AA%D8%A9-%D8%A5%D8%B9%D8%AF%D8%A7%D8%AF%D9%8A-%D9%85%D9%82%D8%B1%D8%B1-%D8%A3%D9%83%D8%AA%D9%88%D8%A8%D8%B1-2027-%D8%A8%D8%A7%D9%84%D8%A5%D8%AC%D8%A7%D8%A8%D8%A7%D8%AA-177","src":"ملازمي"},{"tr":["gov","private"],"sec":"primary","g":3,"t":"مذكرة Skills إنجليزي تالتة ابتدائي 2027: جرامر وبراجراف في 72 صفحة – Mr Ahmed Hafez","a":"Mr Ahmed Hafez","s":"https://malazemy.com/file/%D8%A3%D9%82%D9%88%D9%89-%D9%85%D8%B0%D9%83%D8%B1%D8%A9-%D8%AA%D8%A3%D8%B3%D9%8A%D8%B3-%D9%88%D9%82%D9%88%D8%A7%D8%B9%D8%AF-%D8%A7%D9%84%D9%84%D8%BA%D8%A9-%D8%A7%D9%84%D8%A5%D9%86%D8%AC%D9%84%D9%8A%D8%B2%D9%8A%D8%A9-%D9%88%D8%AA%D9%83%D9%88%D9%8A%D9%86-%D8%A7%D9%84%D8%AC%D9%85%D9%84-%D9%84%D8%AA%D9%84%D8%A7%D9%85%D9%8A%D8%B0-%D8%AA%D8%A7%D9%84%D8%AA%D8%A9-110","src":"ملازمي"},{"tr":["gov","private"],"sec":"prep","g":3,"t":"كتاب التقييمات إنجليزي تالتة إعدادي : Class Performance وWeekly Assessment (62 صفحة)","a":"فريق منصة ملازمي","s":"https://malazemy.com/file/%D9%83%D8%AA%D8%A7%D8%A8-%D8%A7%D9%84%D8%AA%D9%82%D9%8A%D9%8A%D9%85%D8%A7%D8%AA-%D9%88%D8%A7%D9%84%D9%85%D9%87%D8%A7%D9%85-%D8%A7%D9%84%D9%85%D8%AF%D8%B1%D8%B3%D9%8A%D8%A9-%D8%A7%D9%84%D8%B1%D8%B3%D9%85%D9%8A%D8%A9-%D9%84%D8%BA%D8%A9-%D8%A5%D9%86%D8%AC%D9%84%D9%8A%D8%B2%D9%8A%D8%A9-%D9%84%D9%84%D8%B5%D9%81-%D8%A7%D9%84%D8%AB%D8%A7%D9%84%D8%AB-%D8%A7%D9%84%D8%A5%D8%B9%D8%AF%D8%A7%D8%AF%D9%8A-84","src":"ملازمي"},{"tr":["gov","private"],"sec":"prep","g":3,"t":"حل كتاب تقييمات الإنجليزي تالتة إعدادي بالبراجرافات الكاملة – Mr Ahmed Taha (66 صفحة)","a":"Mr Ahmed Taha (66 صفحة)","s":"https://malazemy.com/file/%D8%AD%D9%84-%D8%A3%D8%B3%D8%A6%D9%84%D8%A9-%D9%88%D8%AA%D9%82%D9%8A%D9%8A%D9%85%D8%A7%D8%AA-%D9%83%D8%AA%D8%A7%D8%A8-%D8%A7%D9%84%D9%84%D8%BA%D8%A9-%D8%A7%D9%84%D8%A5%D9%86%D8%AC%D9%84%D9%8A%D8%B2%D9%8A%D8%A9-connect-%D8%AA%D8%A7%D9%84%D8%AA%D8%A9-%D8%A5%D8%B9%D8%AF%D8%A7%D8%AF%D9%8A-%D8%AA%D8%B1%D9%85-83","src":"ملازمي"}];
 const mySt = () => (!S.admin && S.profile && S.profile.role !== 'teacher' && ST[S.profile.schoolType]) ? S.profile.schoolType : null;
 const stBar = () => { const m = mySt(); return m ? `<div class="card"><div class="mut">مدرستك</div><div class="chips">${Object.keys(ST).map(k => `<button class="${m === k ? 'on' : ''}" data-act="schooltype" data-v="${k}">${ST[k]}</button>`).join('')}</div></div>` : ''; };
@@ -516,6 +550,7 @@ function sharedCards(n) {
   return l.map(x => `<div class="card"><b>${esc(x.t)}</b><div class="mut" dir="auto">${esc(x.a)} · رابط خارجي: ${esc(x.src)}</div><div class="brow"><a class="booklink" href="${esc(safeUrl(x.s) || '#')}" target="_blank" rel="noopener noreferrer">افتح من ${esc(x.src)} ↗</a>${starBtn('s:' + x.s, 's', x.t + ' (' + x.a + ')', x.s)}</div></div>`).join('');
 }
 async function vSums() {
+  if(!HOSTED) HOSTED=[...(await import('./hosted-data.js')).HOSTED,...FOUNDATION_SUMMARIES];
   if (mySt() === 'international' && !S.sumAll) return soon('ملخصات ومراجعات', 'الملخصات');
   const st = Object.keys(SUMS_SLUG);
   const chips = st.map(k => `<button class="${S.sm === k ? 'on' : ''}" data-act="sumstage" data-v="${k}">${SEC[k]}</button>`).join('');
@@ -600,28 +635,36 @@ async function vSeries() {
 
 const dashboard = buildTeacherDashboard({ F, S, esc, go, say, render });
 const sharing = makeSharing({ F, S, esc, go });
-const VIEWS = { ...dashboard.views, shareteacher: sharing.profile, sharedcourse: () => vCourse(true), exam: () => examView(S, esc), games: () => vGames(S), game: () => vGame(S), series: vSeries, sums: vSums, books: vBooks, stats: vStats, cert: vCert, home: vHome, course: vCourse, lesson: vLesson, mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
+const VIEWS = { ...dashboard.views, offline: () => offline.shelf(), offlineLesson: () => offlineFor()?offline.page(S.p.id,S.p.lid,dlgHtml):'<div class="card mut">بنتأكد إن الدرس متاح لحسابك…</div>', shareteacher: sharing.profile, sharedcourse: () => vCourse(true), exam: async () => (await examModule()).examView(S,esc), games: async () => (await gamesModule()).vGames(S), game: async () => (await gamesModule()).vGame(S), series: vSeries, sums: vSums, books: vBooks, stats: vStats, cert: vCert, home: vHome, course: vCourse, lesson: vLesson, mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
 
 let renderTicket = 0;
 async function render() {
   const ticket = ++renderTicket;
+  offline.release();
   const guardedUid = S.user?.uid;
   const renderingAdmin = S.view === 'admin' || S.view === 'teacherrequestreview';
   const adminUid = renderingAdmin ? auth.currentUser?.uid : null;
   let body;
   try {
-    if (!S.user || S.view === 'auth') body = vAuth();
+    if (!S.user || S.view === 'auth') body = offlineFor()?'<section class="card" data-offline-guest><h2>إنت أوفلاين</h2><p>التطبيق فتح من غير نت. محتاج اتصال عشان تسجّل الدخول لأول مرة أو تفتح كورسات جديدة.</p><button type="button" data-act="retryOnline">جرّب تاني</button></section>':vAuth();
+    else if (offlineFor() && S.view!=='offlineLesson' && S.view!=='lesson') body = await offline.shelf();
     else if (dashboard.teacherOnly(S.view) && !isTeacher()) body = '<div class="card">القسم ده للمدرسين بس.</div>';
     else if (renderingAdmin && !S.admin) body = '<div class="card">القسم ده للإدارة بس.</div>';
     else body = await VIEWS[S.view]();
   } catch (e) { if (ticket !== renderTicket || S.user?.uid !== guardedUid) return; console.error(e); S.msg = errText(e); S.good = false; body = ''; }
-  if (S.admin && (!S.pendAt || Date.now() - S.pendAt > 60000)) { try { const pu = await colSnap(F.query(F.collection(db, 'users'), F.where('wantsTeacher', '==', true))); S.pend = pu.filter(u => u.role !== 'teacher').length; S.pendAt = Date.now(); } catch (e) { /* count unavailable */ } }
+  if (!offlineFor() && S.admin && (!S.pendAt || Date.now() - S.pendAt > 60000)) { try { const pu = await colSnap(F.query(F.collection(db, 'users'), F.where('wantsTeacher', '==', true))); S.pend = pu.filter(u => u.role !== 'teacher').length; S.pendAt = Date.now(); } catch (e) { /* count unavailable */ } }
   if (ticket !== renderTicket || S.user?.uid !== guardedUid) return;
   if (renderingAdmin && auth.currentUser?.uid !== adminUid) return;
   const bk = (S.user && S.view !== 'auth' && S.hist && S.hist.length) ? '<button class="sec" data-act="goback" style="width:100%;margin-bottom:8px">→ رجوع</button>' : '';
-  $app.innerHTML = header() + bk + msgBox() + pendBanner() + body + nav();
-  mountReaderRecap($app);
+  $app.innerHTML = header() + bk + msgBox() + (offlineFor()?'':pendBanner()) + (S.user&&!S.cached&&!offlineFor()&&S.view==='home'?offlineCard():'') + body + (offlineFor()&&S.user?'<nav><button data-act="nav" data-v="offline">دروسي أوفلاين</button><button data-act="logout">خروج</button></nav>':nav());
   mountTeacherRail($app);
+  mountReaderRecap($app);
+  const cm=$app.querySelector('[data-lesson-comments]');
+  if(cm){
+    const {course:cid,lesson:lid,owner}=cm.dataset, admin=!!S.admin;
+    const draw=(rows,failed)=>{if(cm.isConnected&&ticket===renderTicket&&S.user?.uid===guardedUid&&S.p.id===cid&&S.p.lid===lid)cm.innerHTML=cmHtml(rows,cid,lid,guardedUid,owner,admin,failed);};
+    colSnap(F.collection(db,'courses',cid,'lessons',lid,'comments')).then(rows=>draw(rows.map(x=>({...x,ms:x.ts?.toMillis?.()||Date.now()})).sort((p,q)=>q.ms-p.ms).slice(0,60),false),()=>draw([],true));
+  }
   hydrateTeacherRail($app,esc,guardedUid,S.profile?.role,async()=>{
     const current=()=>!S.cached && S.view==='home' && S.section==='all' && !!S.profile && guardedUid===auth.currentUser?.uid && guardedUid===S.user?.uid && ticket===renderTicket;
     if(!current())return null;
@@ -638,10 +681,10 @@ const ACT = {
   ...sharing.actions,
   teacherRailOpen:d=>{if(/^[A-Za-z0-9_-]{1,128}$/.test(d.id)) go('shareteacher',{id:d.id});},
   goback: () => goBack(),
-  gact: d => gAct(d, { S, go, render, markStudyDay }),
-  examstart: () => { S.ex = examNew(); render(); },
-  exampick: d => { examPick(S.ex, Number(d.i)); render(); },
-  examback: () => { examBack(S.ex); render(); },
+  gact: async d => (await gamesModule()).gAct(d, { S, go, render, markStudyDay }),
+  examstart: async () => { S.ex = (await examModule()).examNew(); render(); },
+  exampick: async d => { (await examModule()).examPick(S.ex, Number(d.i)); render(); },
+  examback: async () => { (await examModule()).examBack(S.ex); render(); },
   bookstage: d => { S.bk = d.v; render(); },
   sumstage: d => { S.sm = d.v; S.sgr = 'all'; S.stch = 'all'; render(); },
   sgrade: d => { S.sgr = d.v; S.stch = 'all'; render(); },
@@ -661,6 +704,10 @@ const ACT = {
   },
   openpdf: d => openPdf(d.u, d.t),
   series: d => go('series', { id: d.id }),
+  retryOnline: () => { if(navigator.onLine) location.reload();else {say('لسه الاتصال مش متاح. جرّب تاني لما النت يرجع.');render();} },
+  offlineOpen: d => {go('offlineLesson',{id:d.id,lid:d.lid});if(!offlineFor())return refreshCurrentLesson();},
+  offlineDownload: async (d,el) => {if(offlineFor())return;el.disabled=true;const badge=el.parentElement?.querySelector('[data-offline-note]');if(badge)badge.textContent='جاري حفظ الفيديو على الجهاز…';const status=await offline.download(d.id,d.lid);if(!el.isConnected)return;if(badge)badge.textContent=status==='saved'?'الفيديو والشرح محفوظين للجهاز ده.':status==='full'?'مساحة الجهاز مش كفاية للفيديو. الشرح محفوظ.':'الفيديو ما اتحفظش. الشرح محفوظ.';if(status==='saved')el.remove();else el.disabled=false;},
+  offlineDelete: async d => {await offline.erase(d.id,d.lid).catch(()=>{});await render();},
   nav: d => { if (d.reset) { S.section = 'all'; S.filter = 'all'; S.grade = 'all'; S.subject = 'all'; S.teacher = 'all'; S.fo = {}; S.q = ''; } S.hist = []; go(d.v, undefined, true); },
   google: async () => {
     const wantsTeacher = !!(document.querySelector('[name=teacher]') || {}).checked;
@@ -736,8 +783,9 @@ const ACT = {
   editcourse: d => go('editcourse', { id: d.id }),
   editlesson: d => go('editlesson', { id: d.id, lid: d.lid }),
   async lesson(d) {
-    const en = (await F.getDoc(F.doc(db, 'enrollments', eid(d.id)))).exists();
-    const cs = await F.getDoc(F.doc(db, 'courses', d.id));
+    if(offlineFor())return go('offlineLesson',{id:d.id,lid:d.lid});
+    const [enrollment,cs] = await Promise.all([F.getDoc(F.doc(db,'enrollments',eid(d.id))),F.getDoc(F.doc(db,'courses',d.id))]);
+    const en=enrollment.exists();
     if (!en && !(cs.exists() && cs.data().teacherUid === S.user.uid)) { say('اشترك في الكورس الأول (مجاناً)'); return render(); }
     go('lesson', { id: d.id, lid: d.lid });
   },
@@ -774,7 +822,7 @@ const ACT = {
   },
   async approve(d) { await F.updateDoc(F.doc(db, 'users', d.id), { role: 'teacher' }); say('اتفعل كمدرس', true); render(); },
   async revoke(d) { await F.updateDoc(F.doc(db, 'users', d.id), { role: 'student' }); say('اتشال من المدرسين', true); render(); },
-  async logout() { try { localStorage.removeItem('bbb_last_user'); } catch (e) {} await F.signOut(auth); }
+  async logout() { const uid=auth.currentUser?.uid; refreshSerial++; try { localStorage.removeItem('bbb_last_user'); } catch (e) {} await offline.clear(uid).catch(()=>{}); await F.signOut(auth); }
 };
 
 document.addEventListener('click', async e => {
@@ -841,15 +889,18 @@ document.addEventListener('submit', async e => {
 
 const CK = 'bbb_last_user';
 S.sharePending = readShareAddress(location.href);
-try { const c = JSON.parse(localStorage.getItem(CK) || 'null'); if (c && c.uid) { S.user = { uid: c.uid, email: c.email, displayName: c.name }; S.profile = c.profile || null; S.admin = !!c.admin; S.view = 'home'; S.cached = true; } } catch (e) {}
+try { const c = JSON.parse(localStorage.getItem(CK) || 'null'); if (!offlineFor() && c && c.uid) { S.user = { uid: c.uid, email: c.email, displayName: c.name }; S.profile = c.profile || null; S.admin = !!c.admin; S.view = 'home'; S.cached = true; } } catch (e) {}
 let splashDone = false, booted = false;
-const hideSplash = () => { if (splashDone) return; splashDone = true; const sp = document.getElementById('splash'); if (!sp) return; sp.classList.add('hide'); setTimeout(() => sp.remove(), 700); };
+const hideSplash = () => { if (splashDone) return; splashDone = true; const sp = document.getElementById('splash'); if (!sp) return; sp.classList.add('hide'); setTimeout(() => sp.remove(), 220); };
 setTimeout(() => { if (!booted && !S.cached) { S.view = 'auth'; render(); } hideSplash(); }, 12000);
 F.onAuthStateChanged(auth, async u => {
   if (S.signingUp) { hideSplash(); return; }
   if (u) {
-    const hadCache = S.cached; S.user = u; S.cached = false;
+    if(S.user?.uid&&S.user.uid!==u.uid)await offline.clear(S.user.uid).catch(()=>{});
+    const hadCache = S.cached, previousUid=S.user?.uid; S.user = u; S.cached = false;
+    if(previousUid!==u.uid){S.profile=null;S.admin=false;}
     try {
+      if(offlineFor()) { S.admin=false; S.profile=null; S.view='offline'; S.p={}; await render(); booted=true;hideSplash();if(navigator.onLine)void refreshCurrentLesson();return; }
       await loadProfile();
       const target=useShareTarget();
       if (target) { S.view=target.view;S.p={id:target.id}; } else if (S.view==='auth') S.view='home';
@@ -859,6 +910,7 @@ F.onAuthStateChanged(auth, async u => {
     if (!busy) await render();
   } else {
     try { localStorage.removeItem(CK); } catch (e) {}
+    if(S.user?.uid)await offline.clear(S.user.uid).catch(()=>{});
     S.user = null; S.cached = false; S.profile = null; S.admin = false; S.view = 'auth'; S.hist = []; S.p = {};
     if (!S.sharePending) S.sharePending = readShareAddress(location.href);
     await render();
@@ -876,16 +928,6 @@ document.addEventListener('input', e => {
 });
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.installPrompt = e; if (S.user) render(); });
 window.addEventListener('appinstalled', () => { S.installPrompt = null; if (S.user) render(); });
-if ('serviceWorker' in navigator) {
-  const hadSW = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (hadSW && !window.__rl && !(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName))) { window.__rl = 1; location.reload(); }
-  });
-  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
-}
-
-
-
 document.addEventListener('change', e => {
   dashboard.onChange(e);
   if (e.target.name !== 'section') return;

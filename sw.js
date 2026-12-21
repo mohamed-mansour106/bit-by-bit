@@ -1,22 +1,71 @@
-// Network-first with a 4 s limit: online users get fresh files, slow or offline users get the stored copy. Firebase SDK files are stored on first use.
-const C = 'bbb-shell-v4';
-const isFB = u => u.hostname === 'www.gstatic.com' && u.pathname.startsWith('/firebasejs/');
-self.addEventListener('install', e => { self.skipWaiting(); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
-self.addEventListener('fetch', e => {
-  const r = e.request;
-  if (r.method !== 'GET') return;
-  const u = new URL(r.url);
-  if (isFB(u)) {
-    e.respondWith(caches.match(r).then(h => h || fetch(r).then(res => { if (res.ok) { const cp = res.clone(); caches.open(C).then(c => c.put(r, cp)); } return res; })));
-    return;
+// Keep one coherent offline shell per deployed app version. The worker fetches only static files.
+const VERSION = 'bbb-shell-offline-1';
+const root = new URL(self.registration.scope);
+const url = path => new URL(path, root).href;
+const shell = [
+ './', './app.js?v=offline-launch-1', './offline.js?v=1', './reader-recap.js?v=1',
+ './growth-pilot.js?v=20261218a', './sharing.js?v=teacher-filter-1', './home-walkthrough.js',
+ './fb.js?v=teacher-dashboard-20261217', './firebase-config.js', './logo.js', './series.js',
+ './teacher-dashboard.js?v=follow-state-1', './teacher-strip.js?v=teacher-filter-1',
+ './teacher-strip.css?v=teacher-filter-1', './icon.svg', './manifest.webmanifest',
+ 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js',
+ 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js',
+ 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js'
+].map(url);
+const shellUrls = new Set(shell);
+self.addEventListener('install', event => {
+ event.waitUntil((async()=>{
+  const c=await caches.open(VERSION);
+  try { await c.addAll(shell.map(href => new Request(href,{mode:'cors',cache:'reload',credentials:'omit'}))); }
+  catch(e) { await caches.delete(VERSION); throw e; }
+ })());
+});
+self.addEventListener('activate', event => {
+ event.waitUntil((async()=>{
+  await Promise.all((await caches.keys()).filter(k=>k.startsWith('bbb-shell-')&&k!==VERSION).map(k=>caches.delete(k)));
+  await self.clients.claim();
+ })());
+});
+self.addEventListener('message',event=>{
+ if(event.data==='BBB_SHELL_VERSION'&&event.ports[0])event.ports[0].postMessage(VERSION);
+});
+// Normal online visits read the current deployment even if this worker has not changed.
+// The pinned copy is an offline fallback, never a replacement for deployment versioning.
+const fallbackClients=new Set();
+self.addEventListener('fetch', event => {
+ const r=event.request;
+ if(r.method!=='GET'||r.headers.has('Range'))return;
+ const u=new URL(r.url);
+ const navigation=r.mode==='navigate'&&u.origin===root.origin&&(u.pathname===root.pathname||u.pathname===new URL('index.html',root).pathname);
+ if(!navigation&&!shellUrls.has(u.href))return;
+ event.respondWith((async()=>{
+  const c=await caches.open(VERSION);
+  const cached=await c.match(navigation?url('./'):u.href);
+  const offline=async()=>{
+   if(event.resultingClientId){
+    if(fallbackClients.size>=32)fallbackClients.delete(fallbackClients.values().next().value);
+    fallbackClients.add(event.resultingClientId);
+   }
+   const text=await cached.text();
+   const headers=new Headers(cached.headers);
+   for(const name of ['content-length','content-encoding','etag','last-modified'])headers.delete(name);
+   headers.set('X-BBB-Shell','offline');
+   headers.set('Cache-Control','no-store');
+   return new Response(text.replace('<meta name="bbb-offline-launch" content="0">','<meta name="bbb-offline-launch" content="1">'),{status:200,headers});
+  };
+  if(navigation){
+   if(!cached)return fetch(r);
+   if(self.navigator.onLine===false)return offline();
+   const controller=new AbortController(), timeout=setTimeout(()=>controller.abort(),1600);
+   try {
+    const live=await fetch(url('index.html'),{cache:'no-store',credentials:'same-origin',signal:controller.signal});
+    return live.ok?live:offline();
+   }
+   catch(_) { return offline(); }
+   finally {clearTimeout(timeout);}
   }
-  if (u.origin !== location.origin) return;
-  e.respondWith((async () => {
-    const cache = await caches.open(C);
-    const net = fetch(r.url, { cache: 'no-store', credentials: 'same-origin' }).then(res => { if (res.ok) cache.put(r, res.clone()); return res; });
-    net.catch(() => {});
-    try { return await Promise.race([net, new Promise((_, rej) => setTimeout(rej, 4000))]); }
-    catch (_) { const h = await cache.match(r, { ignoreSearch: true }); if (h) return h; return net.catch(() => Response.error()); }
-  })());
+  const pinned=u.hostname==='www.gstatic.com'||u.pathname.startsWith(new URL('sdk/',root).pathname);
+  if(cached&&(pinned||fallbackClients.has(event.clientId)))return cached;
+  try{return await fetch(r);}catch(e){if(cached)return cached;throw e;}
+ })());
 });
