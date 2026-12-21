@@ -34,7 +34,7 @@ export function makeSharing({F,S,esc,go}) {
   const uid=()=>!S.cached && S.user?.uid && S.user.uid===auth.currentUser?.uid ? S.user.uid : null;
   const teacher=()=>S.profile?.role==='teacher' && uid();
   const protectedAccess='<div class="card mut">اللينك مش متاح لحسابك. ممكن يكون الكورس اتشال، مش منشور، أو مش مناسب لنوع مدرستك.</div>';
-  const returnHome='<button type="button" class="sec" data-act="nav" data-v="home">رجوع للكورسات</button>';
+  const returnHome='<button type="button" class="sec back-nav" data-act="nav" data-v="home">رجوع للكورسات</button>';
   const unavail=()=>'<h2>اللينك مش متاح</h2>'+protectedAccess+returnHome;
   const allPublished=async()=> (await F.getDocsFromServer(F.query(F.collection(db,'courses'),F.where('published','==',true)))).docs.map(s=>({...s.data(),id:s.id}));
   const schoolAllowed=c=>{
