@@ -1,10 +1,10 @@
 // Keep one coherent offline shell per deployed app version. The worker fetches only static files.
-const VERSION = 'bbb-shell-offline-1';
+const VERSION = 'bbb-shell-offline-2';
 const root = new URL(self.registration.scope);
 const url = path => new URL(path, root).href;
 const shell = [
- './', './app.js?v=offline-launch-1', './offline.js?v=1', './reader-recap.js?v=1',
- './growth-pilot.js?v=20261218a', './sharing.js?v=teacher-filter-1', './home-walkthrough.js',
+ './', './app.js?v=offline-lesson-share-direct-2', './offline.js?v=1', './reader-recap.js?v=1',
+ './growth-pilot.js?v=20261218a', './sharing.js?v=lesson-share-direct-2', './home-walkthrough.js',
  './fb.js?v=teacher-dashboard-20261217', './firebase-config.js', './logo.js', './series.js',
  './teacher-dashboard.js?v=follow-state-1', './teacher-strip.js?v=teacher-filter-1',
  './teacher-strip.css?v=teacher-filter-1', './icon.svg', './manifest.webmanifest',

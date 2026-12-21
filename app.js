@@ -2,7 +2,7 @@ import { localLessons } from './offline.js?v=1';
 import {teacherRailSlot,hydrateTeacherRail,mountTeacherRail} from './teacher-strip.js?v=teacher-filter-1';
 import {readerRecap, mountReaderRecap} from './reader-recap.js?v=1';
 import { lessonSampler, watchAndFollow, resourceCard, mobilePdfLabel } from './growth-pilot.js?v=20261218a';
-import { makeSharing, readShareAddress, updateShareAddress } from './sharing.js?v=teacher-filter-1';
+import { makeSharing, readShareAddress, updateShareAddress } from './sharing.js?v=lesson-share-direct-2';
 import { walkthroughCard } from './home-walkthrough.js';
 import * as F from './fb.js?v=teacher-dashboard-20261217';
 import { LOGO } from './logo.js';
@@ -60,7 +60,7 @@ async function refreshCurrentLesson(){
     go('lesson',maybe,true);
   }catch(e){if(e?.code==='permission-denied'&&current())return revoke();}
 }
-window.addEventListener('offline',()=>{linkStatus='offline';refreshSerial++;if(S.view==='lesson')go('offlineLesson',S.p,true);else if(S.user&&!S.cached)go('offline',{},true);else render();});
+window.addEventListener('offline',()=>{linkStatus='offline';refreshSerial++;if(['lesson','sharedlesson'].includes(S.view))go('offlineLesson',S.p,true);else if(S.user&&!S.cached)go('offline',{},true);else render();});
 window.addEventListener('online',()=>{if(!offlineFor())return;if(!auth.currentUser){linkStatus='online';render();return;}linkStatus='restoring';refreshCurrentLesson();for(const ms of [3500,9000])setTimeout(()=>{if(navigator.onLine&&linkStatus==='restoring')refreshCurrentLesson();},ms);});
 window.addEventListener('focus',()=>{if(navigator.onLine&&offlineFor())refreshCurrentLesson();});
 
@@ -95,11 +95,11 @@ function go(view, p, viaBack) {
   if (view === 'auth') S.hist = [];
   else if (!viaBack && S.view && S.view !== 'auth' && (S.view !== view || JSON.stringify(S.p || {}) !== JSON.stringify(p || {}))) { S.hist.push({ v: S.view, p: S.p }); if (S.hist.length > 40) S.hist.shift(); }
   S.view = view; S.p = p || {}; S.msg = '';
-  if (view !== 'auth') updateShareAddress(view,S.p.id);
+  if (view !== 'auth') updateShareAddress(view,S.p.id,S.p.lid);
   render();
 }
 function useShareTarget() { const target=S.sharePending; S.sharePending=null; return target; }
-function afterSignIn() { const target=useShareTarget(); if(target) go(target.view,{id:target.id},true); else go('home'); }
+function afterSignIn() { const target=useShareTarget(); if(target) go(target.view,{id:target.id,lid:target.lid},true); else go('home'); }
 function goBack() { const h = (S.hist || []).pop(); if (h) go(h.v, h.p, true); else go('home'); }
 
 function ytId(u) {
@@ -194,7 +194,7 @@ function nav() {
 
 function vAuth() {
   const su = S.authTab === 'signup';
-  const shareHint = S.sharePending ? `<div class="card"><b>${S.sharePending.view==='sharedcourse'?'كورس متشارك معاك':'صفحة مدرس متشاركة معاك'}</b><div class="mut">سجّل دخول أو اعمل حساب عشان تفتح اللينك.</div></div>` : '';
+  const shareHint = S.sharePending ? `<div class="card"><b>${S.sharePending.view==='sharedlesson'?'درس متشارك معاك':S.sharePending.view==='sharedcourse'?'كورس متشارك معاك':'صفحة مدرس متشاركة معاك'}</b><div class="mut">سجّل دخول أو اعمل حساب عشان تفتح اللينك.</div></div>` : '';
   return shareHint + (!S.sharePending && !su ? lessonSampler() : '') + `<div class="card"><div class="row"><button class="${su ? 'sec' : ''}" data-act="tab" data-v="login">دخول</button><button class="${su ? '' : 'sec'}" data-act="tab" data-v="signup">حساب جديد</button></div>
   <form data-form="${su ? 'signup' : 'login'}" style="margin-top:10px">
     ${su ? '<label>الاسم</label><input name="name" required maxlength="60" autocomplete="name">' : ''}
@@ -304,14 +304,18 @@ function cmHtml(list, cid, lid, me, ownerUid, isAdmin, err) {
   return `<div class="card"><h3 style="margin-top:0">💬 اسأل أو علّق على الدرس</h3><div class="mut" style="margin-bottom:6px">لو حاجة وقفت قدامك في الدرس اكتب سؤالك هنا والمدرس أو زميل يرد عليك.</div><form data-form="addcomment" data-id="${esc(cid)}" data-lid="${esc(lid)}"><textarea name="text" maxlength="500" dir="auto" style="min-height:70px" placeholder="اكتب سؤالك أو تعليقك (لحد 500 حرف)" required></textarea><button type="submit">إرسال</button></form><div style="margin-top:10px">${rows}</div></div>`;
 }
 
-async function vLesson() {
-  const { id: cid, lid } = S.p;
-  if(offlineFor()) return offline.page(cid,lid,dlgHtml);
+async function vLesson(shared=false) {
+  const params=S.p,{id:cid,lid}=params;
+  if(offlineFor())return offline.page(cid,lid,dlgHtml);
+  const share=shared?await sharing.validateLesson(cid,lid,()=>S.view==='sharedlesson'&&S.p===params):null;
+  if(shared&&!share)return sharing.unavail();
+  if(share?.enroll)return sharing.enrollmentNeeded(cid);
   const fresh=S.freshLesson?.cid===cid&&S.freshLesson?.lid===lid?S.freshLesson:null;
   const [cs,lessons,pr,enrollment] = await Promise.all([F.getDoc(F.doc(db,'courses',cid)),lessonsOf(cid),F.getDoc(F.doc(db,'progress',eid(cid))),F.getDoc(F.doc(db,'enrollments',eid(cid)))]);
   if(!cs.exists())return '<div class="card">الكورس مش موجود.</div>';
-  const c = {id:cid,...(fresh?.c||cs.data())};
+  const c = {id:cid,...(share?.c||fresh?.c||cs.data())};
   let i = lessons.findIndex(l => l.id === lid);
+  if(share?.l&&i>=0)lessons[i]=share.l;
   if(fresh){if(i<0){i=lessons.length;lessons.push({id:lid,...fresh.l});}else lessons[i]={id:lid,...fresh.l}; S.freshLesson=null;}
   const l = lessons[i];
   if (!l) return '<div class="card">الدرس مش موجود.</div>';
@@ -339,7 +343,7 @@ async function vLesson() {
   }
   const cmBox=`<div data-lesson-comments data-course="${esc(cid)}" data-lesson="${esc(lid)}" data-owner="${esc(c.teacherUid)}" aria-live="polite"></div>`;
   return `<div class="mut">${esc(c.title)} - ${l.unit ? (() => { const us = lessons.filter(x => x.unit === l.unit); return 'وحدة ' + l.unit + (l.unitTitle ? ': ' + esc(l.unitTitle) : '') + ' - درس ' + (us.indexOf(l) + 1) + ' من ' + us.length; })() : 'درس ' + (i + 1) + ' من ' + lessons.length}</div><h2 style="margin-top:4px" dir="auto">${esc(l.title)}</h2>${vid}${snapshotBadge}${dlgHtml(l.dialogue)}<div class="card body">${esc(l.body)}</div>${quizHtml}
-    ${enrolled ? `<button class="${isDone ? 'sec' : 'ok'}" data-act="toggledone" data-id="${esc(cid)}" data-lid="${esc(lid)}">${isDone ? 'لغي علامة الخلص' : 'خلصت الدرس'}</button>` : '<div class="mut">اشترك في الكورس علشان تتابع تقدمك.</div>'}
+    <div class="row" data-lesson-actions style="justify-content:space-between;align-items:center;margin-bottom:8px">${enrolled ? `<button class="${isDone ? 'sec' : 'ok'}" data-act="toggledone" data-id="${esc(cid)}" data-lid="${esc(lid)}">${isDone ? 'لغي علامة الخلص' : 'خلصت الدرس'}</button>` : '<div class="mut">اشترك في الكورس علشان تتابع تقدمك.</div>'}${sharing.lessonButton(c,l,enrolled)}</div><div class="msg good" role="status" data-lesson-share-status hidden></div>
     ${cmBox}
     <div class="row" style="margin-top:10px">${i > 0 ? `<button class="sec" data-act="lesson" data-id="${esc(cid)}" data-lid="${esc(lessons[i - 1].id)}">السابق</button>` : ''}${i < lessons.length - 1 ? `<button class="sec" data-act="lesson" data-id="${esc(cid)}" data-lid="${esc(lessons[i + 1].id)}">التالي</button>` : ''}<button class="sec" data-act="course" data-id="${esc(cid)}">الكورس</button></div>`;
 }
@@ -635,7 +639,7 @@ async function vSeries() {
 
 const dashboard = buildTeacherDashboard({ F, S, esc, go, say, render });
 const sharing = makeSharing({ F, S, esc, go });
-const VIEWS = { ...dashboard.views, offline: () => offline.shelf(), offlineLesson: () => offlineFor()?offline.page(S.p.id,S.p.lid,dlgHtml):'<div class="card mut">بنتأكد إن الدرس متاح لحسابك…</div>', shareteacher: sharing.profile, sharedcourse: () => vCourse(true), exam: async () => (await examModule()).examView(S,esc), games: async () => (await gamesModule()).vGames(S), game: async () => (await gamesModule()).vGame(S), series: vSeries, sums: vSums, books: vBooks, stats: vStats, cert: vCert, home: vHome, course: vCourse, lesson: vLesson, mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
+const VIEWS = { ...dashboard.views, offline: () => offline.shelf(), offlineLesson: () => offlineFor()?offline.page(S.p.id,S.p.lid,dlgHtml):'<div class="card mut">بنتأكد إن الدرس متاح لحسابك…</div>', shareteacher: sharing.profile, sharedcourse: () => vCourse(true), sharedlesson: () => vLesson(true), exam: async () => (await examModule()).examView(S,esc), games: async () => (await gamesModule()).vGames(S), game: async () => (await gamesModule()).vGame(S), series: vSeries, sums: vSums, books: vBooks, stats: vStats, cert: vCert, home: vHome, course: vCourse, lesson: vLesson, mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
 
 let renderTicket = 0;
 async function render() {
@@ -657,6 +661,7 @@ async function render() {
   if (renderingAdmin && auth.currentUser?.uid !== adminUid) return;
   const bk = (S.user && S.view !== 'auth' && S.hist && S.hist.length) ? '<button class="sec" data-act="goback" style="width:100%;margin-bottom:8px">→ رجوع</button>' : '';
   $app.innerHTML = header() + bk + msgBox() + (offlineFor()?'':pendBanner()) + (S.user&&!S.cached&&!offlineFor()&&S.view==='home'?offlineCard():'') + body + (offlineFor()&&S.user?'<nav><button data-act="nav" data-v="offline">دروسي أوفلاين</button><button data-act="logout">خروج</button></nav>':nav());
+  void sharing.prepareLessonShare($app.querySelector('[data-act=shareLessonNow]'));
   mountTeacherRail($app);
   mountReaderRecap($app);
   const cm=$app.querySelector('[data-lesson-comments]');
@@ -903,10 +908,10 @@ F.onAuthStateChanged(auth, async u => {
       if(offlineFor()) { S.admin=false; S.profile=null; S.view='offline'; S.p={}; await render(); booted=true;hideSplash();if(navigator.onLine)void refreshCurrentLesson();return; }
       await loadProfile();
       const target=useShareTarget();
-      if (target) { S.view=target.view;S.p={id:target.id}; } else if (S.view==='auth') S.view='home';
+      if (target) { S.view=target.view;S.p={id:target.id,lid:target.lid}; } else if (S.view==='auth') S.view='home';
       try { localStorage.setItem(CK, JSON.stringify({ uid: u.uid, email: u.email, name: u.displayName, profile: S.profile, admin: S.admin })); } catch (e) {}
     } catch (e) { console.error(e); if (!hadCache) { S.msg = errText(e); S.good = false; } }
-    const busy = !['shareteacher','sharedcourse'].includes(S.view) && hadCache && booted && (window.scrollY > 5 || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || ''));
+    const busy = !['shareteacher','sharedcourse','sharedlesson'].includes(S.view) && hadCache && booted && (window.scrollY > 5 || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || ''));
     if (!busy) await render();
   } else {
     try { localStorage.removeItem(CK); } catch (e) {}

@@ -1,26 +1,28 @@
 import {groupTeachers,teacherAvatar} from './teacher-strip.js?v=teacher-filter-1';
 const validId = id => typeof id === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(id);
-const kinds = { shareteacher:'teacher', sharedcourse:'course' };
+const kinds = { shareteacher:'teacher', sharedcourse:'course', sharedlesson:'course' };
 export function readShareAddress(address) {
   const url=new URL(address);
-  const t=url.searchParams.getAll('teacher'),c=url.searchParams.getAll('course');
+  const t=url.searchParams.getAll('teacher'),c=url.searchParams.getAll('course'),l=url.searchParams.getAll('lesson');
+  if(l.length) return l.length===1&&c.length===1&&t.length===0&&validId(c[0])&&validId(l[0])?{view:'sharedlesson',id:c[0],lid:l[0]}:null;
   if(t.length===1 && c.length===0 && validId(t[0])) return {view:'shareteacher',id:t[0]};
   if(c.length===1 && t.length===0 && validId(c[0])) return {view:'sharedcourse',id:c[0]};
   return null;
 }
-export function shareAddress(view,id,address=location.href) {
-  if(!Object.hasOwn(kinds,view) || !validId(id)) return null;
+export function shareAddress(view,id,address=location.href,lid) {
+  if(!Object.hasOwn(kinds,view) || !validId(id) || (view==='sharedlesson'&&!validId(lid))) return null;
   const url=new URL(address);
   url.search='';url.hash='';
   url.searchParams.set(kinds[view],id);
+  if(view==='sharedlesson')url.searchParams.set('lesson',lid);
   return url;
 }
-export function updateShareAddress(view,id) {
-  const url=shareAddress(view,id);
+export function updateShareAddress(view,id,lid) {
+  const url=shareAddress(view,id,location.href,lid);
   const current=new URL(location.href);
   if(url) { if(url.href!==current.href) history.replaceState(history.state,'',url); return; }
-  if(!current.searchParams.has('teacher') && !current.searchParams.has('course')) return;
-  current.searchParams.delete('teacher');current.searchParams.delete('course');
+  if(!current.searchParams.has('teacher') && !current.searchParams.has('course') && !current.searchParams.has('lesson')) return;
+  current.searchParams.delete('teacher');current.searchParams.delete('course');current.searchParams.delete('lesson');
   history.replaceState(history.state,'',current);
 }
 const publicName = (value) => {
@@ -43,6 +45,49 @@ export function makeSharing({F,S,esc,go}) {
   const button=(kind,id,label)=>`<button type="button" class="sec sm" data-act="shareOpen" data-kind="${kind}" data-id="${esc(id)}">${label}</button>`;
   const profileButton = (teacherId,published) => published ? button('shareteacher',teacherId,'شارك صفحتي') : '<span class="mut">مشاركة الصفحة متاحة بعد نشر أول كورس.</span>';
   const courseButton = c => c?.published===true && c.teacherUid===S.user?.uid && S.profile?.role==='teacher' ? button('sharedcourse',c.id,'شارك الكورس') : '';
+  const lessonPayloads=new WeakMap();
+  const lessonButton=(c,l,enrolled)=>c?.published===true && (enrolled||c.teacherUid===uid()) && uid() && schoolAllowed(c) && validId(c.id) && validId(l.id)?`<button type="button" class="sec" style="min-height:44px" data-act="shareLessonNow" data-id="${esc(c.id)}" data-lid="${esc(l.id)}" hidden>شارك الدرس</button>`:'';
+  async function prepareLessonShare(el){
+    if(!el)return;
+    const viewer=uid(),params=S.p,{id,lid}=el.dataset;
+    const current=()=>el.isConnected&&uid()===viewer&&S.p===params&&['lesson','sharedlesson'].includes(S.view)&&params.id===id&&params.lid===lid;
+    if(!current())return;
+    try{
+      const result=await validateLesson(id,lid,current),url=shareAddress('sharedlesson',id,location.href,lid);
+      if(!current()||!result?.l||!url)return;
+      lessonPayloads.set(el,{viewer,params,payload:{title:String(result.l.title||'درس على Bit by Bit'),url:url.href}});
+      el.hidden=false;
+    }catch(_){ /* An unavailable verification cannot grant sharing. */ }
+  }
+  async function shareLessonNow(_,el){
+    const state=lessonPayloads.get(el);
+    if(!state||!el.isConnected||!navigator.onLine||uid()!==state.viewer||S.p!==state.params)return;
+    const feedback=el.parentElement?.nextElementSibling;
+    const notice=msg=>{if(el.isConnected&&feedback?.matches('[data-lesson-share-status]')){feedback.textContent=msg;feedback.hidden=false;clearTimeout(feedback.dismiss);feedback.dismiss=setTimeout(()=>{feedback.hidden=true;feedback.textContent='';},3800);}};
+    const {payload}=state;
+    if(typeof navigator.share==='function'&&(!navigator.canShare||navigator.canShare(payload))){
+      try{await navigator.share(payload);}catch(e){if(e?.name!=='AbortError')notice('المشاركة مش متاحة دلوقتي.');}
+      return;
+    }
+    try{await navigator.clipboard.writeText(payload.url);notice('اتنسخ اللينك');}
+    catch(_){notice('المشاركة والنسخ مش متاحين في المتصفح ده.');}
+  }
+  const fromServer=(...key)=>F.getDocFromServer(F.doc(db,...key));
+  async function validateLesson(cid,lid,stillHere){
+    const viewer=uid();if(!viewer||!validId(cid)||!validId(lid))return null;
+    try {
+      const cs=await fromServer('courses',cid), c=cs.data();
+      if(!stillHere()||viewer!==uid()||c?.published!==true||!schoolAllowed(c))return null;
+      if(c.teacherUid!==viewer){
+        const en=await fromServer('enrollments',viewer+'_'+cid);
+        if(!stillHere()||viewer!==uid())return null;
+        if(!en.exists())return {enroll:true};
+      }
+      const ls=await fromServer('courses',cid,'lessons',lid);
+      return viewer===uid()&&stillHere()&&ls.exists()?{c:{...c,id:cid},l:{...ls.data(),id:lid}}:null;
+    }catch(e){if(e?.code==='permission-denied')return null;throw e;}
+  }
+  function enrollmentNeeded(cid){return `<div class="card mut">اشترك في الكورس مجانًا الأول عشان تفتح الدرس المتشارك معاك.</div><button class="sec" type="button" data-act="shareCourseView" data-id="${esc(cid)}">افتح الكورس</button>`;}
   async function profile() {
     const userId=uid(),tid=S.p.id;
     if(!userId || !validId(tid)) return unavail();
@@ -56,8 +101,11 @@ export function makeSharing({F,S,esc,go}) {
   }
   function shareCourseView(d) { if(validId(d.id)) go('sharedcourse',{id:d.id}); }
   async function shareOpen(d) {
-    const id=teacher(),initialView=S.view,initialParams=S.p;
-    const url=shareAddress(d.kind,d.id);
+    if(d.kind==='sharedlesson')return;
+    const identity=teacher;
+    const id=identity(),initialView=S.view,initialParams=S.p;
+    const current=()=>identity()===id&&S.view===initialView&&S.p===initialParams;
+    const url=shareAddress(d.kind,d.id,location.href,d.lid);
     if(!id || !url) return;
     let title;
     if(d.kind==='shareteacher') {
@@ -71,15 +119,15 @@ export function makeSharing({F,S,esc,go}) {
       if(!c || c.published!==true || c.teacherUid!==id) return;
       title=c.title || 'كورس على Bit by Bit';
     }
-    if(teacher()!==id || S.view!==initialView || S.p!==initialParams) return;
+    if(!current()) return;
     dialogState?.el.remove();
     const dlg=document.createElement('dialog');dlg.className='dash-dialog shared-dialog';const label=d.kind==='shareteacher'?'مشاركة صفحة المدرس':'مشاركة الكورس';dlg.setAttribute('aria-label',label);
     dlg.innerHTML=`<div class="dash-heading"><h2>${label}</h2><button type="button" class="sec sm" data-act="shareClose">قفل</button></div><p class="shared-name"><bdi dir="auto">${esc(title)}</bdi></p><p class="mut">اللينك بيفتح صفحة الطالب بعد تسجيل الدخول، من غير ما يغيّر الصلاحيات.</p><label>الرابط<input readonly dir="ltr" name="shareUrl" aria-label="رابط المشاركة" value="${esc(url.href)}"></label><div class="row">${typeof navigator.share==='function'?'<button type="button" data-act="shareSend">مشاركة</button>':''}<button type="button" class="sec" data-act="shareCopy">انسخ الرابط</button></div><p role="status" class="mut" data-share-status></p>`;
     document.getElementById('app').append(dlg);
-    dialogState={el:dlg,payload:{title:String(title),url:url.href},uid:id};
+    dialogState={el:dlg,payload:{title:String(title),url:url.href},uid:id,identity};
     dlg.addEventListener('close',()=>dlg.remove(),{once:true});dlg.showModal();
   }
-  const ready=()=>dialogState?.el.open && dialogState.el.isConnected && teacher()===dialogState.uid ? dialogState : null;
+  const ready=()=>dialogState?.el.open && dialogState.el.isConnected && dialogState.identity()===dialogState.uid ? dialogState : null;
   function report(d,msg) { d.el.querySelector('[data-share-status]').textContent=msg; }
   async function shareSend() {
     const d=ready();if(!d)return;
@@ -92,5 +140,5 @@ export function makeSharing({F,S,esc,go}) {
     catch(e) { const i=d.el.querySelector('[name=shareUrl]');i.focus();i.select();report(d,'حددنا الرابط. انسخه من قائمة الموبايل.'); }
   }
   function shareClose(){ready()?.el.close();}
-  return {profile,unavail,schoolAllowed,profileButton,courseButton,actions:{shareOpen,shareClose,shareSend,shareCopy,shareCourseView}};
+  return {profile,unavail,schoolAllowed,profileButton,courseButton,lessonButton,prepareLessonShare,validateLesson,enrollmentNeeded,actions:{shareLessonNow,shareOpen,shareClose,shareSend,shareCopy,shareCourseView}};
 }
