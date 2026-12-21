@@ -8,7 +8,7 @@ import { LOGO } from './logo.js';
 import { SERIES } from './series.js';
 import { examView, examNew, examPick, examBack } from './exam.js';
 import { vGames, vGame, gAct } from './games.js';
-import { buildTeacherDashboard, safeStudentName } from './teacher-dashboard.js';
+import { buildTeacherDashboard, safeStudentName } from './teacher-dashboard.js?v=follow-state-1';
 
 const { auth, db } = F;
 const $app = document.getElementById('app');

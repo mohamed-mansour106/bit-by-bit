@@ -113,8 +113,18 @@ export function buildTeacherDashboard({F,S,esc,go,say,render}) {
     }
   };
   function followControl(course) {
-    return S.profile?.role==='student' && course.published && course.teacherUid && course.teacherUid!==S.user?.uid
-      ? `<button class="sec" data-act="followOpen" data-id="${esc(course.id)}">متابعة المدرس</button>` : '';
+    const uid=S.user?.uid;
+    if (!liveSession(uid) || S.profile?.role!=='student' || course.published!==true || !course.teacherUid || course.teacherUid===uid) return '';
+    return `<button type="button" class="sec" data-act="followOpen" data-id="${esc(course.id)}" data-follow-teacher="${esc(course.teacherUid)}" data-follow-state="unknown">إدارة المتابعة</button>`;
+  }
+  async function hydrateFollow(el) {
+    if (!el) return;
+    const uid=S.user?.uid, cid=el.dataset.id, tid=el.dataset.followTeacher;
+    const current=()=>el.isConnected && liveSession(uid) && ['course','sharedcourse'].includes(S.view) && S.p.id===cid;
+    const put=following=>{if(current()){el.dataset.followState=following?'following':'not-following';el.textContent=following?'✓ بتتابع المدرس':'متابعة المدرس';}};
+    if (!current()) return;
+    if (confirmedFollow?.uid===uid && confirmedFollow.tid===tid) put(confirmedFollow.following);
+    try { put((await get(setting(uid,tid))).exists()); } catch (_) { /* Keep the neutral label unless a write just confirmed the state. */ }
   }
   const manageLink = () => S.profile ? `<div class="card">${nav('studentfollows','المدرسون اللي بتتابعهم')}</div>` : '';
   const adminLink = () => nav('teacherrequestreview','طلبات اللايف وخدمات المدرسين','ok');
@@ -126,24 +136,25 @@ export function buildTeacherDashboard({F,S,esc,go,say,render}) {
     document.getElementById('app').append(d); activeDialog=d;
     d.addEventListener('close',()=>d.remove(),{once:true}); d.showModal();
   }
+  let confirmedFollow;
   async function changeFollow(tid,cid,wants,mode) {
     const uid=mode==='save' ? await getStudent() : getSelf(); if (!uid) error('سجّل دخولك الأول.');
     const mineRef=setting(uid,tid), existing=(await get(mineRef)).data();
-    if (!liveSession(uid)) return;
+    if (!liveSession(uid)) error('سجّل دخولك تاني.');
     if (mode==='remove') {
       if (!existing) return;
-      const batch=F.writeBatch(db); batch.delete(mineRef); batch.delete(row(tid,existing.rowId)); await batch.commit(); return;
+      const batch=F.writeBatch(db); batch.delete(mineRef); batch.delete(row(tid,existing.rowId)); await batch.commit(); confirmedFollow={uid,tid,following:false}; return;
     }
     if (!existing && mode==='hide') return;
     const profile=(await get(doc('users',uid))).data();
     const name=noContact(profile?.name);
     if (wants && (!name || name.length>60 || name!==profile?.name || name===profile?.email)) error('الاسم الظاهر مش متاح للمشاركة. تقدر تتابع من غير اسم.');
-    if (!liveSession(uid)) return;
+    if (!liveSession(uid)) error('سجّل دخولك تاني.');
     const r=existing ? row(tid,existing.rowId) : F.doc(col('teacherFollowers',tid,'entries'));
     const batch=F.writeBatch(db);
     if (existing) batch.update(mineRef,{shareName:wants});
     else batch.set(mineRef,{rowId:r.id,courseId:cid,shareName:wants});
-    batch.set(r,{displayName:wants?name:''}); await batch.commit();
+    batch.set(r,{displayName:wants?name:''}); await batch.commit(); confirmedFollow={uid,tid,following:true};
   }
   const note = (f,msg) => { const el=f.querySelector('.dash-form-note'); if(el) { el.textContent=msg; el.hidden=false; } };
   const keepForm = fn => async f => { try { await fn(f); } catch(e) { note(f,e.code ? 'التغيير ما اتحفظش. اتأكد من الاتصال والصلاحية وجرب تاني.' : e.message); } };
@@ -156,7 +167,7 @@ export function buildTeacherDashboard({F,S,esc,go,say,render}) {
       const course=(await get(doc('courses',d.id))).data();
       if(!course?.published || !course.teacherUid || course.teacherUid===uid) return;
       const [cfg,profile]=await Promise.all([get(setting(uid,course.teacherUid)),get(doc('users',uid))]);
-      if(!liveSession(uid) || S.view!=='course' || S.p.id!==d.id) return;
+      if(!liveSession(uid) || !['course','sharedcourse'].includes(S.view) || S.p.id!==d.id) return;
       const saved=cfg.data(), p=profile.data();
       const nm=noContact(p?.name), canShare=nm && nm.length<=60 && nm===p?.name && nm!==p?.email;
       shownFollow={uid,cid:d.id,tid:course.teacherUid};
@@ -232,6 +243,7 @@ export function buildTeacherDashboard({F,S,esc,go,say,render}) {
     if(name==='statsCourse') go('stats',{course:value},true);
   }
   function onRendered() {
+    void hydrateFollow(document.querySelector('[data-follow-teacher]'));
     if(S.view==='editcourse' && S.p.newLesson) document.querySelector('[data-form=savelesson][data-lid=""] input[name=title]')?.focus();
   }
   return {views,actions,forms,adminLink,manageLink,followControl,dashboardTop,onChange,onRendered,teacherOnly:v=>TEACHER.has(v),formNote};
