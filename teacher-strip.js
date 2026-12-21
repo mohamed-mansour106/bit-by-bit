@@ -14,11 +14,39 @@ export function groupTeachers(courses){
  return [...groups.values()].filter(t=>t.name).sort((a,b)=>a.name.localeCompare(b.name,'ar')||a.id.localeCompare(b.id));
 }
 export function teacherAvatar(t){return `<span class="teacher-rail-avatar">${fallback(t.id)}</span>`;}
-export function teacherRail(courses,esc){
- const teachers=groupTeachers(courses);if(!teachers.length)return '';
- return `<section class="teacher-rail" aria-labelledby="teacher-strip-title"><div class="teacher-rail-head"><h2 id="teacher-strip-title">المدرسين</h2><span class="teacher-rail-hint" data-teacher-hint hidden>اسحب عشان تشوف الباقي <span aria-hidden="true">←</span></span></div><ul class="teacher-rail-track" aria-label="صفحات المدرسين">${teachers.map(t=>`<li><button type="button" class="teacher-rail-person" data-act="teacherRailOpen" data-id="${esc(t.id)}" aria-label="افتح صفحة ${esc(t.name)}">${teacherAvatar(t)}<bdi>${esc(t.name)}</bdi></button></li>`).join('')}</ul></section>`;
+function teacherRail(teachers,esc){
+ return `<ul class="teacher-rail-track" aria-label="صفحات المدرسين">${teachers.map(t=>`<li><button type="button" class="teacher-rail-person" data-act="teacherRailOpen" data-id="${esc(t.id)}" aria-label="افتح صفحة ${esc(t.name)}">${teacherAvatar(t)}<bdi>${esc(t.name)}</bdi></button></li>`).join('')}</ul>`;
 }
 export function mountTeacherRail(root){
  const track=root.querySelector('.teacher-rail-track'),hint=root.querySelector('[data-teacher-hint]');if(track&&hint){const update=()=>{hint.hidden=track.scrollWidth<=track.clientWidth+2;};update();if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(()=>{if(!track.isConnected)return observer.disconnect();update();});observer.observe(track);root.teacherRailObserver?.disconnect();root.teacherRailObserver=observer;}}
  else {root.teacherRailObserver?.disconnect();root.teacherRailObserver=null;}
+}
+
+export function teacherRailSlot(courses,esc){return `<div data-teacher-filter-choices="${esc(JSON.stringify(groupTeachers(courses)))}"></div>`;}
+let lastUid,lastMode;
+export function hydrateTeacherRail(root,esc,uid,role,loadFollowed){
+ const slot=root.querySelector('[data-teacher-filter-choices]');if(!slot||!uid)return;
+ if(lastUid!==uid){lastUid=uid;lastMode='followed';}
+ const choices=JSON.parse(slot.dataset.teacherFilterChoices);
+ slot.innerHTML=`<section class="teacher-rail" aria-labelledby="teacher-strip-title"><div class="teacher-rail-head"><h2 id="teacher-strip-title">المدرسين</h2><select class="teacher-rail-filter" aria-label="عرض المدرسين" data-teacher-filter><option value="followed">المدرسين اللي بتتابعهم</option><option value="all">كل المدرسين</option></select></div><div data-teacher-filter-content></div><p class="teacher-rail-hint" data-teacher-hint hidden>اسحب عشان تشوف الباقي <span aria-hidden="true">←</span></p></section>`;
+ const select=slot.querySelector('[data-teacher-filter]'), content=slot.querySelector('[data-teacher-filter-content]'),hint=slot.querySelector('[data-teacher-hint]');
+ let status='idle', followed, request=0;select.value=lastMode;
+ function draw(){
+  if(!slot.isConnected)return;
+  const all=select.value==='all';let message='', rows=[];
+  if(all){rows=choices;if(!rows.length)message='مفيش مدرسين عندهم كورسات متاحة دلوقتي.';}
+  else if(status==='ready'){
+   rows=choices.filter(c=>followed.has(c.id));
+   if(!rows.length)message=followed.size?'مفيش كورسات متاحة حاليًا للمدرسين اللي بتتابعهم.':role==='student'?'لسه مش بتتابع مدرسين. اختار «كل المدرسين»، أو افتح كورس واضغط «متابعة المدرس».':'مفيش مدرسين بتتابعهم بالحساب ده. تقدر تختار «كل المدرسين».';
+  } else message=status==='error'?'مش قادرين نحمّل المدرسين اللي بتتابعهم دلوقتي. اختار «كل المدرسين» أو جرّب تاني.':'جاري تحميل المدرسين اللي بتتابعهم…';
+  hint.hidden=true;content.innerHTML=rows.length?teacherRail(rows,esc):`<div class="card mut" role="status">${message}</div>`;
+  mountTeacherRail(root);
+ }
+ function refresh(){
+  if(select.value==='all'||status==='ready'||status==='loading')return;
+  status='loading';const n=++request;
+  loadFollowed().then(list=>{if(!slot.isConnected||n!==request||!list)return;followed=list;status='ready';if(select.value==='followed')draw();},()=>{if(!slot.isConnected||n!==request)return;status='error';if(select.value==='followed')draw();});
+ }
+ select.addEventListener('change',()=>{lastMode=select.value;refresh();draw();});
+ refresh();draw();
 }
