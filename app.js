@@ -1,6 +1,7 @@
+import {teacherRail,mountTeacherRail} from './teacher-strip.js?v=teacher-strip-1';
 import {readerRecap, mountReaderRecap} from './reader-recap.js?v=1';
 import { lessonSampler, watchAndFollow, resourceCard, mobilePdfLabel } from './growth-pilot.js?v=20261218a';
-import { makeSharing, readShareAddress, updateShareAddress } from './sharing.js';
+import { makeSharing, readShareAddress, updateShareAddress } from './sharing.js?v=teacher-strip-1';
 import { walkthroughCard } from './home-walkthrough.js';
 import * as F from './fb.js?v=teacher-dashboard-20261217';
 import { LOGO } from './logo.js';
@@ -214,7 +215,7 @@ async function vHome() {
   if (S.section === 'all') {
     const n = k => vis.filter(c => k === 'none' ? !SEC[c.section] : c.section === k).length;
     const sc = (k, l) => `<div class="card click" data-act="section" data-v="${k}"><b>${l}</b><div class="mut">${n(k)} كورس</div></div>`;
-    return top + `<h2>الأقسام</h2>` + Object.keys(SEC).map(k => sc(k, SEC[k])).join('') + (n('none') ? sc('none', 'كورسات تانية') : '') + `<div class="card click" data-act="nav" data-v="series"><b>🎬 مسلسلات</b><div class="mut">${SERIES.length} مسلسل</div></div><div class="card click" data-act="nav" data-v="exam"><b>📝 English Exam</b><div class="mut">اختبار تحديد المستوى (CEFR)</div></div>` + rec + watchAndFollow();
+    return top + (!S.cached && auth.currentUser?.uid===S.user?.uid ? teacherRail(vis,esc) : '') + `<h2>الأقسام</h2>` + Object.keys(SEC).map(k => sc(k, SEC[k])).join('') + (n('none') ? sc('none', 'كورسات تانية') : '') + `<div class="card click" data-act="nav" data-v="series"><b>🎬 مسلسلات</b><div class="mut">${SERIES.length} مسلسل</div></div><div class="card click" data-act="nav" data-v="exam"><b>📝 English Exam</b><div class="mut">اختبار تحديد المستوى (CEFR)</div></div>` + rec + watchAndFollow();
   }
   const gm = GR[S.section] || {};
   const inSec = vis.filter(c => S.section === 'none' ? !SEC[c.section] : c.section === S.section);
@@ -620,6 +621,7 @@ async function render() {
   const bk = (S.user && S.view !== 'auth' && S.hist && S.hist.length) ? '<button class="sec" data-act="goback" style="width:100%;margin-bottom:8px">→ رجوع</button>' : '';
   $app.innerHTML = header() + bk + msgBox() + pendBanner() + body + nav();
   mountReaderRecap($app);
+  mountTeacherRail($app);
   window.scrollTo(0, 0);
   dashboard.onRendered();
 }
@@ -628,6 +630,7 @@ async function render() {
 const ACT = {
   ...dashboard.actions,
   ...sharing.actions,
+  teacherRailOpen:d=>{if(/^[A-Za-z0-9_-]{1,128}$/.test(d.id)) go('shareteacher',{id:d.id});},
   goback: () => goBack(),
   gact: d => gAct(d, { S, go, render, markStudyDay }),
   examstart: () => { S.ex = examNew(); render(); },
