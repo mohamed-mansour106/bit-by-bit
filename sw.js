@@ -1,13 +1,13 @@
 // Keep one coherent offline shell per deployed app version. The worker fetches only static files.
-const VERSION = 'bbb-shell-offline-2';
+const VERSION = 'bbb-shell-offline-3';
 const root = new URL(self.registration.scope);
 const url = path => new URL(path, root).href;
 const shell = [
- './', './app.js?v=offline-lesson-share-direct-2', './offline.js?v=1', './reader-recap.js?v=1',
- './growth-pilot.js?v=20261218a', './sharing.js?v=lesson-share-direct-2', './home-walkthrough.js',
+ './', './app.js?v=offline-lesson-share-menu-3', './offline.js?v=1', './reader-recap.js?v=1',
+ './growth-pilot.js?v=20261218a', './sharing.js?v=lesson-share-menu-3', './home-walkthrough.js',
  './fb.js?v=teacher-dashboard-20261217', './firebase-config.js', './logo.js', './series.js',
- './teacher-dashboard.js?v=follow-state-1', './teacher-strip.js?v=teacher-filter-1',
- './teacher-strip.css?v=teacher-filter-1', './icon.svg', './manifest.webmanifest',
+ './teacher-dashboard.js?v=follow-state-1', './teacher-strip.js?v=teacher-filter-menu-2',
+ './teacher-strip.css?v=teacher-filter-menu-2', './icon.svg', './manifest.webmanifest',
  'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js',
  'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js',
  'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js'

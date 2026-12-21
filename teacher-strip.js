@@ -24,16 +24,24 @@ export function mountTeacherRail(root){
 
 export function teacherRailSlot(courses,esc){return `<div data-teacher-filter-choices="${esc(JSON.stringify(groupTeachers(courses)))}"></div>`;}
 let lastUid,lastMode;
+const filterModes={followed:'المدرسين اللي بتتابعهم',all:'كل المدرسين'};
+document.addEventListener('pointerdown',event=>{
+ const open=document.querySelector('.teacher-filter-wrap[open]');
+ if(open&&!open.contains(event.target))open.open=false;
+});
 export function hydrateTeacherRail(root,esc,uid,role,loadFollowed){
  const slot=root.querySelector('[data-teacher-filter-choices]');if(!slot||!uid)return;
  if(lastUid!==uid){lastUid=uid;lastMode='followed';}
  const choices=JSON.parse(slot.dataset.teacherFilterChoices);
- slot.innerHTML=`<section class="teacher-rail" aria-labelledby="teacher-strip-title"><div class="teacher-rail-head"><h2 id="teacher-strip-title">المدرسين</h2><select class="teacher-rail-filter" aria-label="عرض المدرسين" data-teacher-filter><option value="followed">المدرسين اللي بتتابعهم</option><option value="all">كل المدرسين</option></select></div><div data-teacher-filter-content></div><p class="teacher-rail-hint" data-teacher-hint hidden>اسحب عشان تشوف الباقي <span aria-hidden="true">←</span></p></section>`;
- const select=slot.querySelector('[data-teacher-filter]'), content=slot.querySelector('[data-teacher-filter-content]'),hint=slot.querySelector('[data-teacher-hint]');
- let status='idle', followed, request=0;select.value=lastMode;
+ slot.innerHTML=`<section class="teacher-rail" aria-labelledby="teacher-strip-title"><div class="teacher-rail-head"><h2 id="teacher-strip-title">المدرسين</h2><details class="teacher-filter-wrap"><summary aria-label="عرض المدرسين" aria-controls="teacher-filter-panel"><span data-teacher-mode></span><span class="teacher-filter-chevron" aria-hidden="true"></span></summary><div id="teacher-filter-panel" class="teacher-filter-panel" role="group" aria-label="اختار عرض المدرسين">${Object.entries(filterModes).map(([value,label])=>`<button type="button" data-teacher-filter="${value}" aria-pressed="false"><span>${label}</span><span class="teacher-filter-check" aria-hidden="true">✓</span></button>`).join('')}</div></details></div><div data-teacher-filter-content></div><p class="teacher-rail-hint" data-teacher-hint hidden>اسحب عشان تشوف الباقي <span aria-hidden="true">←</span></p></section>`;
+ const picker=slot.querySelector('details'), summary=picker.querySelector('summary'), label=picker.querySelector('[data-teacher-mode]'), content=slot.querySelector('[data-teacher-filter-content]'),hint=slot.querySelector('[data-teacher-hint]');
+ const buttons=[...picker.querySelectorAll('button[data-teacher-filter]')];
+ let mode=lastMode,status='idle', followed, request=0;
  function draw(){
   if(!slot.isConnected)return;
-  const all=select.value==='all';let message='', rows=[];
+  label.textContent=filterModes[mode];summary.setAttribute('aria-label','عرض المدرسين: '+filterModes[mode]);
+  for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.teacherFilter===mode));
+  const all=mode==='all';let message='', rows=[];
   if(all){rows=choices;if(!rows.length)message='مفيش مدرسين عندهم كورسات متاحة دلوقتي.';}
   else if(status==='ready'){
    rows=choices.filter(c=>followed.has(c.id));
@@ -43,10 +51,12 @@ export function hydrateTeacherRail(root,esc,uid,role,loadFollowed){
   mountTeacherRail(root);
  }
  function refresh(){
-  if(select.value==='all'||status==='ready'||status==='loading')return;
+  if(mode==='all'||status==='ready'||status==='loading')return;
   status='loading';const n=++request;
-  loadFollowed().then(list=>{if(!slot.isConnected||n!==request||!list)return;followed=list;status='ready';if(select.value==='followed')draw();},()=>{if(!slot.isConnected||n!==request)return;status='error';if(select.value==='followed')draw();});
+  loadFollowed().then(list=>{if(!slot.isConnected||n!==request||!list)return;followed=list;status='ready';if(mode==='followed')draw();},()=>{if(!slot.isConnected||n!==request)return;status='error';if(mode==='followed')draw();});
  }
- select.addEventListener('change',()=>{lastMode=select.value;refresh();draw();});
+ for(const button of buttons)button.addEventListener('click',()=>{lastMode=mode=button.dataset.teacherFilter;picker.open=false;refresh();draw();summary.focus();});
+ picker.addEventListener('keydown',event=>{if(event.key==='Escape'&&picker.open){event.preventDefault();picker.open=false;summary.focus();}});
+ picker.addEventListener('focusout',event=>{if(!picker.contains(event.relatedTarget))picker.open=false;});
  refresh();draw();
 }
