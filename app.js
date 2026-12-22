@@ -451,7 +451,11 @@ async function vCert() {
   const pr = await F.getDoc(F.doc(db, 'progress', eid(cid)));
   const done = pr.exists() ? (pr.data().done || []) : [];
   if (!ls.length || !ls.every(l => done.includes(l.id))) return '<div class="card">الشهادة بتظهر لما تخلص كل دروس الكورس.</div><button class="sec back-nav" data-act="course" data-id="' + esc(cid) + '">رجوع</button>';
-  return `<div class="cert"><div class="cert-in"><img src="${LOGO}" alt=""><div class="k">شهادة إتمام</div><div class="s">Bit by Bit</div><p>بنشهد إن</p><div class="n">${esc(S.profile.name)}</div><p>أتم بنجاح كورس</p><div class="c">${esc(c.title)}</div><p class="d">${new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' })}<br>المدرس: ${esc(c.teacherName)}</p></div></div>
+  return `<article class="cert" aria-labelledby="cert-heading" lang="ar" dir="rtl">
+    <div class="cert-rail"><img src="${LOGO}" alt=""><div><b class="cert-brand" lang="en" dir="ltr">Bit by Bit</b><span class="cert-edition" lang="en" dir="ltr">Course completion</span></div></div>
+    <div class="cert-card"><p class="cert-eyebrow" lang="en" dir="ltr">CERTIFICATE OF COMPLETION</p><h2 class="cert-heading" id="cert-heading">شهادة إتمام</h2><span class="cert-rule" aria-hidden="true">◆</span>
+    <p class="cert-lead">تشهد منصة Bit by Bit بأن</p><p class="cert-name"><bdi>${esc(S.profile.name)}</bdi></p><p class="cert-completed">قد أتم بنجاح دورة</p><strong class="cert-course"><bdi>${esc(c.title)}</bdi></strong>
+    <dl class="cert-details"><div><dt>المدرّس</dt><dd><bdi>${esc(c.teacherName)}</bdi></dd></div><div><dt>تاريخ الإصدار</dt><dd>${new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' })}</dd></div></dl></div></article>
     <div class="row noprint" style="margin-top:12px"><button class="ok" data-act="print">حمّل الشهادة PDF</button><button class="sec back-nav" data-act="course" data-id="${esc(cid)}">رجوع</button></div><p class="mut noprint">هتفتح شاشة الطباعة: اختار "حفظ كـ PDF".</p>`;
 }
 
