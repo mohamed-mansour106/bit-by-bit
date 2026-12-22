@@ -1,5 +1,5 @@
 // Keep one coherent offline shell per deployed app version. The worker fetches only static files.
-const VERSION = 'bbb-shell-offline-4';
+const VERSION = 'bbb-shell-offline-5';
 const root = new URL(self.registration.scope);
 const url = path => new URL(path, root).href;
 const shell = [
