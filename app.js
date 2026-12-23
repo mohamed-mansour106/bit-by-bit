@@ -349,7 +349,8 @@ function nav() {
 function vAuth() {
   const su = S.authTab === 'signup';
   const shareHint = S.sharePending ? `<div class="card"><b>${S.sharePending.view==='sharedlesson'?'درس متشارك معاك':S.sharePending.view==='sharedcourse'?'كورس متشارك معاك':'صفحة مدرس متشاركة معاك'}</b><div class="mut">سجّل دخول أو اعمل حساب عشان تفتح اللينك.</div></div>` : '';
-  return shareHint + (!S.sharePending && !su ? lessonSampler() : '') + `<div class="card"><div class="row"><button class="${su ? 'sec' : ''}" data-act="tab" data-v="login">دخول</button><button class="${su ? '' : 'sec'}" data-act="tab" data-v="signup">حساب جديد</button></div>
+  const welcome = S.sharePending ? '' : `<section class="card bbb-auth-art"><div><b>خطوة صغيرة كل يوم</b><div class="mut">اتفرّج على درس، جرّب اختبار، وكمّل من مكانك.</div></div>${homeArt(0,true)}</section>`;
+  return shareHint + welcome + (!S.sharePending && !su ? lessonSampler() : '') + `<div class="card"><div class="row"><button class="${su ? 'sec' : ''}" data-act="tab" data-v="login">دخول</button><button class="${su ? '' : 'sec'}" data-act="tab" data-v="signup">حساب جديد</button></div>
   <form data-form="${su ? 'signup' : 'login'}" style="margin-top:10px">
     ${su ? '<label>الاسم</label><input name="name" required maxlength="60" autocomplete="name">' : ''}
     <label>الإيميل</label><input name="email" type="email" required autocomplete="email" dir="ltr">
@@ -368,17 +369,17 @@ const homeStages = [
   ['foundation','تأسيس','ابدأ من الصفر'], ['primary','المرحلة الابتدائية','من أولى لسادسة'],
   ['prep','المرحلة الإعدادية','من أولى لتالتة'], ['secondary','المرحلة الثانوية','من أولى لتالتة']
 ];
-const homeIcons={play:'M4 5h16v14H4z M10 9l5 3-5 3z',book:'M12 6C8 3 4 4 4 5v14c3-2 6-1 8 1 2-2 5-3 8-1V5c0-1-4-2-8 1v14',note:'M6 3h9l4 4v14H6zM9 12h7m-7 4h7',game:'M4 9h16l2 8-3 2-4-4H9l-4 4-3-2zM7 11v5m-2.5-2.5h5m5.5 0h.01m3 0h.01',download:'M12 4v11m-4-4 4 4 4-4M5 17v3h14v-3'};
+const homeIcons={play:'M4 5h16v14H4z M10 9l5 3-5 3z',book:'M12 6C8 3 4 4 4 5v14c3-2 6-1 8 1 2-2 5-3 8-1V5c0-1-4-2-8 1v14',note:'M6 3h9l4 4v14H6zM9 12h7m-7 4h7',game:'M4 9h16l2 8-3 2-4-4H9l-4 4-3-2zM7 11v5m-2.5-2.5h5m5.5 0h.01m3 0h.01',download:'M12 4v11m-4-4 4 4 4-4M5 17v3h14v-3',skills:'M4 5h16v10H9l-5 4V5zm4 5h8m-8 3h5',series:'M4 7h16v13H4zM7 4h10m-7 7 5 3-5 3z',exam:'M7 5h10a2 2 0 0 1 2 2v13H5V7a2 2 0 0 1 2-2zm2-2h6v4H9zm0 10 2 2 4-4'};
 const homeIcon = name => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${homeIcons[name]}"/></svg>`;
 function redesignedHome(n, next, support, rail) {
   const stage = ([id,title,sub],i) => `<button type="button" class="bbb-home-stage" data-act="openGrades" data-v="${id}"><b>${title}</b><small>${sub} · <bdi>${n(id)} كورس</bdi></small>${homeArt(i)}</button>`;
   const tile = (view,label,icon) => `<button type="button" class="bbb-home-tile" data-act="nav" data-v="${view}"><span>${homeIcon(icon)}</span><b>${label}</b></button>`;
   const nextTile = next ? `<button type="button" class="bbb-home-next" data-act="lesson" data-id="${esc(next.cid)}" data-lid="${esc(next.lid)}"><span>${homeIcon('play')}</span><span><b>الدرس التالي</b><small dir="auto">${esc(next.title)}</small></span></button>` : `<button type="button" class="bbb-home-next" data-act="nav" data-v="mine"><span>${homeIcon('play')}</span><span><b>كورساتي</b><small>تابع دروسك وتقدّمك</small></span></button>`;
-  const other=(id,name)=>`<button type="button" class="sec" data-act="section" data-v="${id}">${name} <small>· ${n(id)} كورس</small></button>`;
+  const feature = (view,label,icon,{sub='',action='nav',wide=false}={}) => `<button type="button" class="${wide?'bbb-home-next':'bbb-home-tile'} bbb-home-feature" data-act="${action}" data-v="${view}"><span>${homeIcon(icon)}</span><span class="bbb-feature-label"><b>${label}</b>${sub?`<small dir="auto">${sub}</small>`:''}</span></button>`;
   return `<main class="bbb-home"><section class="bbb-home-hero" aria-labelledby="bbb-home-title"><div><p class="bbb-home-tag">الصفحة الرئيسية</p><h1 id="bbb-home-title">الإنجليزي أسهل مع <bdi>Bit by Bit</bdi></h1><p>اختار صفك، اتفرّج على الدرس وجرّب نفسك بعده.</p><a class="bbb-home-cta" href="#bbb-home-stages">اختار صفك</a></div>${homeArt(0,true)}</section>
     <section aria-labelledby="bbb-home-stages"><div class="bbb-home-heading"><h2 id="bbb-home-stages" tabindex="-1">المراحل التعليمية</h2><small>إنجليزي للمدارس المصرية</small></div><div class="bbb-home-stages">${homeStages.map(stage).join('')}</div></section>
     <section aria-labelledby="bbb-home-continue"><div class="bbb-home-heading"><h2 id="bbb-home-continue">أكمل التعلّم</h2><a href="#bbb-home-features">كل الخصائص</a></div>${nextTile}<div class="bbb-home-shortcuts">${tile('books','الكتب','book')}${tile('sums','الملخصات','note')}${tile('games','الألعاب','game')}${!S.cached&&!offlineFor()?tile('offline','دروسي أوفلاين','download'):''}</div></section>
-    <section aria-labelledby="bbb-home-features"><div class="bbb-home-heading"><h2 id="bbb-home-features" tabindex="-1">كل الخصائص</h2></div><div class="bbb-home-features">${other('skills',SEC.skills)}${n('none')?other('none','كورسات تانية'):''}<button type="button" class="sec" data-act="nav" data-v="series">المسلسلات</button><button type="button" class="sec" data-act="nav" data-v="exam">English Exam · اختبار تحديد المستوى</button></div>${rail}${support}${watchAndFollow()}</section></main>`;
+    <section aria-labelledby="bbb-home-features"><div class="bbb-home-heading"><h2 id="bbb-home-features" tabindex="-1">كل الخصائص</h2></div><div class="bbb-home-features">${feature('skills',SEC.skills,'skills',{action:'section',sub:`${n('skills')} كورس`})}${feature('series','المسلسلات','series')}${n('none')?feature('none','كورسات تانية','book',{action:'section',sub:`${n('none')} كورس`}):''}${feature('exam','اختبار تحديد المستوى','exam',{sub:'English Exam',wide:true})}</div>${rail}${support}${watchAndFollow()}</section></main>`;
 }
 
 function offlineHome(copy) {
