@@ -11,7 +11,7 @@ const remove=k=>tx('readwrite',s=>s.delete(k));
 const save=r=>tx('readwrite',s=>s.put(r));
 const key=(uid,cid,lid)=>JSON.stringify([uid,cid,lid]);
 const copy=(s,max)=>typeof s==='string'?s.slice(0,max):'';
-export function localLessons({uid,esc}){
+export function localLessons({uid,esc,fallback=async()=>null}){
   let generation=0, playbackUrl=null;
   const active=()=>typeof uid()==='string' && uid().length>0;
   const pending=new Map();
@@ -58,11 +58,17 @@ export function localLessons({uid,esc}){
     generation++;release();for(const x of pending.values())x.controller.abort();pending.clear();if(!user)return;
     const records=await all();for(const r of records)if(r.uid===user)await remove(r.key);
   }
-  async function shelf(){const m=await import('./learning-offline-shelf.js?v=1');return m.shelfView(await list(),esc);}
+  async function shelf(courses=[]){const m=await import('./learning-offline-shelf.js?v=2');return m.shelfView(await list(),esc,courses);}
   function player(r){
     release();if(r.blob){playbackUrl=URL.createObjectURL(r.blob instanceof Blob?r.blob:new Blob([r.blob],{type:'video/mp4'}));return `<div class="vid"><video controls playsinline preload="metadata" src="${esc(playbackUrl)}" style="position:absolute;inset:0;width:100%;height:100%;background:#000"></video></div>`;}
     return '<div class="card mut">الفيديو مش محفوظ على الجهاز. الشرح متاح، والفيديو هيشتغل مع النت.</div>';
   }
-  async function page(cid,lid,dlg){const m=await import('./learning-offline-lesson.js?v=1');return m.savedLessonView(await lookup(cid,lid),{esc,player,dlg});}
-  return {lookup,list,download,erase,clear,snapshot,shelf,page,release,mirror};
+  async function savedContent(cid,lid){
+    const u=uid(),g=generation,[direct,copy]=await Promise.all([lookup(cid,lid),fallback(cid,lid)]);
+    if(!u||u!==uid()||g!==generation)return null;
+    return copy&&(!direct||copy.at>direct.at)?{...copy,blob:copy.source===direct?.source?direct.blob:undefined}:direct;
+  }
+  async function page(cid,lid,dlg){const m=await import('./learning-offline-lesson.js?v=2');return m.savedLessonView(await savedContent(cid,lid),{esc,player,dlg});}
+  async function review(cid,lid){const m=await import('./learning-offline-lesson.js?v=2');return m.offlineQuizView(await savedContent(cid,lid),esc);}
+  return {lookup,list,download,erase,clear,snapshot,shelf,page,review,release,mirror};
 }

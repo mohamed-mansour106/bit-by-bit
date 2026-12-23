@@ -1,4 +1,5 @@
-import { localLessons } from './offline.js?v=learning-pilot-6';
+import { localLessons } from './offline.js?v=learning-pilot-8';
+import { localCourses, offlineCourseView } from './learning-offline-course.js?v=1';
 import {teacherRailSlot,hydrateTeacherRail,mountTeacherRail} from './teacher-strip.js?v=teacher-filter-menu-2';
 import {readerRecap, mountReaderRecap} from './reader-recap.js?v=1';
 import { lessonSampler, watchAndFollow, resourceCard, mobilePdfLabel } from './growth-pilot.js?v=20261218a';
@@ -31,7 +32,9 @@ const stChecks = cur => Object.keys(ST).map(k => `<label class="chk"><input type
 
 const S = { user: null, profile: null, admin: false, view: 'auth', p: {}, msg: '', good: false, signingUp: false, authTab: 'login', filter: 'all', section: 'all', grade: 'all', subject: 'all', teacher: 'all', fo: {}, bk: 'primary', sm: 'primary', q: '', quizRes: null, sgr: 'all', stch: 'all' };
 
-const offline = localLessons({uid:()=>!S.cached && S.user?.uid===auth.currentUser?.uid ? S.user?.uid : null,esc});
+const offlineUid=()=>!S.cached&&S.user?.uid===auth.currentUser?.uid?S.user?.uid:null;
+const coursePacks=localCourses({uid:offlineUid});
+const offline = localLessons({uid:offlineUid,esc,fallback:coursePacks.lesson});
 const offlineLaunch=document.querySelector('meta[name=bbb-offline-launch]')?.content==='1';
 let linkStatus = !navigator.onLine || offlineLaunch ? 'offline' : 'online';
 let refreshSerial = 0;
@@ -49,7 +52,7 @@ function saveMineCopy(uid,copy){
   try{localStorage.setItem(MINE_CACHE,JSON.stringify({uid,at:Date.now(),...copy}));}catch{}
 }
 const stageKeys=['foundation','primary','prep','secondary'];
-const staticOffline=new Set(['games','game','series','episode','exam']);
+const staticOffline=new Set(['games','game','series','episode','exam','course','quiz']);
 const cachedOffline=new Set(['grades','list','books','sums']);
 const availableOffline=v=>staticOffline.has(v)||cachedOffline.has(v)&&!!readHomeCopy(S.user?.uid)?.school||v==='mine'&&!!readMineCopy(S.user?.uid);
 const offlineDestination=t=>{const saved=readSavedTarget();if(saved)return saved;if(t&&availableOffline(t.view))return t;const stage=readGradeAddress();return stage&&availableOffline('grades')?{view:'grades',stage}:null;};
@@ -105,8 +108,8 @@ async function refreshCurrentLesson(){
   }catch(e){if(e?.code==='permission-denied'&&current())return revoke();}
 }
 window.addEventListener('offline',()=>{linkStatus='offline';refreshSerial++;if(['lesson','sharedlesson'].includes(S.view)){S.view='offlineLesson';void render();}else if(isSavedView(S.view)||availableOffline(S.view))void render();else if(homeRoot()&&readHomeCopy(S.user?.uid))render();else if(S.user&&!S.cached)go('offline',{},true);else render();});
-window.addEventListener('online',()=>{if(!offlineFor())return;if(!auth.currentUser){linkStatus='online';render();return;}linkStatus='restoring';refreshCurrentLesson();for(const ms of [3500,9000])setTimeout(()=>{if(navigator.onLine&&linkStatus==='restoring')refreshCurrentLesson();},ms);});
-window.addEventListener('focus',()=>{if(navigator.onLine&&offlineFor())refreshCurrentLesson();});
+window.addEventListener('online',()=>{if(!offlineFor())return;if(!auth.currentUser){linkStatus='online';render();return;}linkStatus='restoring';void refreshCurrentLesson().then(refreshCoursePacks);for(const ms of [3500,9000])setTimeout(()=>{if(navigator.onLine&&linkStatus==='restoring')void refreshCurrentLesson().then(refreshCoursePacks);},ms);});
+window.addEventListener('focus',()=>{if(navigator.onLine&&offlineFor())void refreshCurrentLesson().then(refreshCoursePacks);});
 
 function errText(e) {
   const c = (e && e.code) || '';
@@ -457,7 +460,7 @@ async function vHome() {
   return (await import('./learning-list.js?v=1')).courseListView({S,vis,SEC,GR,LV,SUBJ,esc,top,q,card});
 }
 
-const vCourse=(shared=false)=>import('./learning-course.js?v=1').then(m=>m.courseView(shared,{S,F,db,eid,lessonsOf,syncEnroll,esc,LV,ST,dashboard,sharing,resourceCard,mySt,readerRecap,auth,lessonRows}));
+const vCourse=(shared=false)=>import('./learning-course.js?v=2').then(m=>m.courseView(shared,{S,F,db,eid,lessonsOf,syncEnroll,esc,LV,ST,dashboard,sharing,resourceCard,mySt,readerRecap,auth,lessonRows,courseSaveCard}));
 
 // Lesson comments (shared markup). Used by app.js; mock page uses the same function.
 function cmTime(ms) { const d = new Date(ms); const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; }
@@ -562,20 +565,47 @@ const vSeries=()=>S.p.id?import('./learning-series-detail.js?v=2').then(m=>m.ser
 const vEpisode=()=>import('./learning-episode.js?v=1').then(m=>m.episodeView(S.p.id,S.p.lid,esc,offlineFor()));
 const offlineNotice=t=>`<p class="card mut" role="status" data-offline-section>${esc(t)}</p>`;
 async function offlineView(){
+  if(S.view==='course')return offlineCourseView(await coursePacks.read(S.p.id).catch(()=>null),esc);
+  if(S.view==='quiz')return offline.review(S.p.id,S.p.lid);
   if(S.view==='grades')return vGrades();
   if(S.view==='list')return (await import('./learning-offline-catalog.js?v=1')).catalogView({S,SEC,GR,esc,copy:readHomeCopy(S.user.uid)});
   if(S.view==='mine')return (await import('./learning-offline-mine.js?v=1')).mineCopyView(readMineCopy(S.user.uid),esc);
   const note={games:'الألعاب بتشتغل على الجهاز. النجوم محفوظة هنا؛ تسجيل يوم المذاكرة محتاج نت.',game:'أوفلاين: اللعب والنجوم على الجهاز. صوت اللعبة حسب دعم الجهاز.',books:'قائمة الكتب محفوظة. فتح روابط الكتب أو حفظ اختيار جديد محتاج إنترنت.',sums:'قائمة الملخصات محفوظة. فتح الملفات أو حفظ اختيار جديد محتاج إنترنت.',series:'قائمة المسلسلات والحلقات محفوظة. مشاهدة الفيديو تحتاج إنترنت.'}[S.view];
   try{return (note?offlineNotice(note):'')+await VIEWS[S.view]();}
-  catch(e){if(offlineFor())return offlineNotice('القسم ده لسه ما اتحفظش على الجهاز. افتحه بالنت الأول.')+await offline.shelf();throw e;}
+  catch(e){if(offlineFor())return offlineNotice('القسم ده لسه ما اتحفظش على الجهاز. افتحه بالنت الأول.')+await offline.shelf(await coursePacks.list().catch(()=>[]));throw e;}
 }
 
 const dashboard = buildTeacherDashboard({ F, S, esc, go, say, render });
 const sharing = makeSharing({ F, S, esc, go });
+async function courseSaveCard(course,enrolled,shared){
+  if(shared||!course.published||!enrolled||offlineFor()||!offlineUid()||S.admin||S.profile?.role!=='student'||!sharing.schoolAllowed(course))return '';
+  const saved=await coursePacks.read(course.id).catch(()=>null);
+  return `<div class="card"><b>الكورس أوفلاين</b><div role="status" data-course-save-status class="mut">${saved?`محفوظ: ${saved.lessons.length} درس للمراجعة. `:''}الشرح وأسئلة المراجعة، من غير تنزيل الفيديوهات تلقائيًا.</div><div class="row" style="margin-top:8px"><button class="sec" type="button" data-act="offlineCourseSave" data-id="${esc(course.id)}">${saved?'حدّث نسخة الكورس':'احفظ الكورس أوفلاين'}</button></div></div>`;
+}
+async function fetchCoursePack(cid,{existing=false}={}){
+  const u=offlineUid(), current=()=>!!u&&offlineUid()===u&&navigator.onLine&&!offlineFor()&&!S.admin&&S.profile?.role==='student';
+  if(!current()||!validLearnId(cid))return 'unavailable';
+  try{
+    const [p,c,en]=await Promise.all([F.getDocFromServer(F.doc(db,'users',u)),F.getDocFromServer(F.doc(db,'courses',cid)),F.getDocFromServer(F.doc(db,'enrollments',u+'_'+cid))]);
+    if(!current())return 'unavailable';
+    if(!p.exists()||p.data().role!=='student'||!c.exists()||c.data().published!==true||!en.exists()||en.data().uid!==u||en.data().courseId!==cid||(p.data().schoolType&&c.data().schoolTypes?.length&&!c.data().schoolTypes.includes(p.data().schoolType)&&c.data().teacherUid!==u)){await coursePacks.deleteCopy(cid,u);return 'denied';}
+    const lessons=(await F.getDocsFromServer(F.collection(db,'courses',cid,'lessons'))).docs.map(d=>({id:d.id,...d.data(),questions:parseQuiz(d.data().quizText)})).sort((a,b)=>(a.order||0)-(b.order||0));
+    if(existing&&!lessons.length){await coursePacks.deleteCopy(cid,u);return 'empty';}
+    return coursePacks.save(cid,c.data(),lessons,current,{existing});
+  }catch(e){if(current()&&e?.code==='permission-denied')await coursePacks.deleteCopy(cid,u).catch(()=>{});return 'unavailable';}
+}
+let packSync=null;
+async function refreshCoursePacks(){
+  const u=offlineUid();if(!u||offlineFor()||!navigator.onLine)return;
+  if(S.admin||S.profile?.role!=='student'){await coursePacks.clear(u).catch(()=>{});return;}
+  if(packSync?.uid===u)return packSync.task;
+  const sync={uid:u};packSync=sync;sync.task=(async()=>{try{const rows=await coursePacks.list();for(const row of rows){if(!navigator.onLine||offlineUid()!==u)break;await fetchCoursePack(row.cid,{existing:true});}if(rows.length&&!offlineFor()&&offlineUid()===u&&['course','offline'].includes(S.view))await render();}finally{if(packSync===sync)packSync=null;}})().catch(()=>{});return sync.task;
+}
+
 const vMine=()=>import('./learning-mine.js?v=1').then(m=>m.myCoursesView({S,F,db,auth,colSnap,lessonsOf,eid,savedHtml,dashboard,esc,sharing,saveMineCopy,maySnapshot:!offlineFor()}));
 const vBooks=()=>import('./learning-books.js?v=1').then(m=>m.booksView({S,SEC,GR,mySt,soon,stBar,linkRow,offline:offlineFor()}));
 const vSums=()=>import('./learning-summaries.js?v=1').then(m=>m.summariesView({S,SEC,GR,mySt,soon,stBar,linkRow,esc,safeUrl,mobilePdfLabel,starBtn,offline:offlineFor()}));
-const VIEWS = { ...dashboard.views, offline: () => offline.shelf(), offlineLesson: () => offlineFor()?offline.page(S.p.id,S.p.lid,dlgHtml):'<div class="card mut">بنتأكد إن الدرس متاح لحسابك…</div>', shareteacher: sharing.profile, sharedcourse: () => vCourse(true), sharedlesson: () => vLesson(true), exam: async () => (await examModule()).examView(S,esc,offlineFor()), games: async () => (await gamesModule()).vGames(S), game: async () => {const p=S.p;const [core,view]=await Promise.all([gamesModule(),import('./learning-game.js?v=1')]);if(S.view!=='game'||S.p!==p)return '';core.openGame(p,{S,go,render,markStudyDay});return view.vGame(S);}, series: vSeries, episode:vEpisode, sums: vSums, books: vBooks, stats: vStats, cert: vCert, home: vHome, list: vHome, grades: vGrades, course: vCourse, lesson: vLesson, quiz: () => import('./learning-quiz.js?v=1').then(m=>m.quizView({S,F,db,eid,esc,parseQuiz,loadQuizAccess})), mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
+const VIEWS = { ...dashboard.views, offline: async () => offline.shelf(await coursePacks.list().catch(()=>[])), offlineLesson: () => offlineFor()?offline.page(S.p.id,S.p.lid,dlgHtml):'<div class="card mut">بنتأكد إن الدرس متاح لحسابك…</div>', shareteacher: sharing.profile, sharedcourse: () => vCourse(true), sharedlesson: () => vLesson(true), exam: async () => (await examModule()).examView(S,esc,offlineFor()), games: async () => (await gamesModule()).vGames(S), game: async () => {const p=S.p;const [core,view]=await Promise.all([gamesModule(),import('./learning-game.js?v=1')]);if(S.view!=='game'||S.p!==p)return '';core.openGame(p,{S,go,render,markStudyDay});return view.vGame(S);}, series: vSeries, episode:vEpisode, sums: vSums, books: vBooks, stats: vStats, cert: vCert, home: vHome, list: vHome, grades: vGrades, course: vCourse, lesson: vLesson, quiz: () => import('./learning-quiz.js?v=1').then(m=>m.quizView({S,F,db,eid,esc,parseQuiz,loadQuizAccess})), mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
 
 let renderTicket = 0;
 async function render() {
@@ -589,7 +619,7 @@ async function render() {
     if (!S.user || S.view === 'auth') body = offlineFor()?'<section class="card" data-offline-guest><h2>إنت أوفلاين</h2><p>التطبيق فتح من غير نت. محتاج اتصال عشان تسجّل الدخول لأول مرة أو تفتح كورسات جديدة.</p><button type="button" data-act="retryOnline">جرّب تاني</button></section>':vAuth();
     else if (offlineFor() && homeRoot() && readHomeCopy(guardedUid)) body=offlineHome(readHomeCopy(guardedUid));
     else if (offlineFor() && availableOffline(S.view)) body=await offlineView();
-    else if (offlineFor() && S.view!=='offlineLesson' && S.view!=='lesson') body = await offline.shelf();
+    else if (offlineFor() && S.view!=='offlineLesson' && S.view!=='lesson') body = await offline.shelf(await coursePacks.list().catch(()=>[]));
     else if (dashboard.teacherOnly(S.view) && !isTeacher()) body = '<div class="card">القسم ده للمدرسين بس.</div>';
     else if (renderingAdmin && !S.admin) body = '<div class="card">القسم ده للإدارة بس.</div>';
     else body = await VIEWS[S.view]();
@@ -672,6 +702,9 @@ const ACT = {
   retryOnline: () => { if(navigator.onLine) location.reload();else {say('لسه الاتصال مش متاح. جرّب تاني لما النت يرجع.');render();} },
   offlineOpen: d => {go('offlineLesson',{id:d.id,lid:d.lid});if(!offlineFor())return refreshCurrentLesson();},
   offlineDownload: async (d,el) => {if(offlineFor())return;el.disabled=true;const badge=el.parentElement?.querySelector('[data-offline-note]');if(badge)badge.textContent='جاري حفظ الفيديو على الجهاز…';const status=await offline.download(d.id,d.lid);if(!el.isConnected)return;if(badge)badge.textContent=status==='saved'?'الفيديو والشرح محفوظين للجهاز ده.':status==='full'?'مساحة الجهاز مش كفاية للفيديو. الشرح محفوظ.':'الفيديو ما اتحفظش. الشرح محفوظ.';if(status==='saved')el.remove();else el.disabled=false;},
+  offlineReview: d => {if(offlineFor()&&validLearnId(d.id)&&validLearnId(d.lid))go('quiz',{id:d.id,lid:d.lid});},
+  offlineCourseSave: async (d,el) => {if(offlineFor()||!['course'].includes(S.view)||S.p.id!==d.id)return;el.disabled=true;const card=el.closest('.card'), status=card?.querySelector('[data-course-save-status]');if(status)status.textContent='بنتأكد من الاشتراك ونحفظ الدروس…';const r=await fetchCoursePack(d.id);if(!el.isConnected)return;if(r==='saved')return render();if(status)status.textContent={full:'المساحة محدودة. امسح نسخة كورس من «دروسي أوفلاين» وجرب تاني.', limit:'الكورس أكبر من حد النسخة الحالية. تقدر تحفظ دروس منفردة.', empty:'الكورس لسه مفيهوش دروس.', denied:'لازم تكون مشترك والكورس متاح لنوع مدرستك.'}[r]||'الكورس ما اتحفظش. جرّب تاني بالنت.';el.disabled=false;},
+  offlineCourseDelete: async d => {if(S.view!=='offline')return;await coursePacks.deleteCopy(d.id).catch(()=>{});return render();},
   offlineDelete: async d => {await offline.erase(d.id,d.lid).catch(()=>{});await render();},
   nav: d => { if (d.reset) { S.section = 'all'; S.filter = 'all'; S.grade = 'all'; S.subject = 'all'; S.teacher = 'all'; S.fo = {}; S.q = ''; } S.hist = []; go(d.v, undefined, !learningViews.includes(d.v)); },
   google: async () => {
@@ -787,7 +820,7 @@ const ACT = {
   },
   async approve(d) { await F.updateDoc(F.doc(db, 'users', d.id), { role: 'teacher' }); say('اتفعل كمدرس', true); render(); },
   async revoke(d) { await F.updateDoc(F.doc(db, 'users', d.id), { role: 'student' }); say('اتشال من المدرسين', true); render(); },
-  async logout() { const uid=auth.currentUser?.uid; refreshSerial++; try { localStorage.removeItem('bbb_last_user'); } catch (e) {} clearHomeCopy(); await offline.clear(uid).catch(()=>{}); await F.signOut(auth); }
+  async logout() { const uid=auth.currentUser?.uid; refreshSerial++; try { localStorage.removeItem('bbb_last_user'); } catch (e) {} clearHomeCopy(); await Promise.all([offline.clear(uid).catch(()=>{}),coursePacks.clear(uid).catch(()=>{})]); await F.signOut(auth); }
 };
 
 document.addEventListener('click', async e => {
@@ -861,11 +894,11 @@ setTimeout(() => { if (!booted && !S.cached) { S.view = 'auth'; render(); } hide
 F.onAuthStateChanged(auth, async u => {
   if (S.signingUp) { hideSplash(); return; }
   if (u) {
-    if(S.user?.uid&&S.user.uid!==u.uid){clearHomeCopy();await offline.clear(S.user.uid).catch(()=>{});}
+    if(S.user?.uid&&S.user.uid!==u.uid){clearHomeCopy();await Promise.all([offline.clear(S.user.uid).catch(()=>{}),coursePacks.clear(S.user.uid).catch(()=>{})]);}
     const hadCache = S.cached, previousUid=S.user?.uid; S.user = u; S.cached = false;
     if(previousUid!==u.uid){S.profile=null;S.admin=false;S.ex=null;}
     try {
-      if(offlineFor()) { S.admin=false; S.profile=null; S.section='all'; const saved=offlineDestination(readLearningAddress()); if(saved)applyLearningFilters(saved); S.view=saved?saved.view:!S.sharePending&&!readGradeAddress()&&!readLearningAddress()&&readHomeCopy(u.uid)?'home':'offline'; S.p=saved?{id:saved.id,lid:saved.lid,stage:saved.stage}:{}; await render(); booted=true;hideSplash();if(navigator.onLine)void refreshCurrentLesson();return; }
+      if(offlineFor()) { S.admin=false; S.profile=null; S.section='all'; const saved=offlineDestination(readLearningAddress()); if(saved)applyLearningFilters(saved); S.view=saved?saved.view:!S.sharePending&&!readGradeAddress()&&!readLearningAddress()&&readHomeCopy(u.uid)?'home':'offline'; S.p=saved?{id:saved.id,lid:saved.lid,stage:saved.stage}:{}; await render(); booted=true;hideSplash();if(navigator.onLine)void refreshCurrentLesson().then(refreshCoursePacks);return; }
       await loadProfile();
       const target=useShareTarget()||readLearningAddress(),stage=readGradeAddress();
       if (target) { applyLearningFilters(target);S.view=target.view;S.p={id:target.id,lid:target.lid,course:target.course,lesson:target.lesson}; } else if(stage&&(S.view==='auth'||hadCache&&!booted)){S.view='grades';S.p={stage};} else if (S.view==='auth') S.view='home';
@@ -876,7 +909,7 @@ F.onAuthStateChanged(auth, async u => {
   } else {
     try { localStorage.removeItem(CK); } catch (e) {}
     clearHomeCopy();
-    if(S.user?.uid)await offline.clear(S.user.uid).catch(()=>{});
+    if(S.user?.uid)await Promise.all([offline.clear(S.user.uid).catch(()=>{}),coursePacks.clear(S.user.uid).catch(()=>{})]);
     S.user = null; S.cached = false; S.profile = null; S.admin = false; S.ex=null; S.view = 'auth'; S.hist = []; S.p = {};
     if (!S.sharePending) S.sharePending = readShareAddress(location.href);
     await render();
