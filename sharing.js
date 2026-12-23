@@ -1,4 +1,3 @@
-import {groupTeachers,teacherAvatar} from './teacher-strip.js?v=teacher-filter-menu-2';
 const validId = id => typeof id === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(id);
 const kinds = { shareteacher:'teacher', sharedcourse:'course', sharedlesson:'course' };
 export function readShareAddress(address) {
@@ -88,17 +87,7 @@ export function makeSharing({F,S,esc,go}) {
     }catch(e){if(e?.code==='permission-denied')return null;throw e;}
   }
   function enrollmentNeeded(cid){return `<div class="card mut">اشترك في الكورس مجانًا الأول عشان تفتح الدرس المتشارك معاك.</div><button class="sec" type="button" data-act="shareCourseView" data-id="${esc(cid)}">افتح الكورس</button>`;}
-  async function profile() {
-    const userId=uid(),tid=S.p.id;
-    if(!userId || !validId(tid)) return unavail();
-    const courses=(await allPublished()).filter(c=>c.teacherUid===tid && c.published===true && schoolAllowed(c));
-    if(uid()!==userId || S.p.id!==tid || S.view!=='shareteacher') return '';
-    const label=courses.map(c=>publicName(c.teacherName)).find(Boolean);
-    const t=groupTeachers(courses)[0];
-    const header=`<div class="card shared-hero teacher-rail-profile">${t ? teacherAvatar(t) : ''}<div><div class="mut">صفحة المدرس · Bit by Bit</div><h2>${label?esc(label):'كورسات المدرس'}</h2>${courses.length?'<p class="mut">الكورسات المنشورة والمتاحة ليك.</p>':''}</div></div>`;
-    const tiles=courses.map(c=>`<div class="card"><bdi dir="auto"><b>${esc(c.title)}</b></bdi><p class="mut shared-clamp">${esc(c.description || '')}</p><button type="button" class="sec sm" data-act="shareCourseView" data-id="${esc(c.id)}">افتح الكورس</button></div>`).join('');
-    return header+(tiles||'<div class="card mut">مفيش كورسات منشورة ومتاحة لحسابك من المدرس ده.</div>')+returnHome;
-  }
+  const profile=()=>import('./learning-shared-teacher.js?v=1').then(m=>m.sharedTeacher({S,uid,validId,unavail,allPublished,schoolAllowed,publicName,esc,returnHome}));
   function shareCourseView(d) { if(validId(d.id)) go('sharedcourse',{id:d.id}); }
   async function shareOpen(d) {
     if(d.kind==='sharedlesson')return;

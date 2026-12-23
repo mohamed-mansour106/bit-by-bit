@@ -1,23 +1,26 @@
 // Keep one coherent offline shell per deployed app version. The worker fetches only static files.
-const VERSION = 'bbb-shell-home-grade-2';
+const VERSION = 'bbb-shell-learning-pilot-7';
 const root = new URL(self.registration.scope);
 const url = path => new URL(path, root).href;
 const shell = [
- './', './app.js?v=home-grade-2', './offline.js?v=red-back-4', './reader-recap.js?v=1',
- './growth-pilot.js?v=20261218a', './sharing.js?v=red-back-4', './home-walkthrough.js',
- './fb.js?v=teacher-dashboard-20261217', './firebase-config.js', './logo.js', './series.js',
- './teacher-dashboard.js?v=red-back-4', './teacher-strip.js?v=teacher-filter-menu-2',
+ './', './app.js?v=learning-pilot-7', './offline.js?v=learning-pilot-6', './reader-recap.js?v=1',
+ './growth-pilot.js?v=20261218a', './sharing.js?v=learning-pilot-4', './home-walkthrough.js',
+ './fb.js?v=teacher-dashboard-20261217', './firebase-config.js', './logo.js', './learning-offline-shelf.js?v=1', './learning-offline-lesson.js?v=1',
+ './teacher-dashboard.js?v=learning-pilot-4', './teacher-strip.js?v=teacher-filter-menu-2',
  './teacher-strip.css?v=teacher-filter-menu-2', './icon.svg', './manifest.webmanifest',
  'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js',
  'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js',
  'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js'
 ].map(url);
-const shellUrls = new Set(shell);
+// Static public app resources only. No authenticated responses, PDFs or media are cached here.
+const optional=['./exam.js?v=learning-pilot-7','./placement-listening-1-f20c4d93.mp3','./placement-listening-2-5dd76022.mp3','./grade-picker.js?v=1','./learning-offline-catalog.js?v=1','./learning-offline-mine.js?v=1','./learning-books.js?v=1','./learning-summaries.js?v=1','./hosted-data.js','./games.js?v=learning-pilot-3','./learning-game.js?v=1','./series.js','./learning-series.js?v=1','./learning-series-detail.js?v=2','./learning-episode.js?v=1'].map(url);
+const shellUrls = new Set([...shell,...optional]);
 self.addEventListener('install', event => {
  event.waitUntil((async()=>{
   const c=await caches.open(VERSION);
   try { await c.addAll(shell.map(href => new Request(href,{mode:'cors',cache:'reload',credentials:'omit'}))); }
   catch(e) { await caches.delete(VERSION); throw e; }
+  await Promise.allSettled(optional.map(href=>c.add(new Request(href,{cache:'reload',credentials:'omit'}))));
  })());
 });
 self.addEventListener('activate', event => {
@@ -66,6 +69,6 @@ self.addEventListener('fetch', event => {
   }
   const pinned=u.hostname==='www.gstatic.com'||u.pathname.startsWith(new URL('sdk/',root).pathname);
   if(cached&&(pinned||fallbackClients.has(event.clientId)))return cached;
-  try{return await fetch(r);}catch(e){if(cached)return cached;throw e;}
+  try{const fresh=await fetch(r);if(fresh.ok&&optional.includes(u.href))await c.put(u.href,fresh.clone()).catch(()=>{});return fresh;}catch(e){if(cached)return cached;throw e;}
  })());
 });

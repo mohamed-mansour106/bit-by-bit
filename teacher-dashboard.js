@@ -61,56 +61,14 @@ export function buildTeacherDashboard({F,S,esc,go,say,render}) {
   let activeDialog;
   let shownFollow;
   const error = msg => { throw new Error(msg); };
-  const views = {
-    async teacherlesson() {
-      const uid=await getTeacherPage('teacherlesson'); if (!uid) return authorized;
-      const cs=await mine(uid);
-      return heading('إضافة درس') + (cs.length ? `<div class="card"><form data-form="teacherLessonPick">${coursePicker(cs,'')}<button type="submit">افتح فورم الدرس الجديد</button></form></div>` : `<div class="card mut">اعمل كورس الأول عشان تضيف درس.</div>${nav('teach','رجوع للتدريس','sec back-nav')}`);
-    },
-    async teacherquiz() {
-      const uid = await getTeacherPage('teacherquiz'); if (!uid) return authorized;
-      const p = S.p, cs = await mine(uid), cid=cs.some(c=>c.id===p.course) ? p.course : cs[0]?.id;
-      const ls = cid ? (await list(col('courses',cid,'lessons'))).sort((a,b)=>(a.order||0)-(b.order||0)) : [];
-      const l = ls.find(x=>x.id===p.lesson) || ls[0];
-      if (!liveSession(uid) || S.p!==p) return '';
-      const original=String(l?.quizText || ''), rows = legacyRows(original);
-      openQuiz = l ? {uid,cid,lid:l.id,original} : undefined;
-      const pick = cs.length ? `<div class="card"><form class="dash-pickers">${coursePicker(cs,cid,'quizCourse')}${ls.length ? `<label>الدرس<select name="quizLesson" dir="auto">${ls.map(x=>option(x.id,x.title,l.id)).join('')}</select></label>` : '<p class="mut">الكورس ده لسه مفيهوش دروس.</p>'}</form></div>` : '<div class="card mut">اعمل كورس وفيه درس الأول.</div>';
-      const editor = l ? (rows ? `<div class="card">${original ? '<p class="dash-note">الدرس ده فيه اختبار بالفعل. الحفظ هيعدّل نفس الاختبار، مش هيعمل نسخة تانية.</p>' : ''}<form data-form="teacherQuizSave"><div class="dash-questions">${(rows.length ? rows : [undefined]).map(quizQuestion).join('')}</div>${formNote}<div class="row"><button type="submit">حفظ الاختبار</button><button type="button" class="sec" data-act="quizAddQuestion">+ سؤال</button></div><p class="mut">الطالب لازم يكون مشترك في الكورس عشان يحل.</p></form></div>` : `<div class="card">صيغة الاختبار القديم مش مناسبة للمحرر ده. افتح محرر الدرس عشان تعدّله من غير ما يفقد حاجة.<button class="sec" data-act="editlesson" data-id="${esc(cid)}" data-lid="${esc(l.id)}">افتح محرر الدرس</button></div>`) : '';
-      return heading('إضافة اختبار') + pick + editor;
-    },
-    async teacherfollowers() {
-      const uid=await getTeacherPage('teacherfollowers'); if (!uid) return authorized;
-      const rs=await list(col('teacherFollowers',uid,'entries'));
-      const names=rs.map(x=>noContact(x.displayName)).filter(Boolean).sort((a,b)=>a.localeCompare(b,'ar'));
-      const anon=rs.length-names.length;
-      return `${heading('الطلبة المتابعون')}<div class="card"><strong>${rs.length} متابع</strong><span class="tag">خاص بالمدرس</span><p class="mut">الاسم الظاهر للطلبة اللي اختاروا يشاركوه معاك بس. مفيش إيميلات أو أرقام.</p>${names.map(n=>`<div class="dash-line"><bdi dir="auto">${esc(n)}</bdi> <span class="tag">مشاركة الاسم</span></div>`).join('')}${anon ? `<div class="dash-line">${anon} بدون اسم</div>` : ''}${rs.length ? '' : '<p class="mut">لسه مفيش متابعين.</p>'}</div>`;
-    },
-    async studentfollows() {
-      const uid=getSelf(); if (!uid) return authorized;
-      const settings=await list(col('studentTeacherFollows',uid,'teachers'));
-      const rows=await Promise.all(settings.map(async s => {
-        let label='مدرس (الكورس مش متاح)';
-        try { const cs=await get(doc('courses',s.courseId)); if(cs.data()?.teacherUid===s.id) label=cs.data().teacherName || label; } catch(e) { if(e.code!=='permission-denied') throw e; }
-        return `<div class="card"><bdi dir="auto"><b>${esc(label)}</b></bdi><div class="row" style="margin-top:8px"><button class="sec" data-act="followManage" data-id="${esc(s.id)}">اخفي اسمي</button><button class="del" data-act="followRemove" data-id="${esc(s.id)}">إلغاء المتابعة</button></div></div>`;
-      }));
-      return '<h2>المدرسون اللي بتتابعهم</h2>' + (rows.join('') || '<div class="card mut">لسه مش بتتابع مدرسين. تقدر تتابع المدرس من صفحة الكورس.</div>');
-    },
-    async teacherlive() {
-      const uid=await getTeacherPage('teacherlive'); if (!uid) return authorized;
-      const [cs,rs]=await Promise.all([mine(uid),requestRows('teacherLiveRequests',uid)]);
-      const published=cs.filter(c=>c.published===true);
-      return `${heading('طلب كورس لايف')}${published.length ? `<div class="card"><form data-form="teacherLiveSave">${coursePicker(published,'')}<div class="dash-two"><label>اليوم والتاريخ<input type="date" name="date" required></label><label>وقت البداية<input type="time" name="time" required></label></div><div class="dash-two"><label>التوقيت<select name="zone">${Object.entries(ZONES).map(([k,v])=>option(k,v,'')).join('')}</select></label><label>مدة اللقاء<select name="duration">${[30,45,60,90].map(v=>option(v,`${v} دقيقة`,45)).join('')}</select></label></div><label>أهداف اللقاء<textarea name="goals" maxlength="600" required></textarea></label><p class="dash-note">الإدارة بتراجع الطلب الأول. الطلب مش حجز ومش بيبعت دعوة للطلبة.</p>${formNote}<button type="submit">ابعت طلب للإدارة</button></form></div>` : '<div class="card mut">طلبات اللايف متاحة للكورسات المنشورة بس.</div>'}<h3>طلباتي</h3>${rs.map(r=>`<div class="card">${formatLive(r)}</div>`).join('') || '<div class="card mut">لسه مفيش طلبات.</div>'}`;
-    },
-    async teacherrequestreview() {
-      const uid=await getAdmin(); if (!uid) return authorized;
-      const [live,services]=await Promise.all([requestRows('teacherLiveRequests'),requestRows('teacherServiceRequests')]);
-      if (!liveSession(uid)) return '';
-      const names=new Map(await Promise.all([...new Set([...live,...services].map(r=>r.teacherUid))].map(async uid=>[uid,noContact((await get(doc('users',uid))).data()?.name) || 'مدرس'])));
-      const who=r=>`<p class="mut">المدرس: <bdi dir="auto">${esc(names.get(r.teacherUid))}</bdi></p>`;
-      const action=(r,type,label,cls='sec')=>`<button class="${cls}" data-act="teacherReview" data-id="${esc(r.id)}" data-status="${type}">${label}</button>`;
-      return `${heading('طلبات المدرسين','admin','رجوع للإدارة')}<p class="mut">مراجعة داخلية فقط. مفيش حجز أو إعلان أو دفع من الصفحة دي.</p><h3>طلبات اللايف</h3>${live.map(r=>`<div class="card">${who(r)}${formatLive(r)}${r.status==='pending'?`<div class="row">${action(r,'approved','موافقة مبدئية')}${action(r,'declined','رفض','del')}</div>`:''}</div>`).join('') || '<div class="card mut">مفيش طلبات لايف.</div>'}<h3>خدمات المدرسين</h3>${services.map(r=>`<div class="card">${who(r)}<b>${esc(SERVICES[r.category])}</b> ${statusChip(r.status)}<p class="body dash-wrap">${esc(r.details)}</p>${r.status==='pending'?action(r,'reviewed','تمت المراجعة'):''}</div>`).join('') || '<div class="card mut">مفيش طلبات خدمات.</div>'}`;
-    }
+  const rememberQuiz = v=>{openQuiz=v;};
+  const views={
+    teacherlesson:()=>import('./learning-teacherlesson.js?v=1').then(m=>m.view({getTeacherPage,authorized,mine,heading,coursePicker,nav})),
+    teacherquiz:()=>import('./learning-teacherquiz.js?v=1').then(m=>m.view({S,getTeacherPage,authorized,mine,list,col,liveSession,legacyRows,rememberQuiz,heading,coursePicker,option,quizQuestion,formNote,esc})),
+    teacherfollowers:()=>import('./learning-teacherfollowers.js?v=1').then(m=>m.view({getTeacherPage,authorized,list,col,noContact,heading,esc})),
+    studentfollows:()=>import('./learning-studentfollows.js?v=1').then(m=>m.view({getSelf,authorized,list,col,get,doc,esc})),
+    teacherlive:()=>import('./learning-teacherlive.js?v=1').then(m=>m.view({getTeacherPage,authorized,mine,requestRows,heading,coursePicker,ZONES,option,formNote,formatLive})),
+    teacherrequestreview:()=>import('./learning-teacherrequestreview.js?v=1').then(m=>m.view({getAdmin,authorized,requestRows,liveSession,get,doc,noContact,esc,heading,formatLive,SERVICES,statusChip}))
   };
   function followControl(course) {
     const uid=S.user?.uid;

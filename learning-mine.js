@@ -1,0 +1,29 @@
+export async function myCoursesView({S,F,db,auth,colSnap,lessonsOf,eid,savedHtml,dashboard,esc,sharing,saveMineCopy,maySnapshot}) {
+  const uid=S.user.uid,params=S.p;
+  const scoped=maySnapshot&&!S.cached&&!S.admin&&auth.currentUser?.uid===uid&&S.profile?.role==='student';
+  const current=()=>S.view==='mine'&&S.p===params&&S.user?.uid===uid&&auth.currentUser?.uid===uid;
+  const get=scoped?F.getDocFromServer:F.getDoc;
+  const docs=async q=>scoped?(await F.getDocsFromServer(q)).docs.map(d=>({id:d.id,...d.data()})):await colSnap(q);
+  const readProfile=scoped?get(F.doc(db,'users',uid)).catch(()=>null):Promise.resolve(null);
+  const ens=await docs(F.query(F.collection(db,'enrollments'),F.where('uid','==',uid)));
+  const rows=[],courses=[];
+  for(const e of ens){
+    if(!current())return '';
+    const cs=await get(F.doc(db,'courses',e.courseId));
+    if(!cs.exists())continue;
+    const c=cs.data();
+    const [ls,pr]=await Promise.all([scoped?docs(F.collection(db,'courses',e.courseId,'lessons')):lessonsOf(e.courseId),get(F.doc(db,'progress',eid(e.courseId)))]);
+    const done=(pr.exists()?(pr.data().done||[]):[]).filter(d=>ls.some(l=>l.id===d)).length;
+    const pct=ls.length?Math.round(100*done/ls.length):0;
+    if(scoped&&c.published&&sharing.schoolAllowed(c))courses.push({name:String(c.title||'').slice(0,120),done,total:ls.length});
+    rows.push(`<div class="card click" data-act="course" data-id="${esc(e.courseId)}"><b>${esc(c.title)}</b><div class="bar"><i style="width:${pct}%"></i></div><div class="mut">${done} من ${ls.length} (${pct}%)</div></div>`);
+  }
+  const self=(await readProfile)?.data();
+  if(scoped&&current()&&self?.role==='student'&&self.schoolType===S.profile?.schoolType){
+    const saved=Array.isArray(self.saved)?self.saved.slice(0,100).map(x=>({name:String(x.title||'').slice(0,160),type:x.t})):[];
+    S.profile=self;
+    saveMineCopy(uid,{courses:courses.slice(0,60),saved,partial:courses.length>60});
+  }
+  const empty=!ens.length?'<div class="card mut">لسه ما اشتركتش في كورس. من تاب "الكورسات" اختار كورس واشترك مجاناً.</div>':'<div class="card mut">الكورسات اللي اشتركت فيها مش متاحة دلوقتي.</div>';
+  return savedHtml()+dashboard.manageLink()+'<h2>كورساتي</h2>'+(rows.join('')||empty);
+}

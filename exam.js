@@ -87,21 +87,40 @@ export function examResult(ex) {
   for (const k of ['reading', 'listening']) { const idx = Q.map((x, i) => x.sec === k ? i : -1).filter(i => i >= 0); skills[k] = { n: idx.length, ok: idx.filter(i => ex.picks[i] === Q[i].a).length }; }
   return { per, level, total, skills };
 }
-export function examView(S, esc) {
+const audioCopies=Object.freeze({
+  'https://github.com/mohamed-mansour106/bit-by-bit/releases/download/p8t1-videos/1-placement-listening-1.mp3': ['./placement-listening-1-f20c4d93.mp3',327405],
+  'https://github.com/mohamed-mansour106/bit-by-bit/releases/download/p8t1-videos/2-placement-listening-2.mp3': ['./placement-listening-2-5dd76022.mp3',316077]
+});
+export async function offlineExamReady(){
+  try{return (await Promise.all(Object.values(audioCopies).map(async ([path,bytes])=>{const r=await caches.match(new URL(path,location.href).href);return r?.ok===true&&Number(r.headers.get('content-length'))===bytes&&/^audio\/(mpeg|mp3)$/i.test(r.headers.get('content-type')||'');}))).every(Boolean);}catch{return false;}
+}
+const audioPlayback=new Map();
+async function localAudio(source){
+  if(audioPlayback.has(source))return audioPlayback.get(source);
+  const [path,bytes]=audioCopies[source]||[];if(!path)return null;
+  const load=(async()=>{try{const r=await caches.match(new URL(path,location.href).href),data=await r?.arrayBuffer();if(data?.byteLength!==bytes)return null;return URL.createObjectURL(new Blob([data],{type:'audio/mpeg'}));}catch{return null;}})();
+  audioPlayback.set(source,load);if(!await load)audioPlayback.delete(source);return load;
+}
+export async function examView(S, esc, offline=false) {
+  const unavailable='<div class="card mut" role="status">ملفات الاستماع لسه ما اتحفظتش. افتح التطبيق بالنت وجرب تاني قبل ما تبدأ الاختبار أوفلاين.</div>';
+  const banner=offline?'<div class="card mut" role="status" data-exam-offline>الاختبار والصوت محفوظين على الجهاز. النتيجة محلية.</div>':'';
+  const resultKey=S.user?.uid?'bbb_exam_'+S.user.uid:null;
+  if(offline&&!await offlineExamReady())return unavailable;
   const ex = S.ex;
   if (!ex) {
-    let last = ''; try { const r = JSON.parse(localStorage.getItem('bbb_exam') || 'null'); if (r) last = `<div class="mut">آخر نتيجة ليك: ${esc(r.level)} (${r.total} من ${Q.length})</div>`; } catch (e) { /* no saved result */ }
-    return `<h2>📝 English Exam</h2><div class="card"><b>اختبار تحديد مستواك في الإنجليزي</b><div class="body">${GN} سؤال قواعد ومفردات بتتدرج من سهل لصعب (من A1 لحد C1)، وبعدهم قسم قراءة (نصين) وقسم استماع (مقطعين صوت). اختار الإجابة الصح لكل سؤال، ومفيش وقت محدد. في الآخر هتعرف مستواك بحسب CEFR وإيه الكورسات المناسبة ليك.</div>${last}<button style="display:block;margin:14px auto 0" data-act="examstart">ابدأ الاختبار</button></div><button class="sec back-nav" data-act="nav" data-v="home" data-reset="1" style="margin-top:8px">رجوع للأقسام</button>`;
+    let last = ''; try { const r = JSON.parse((resultKey&&localStorage.getItem(resultKey))||(!offline&&localStorage.getItem('bbb_exam'))||'null'); if (r) last = `<div class="mut">آخر نتيجة ليك: ${esc(r.level)} (${r.total} من ${Q.length})</div>`; } catch (e) { /* no saved result */ }
+    return banner+`<h2>📝 English Exam</h2><div class="card"><b>اختبار تحديد مستواك في الإنجليزي</b><div class="body">${GN} سؤال قواعد ومفردات بتتدرج من سهل لصعب (من A1 لحد C1)، وبعدهم قسم قراءة (نصين) وقسم استماع (مقطعين صوت). اختار الإجابة الصح لكل سؤال، ومفيش وقت محدد. في الآخر هتعرف مستواك بحسب CEFR وإيه الكورسات المناسبة ليك.</div>${last}<button style="display:block;margin:14px auto 0" data-act="examstart">ابدأ الاختبار</button></div><button class="sec back-nav" data-act="nav" data-v="home" data-reset="1" style="margin-top:8px">رجوع للأقسام</button>`;
   }
   if (ex.done) {
     const r = examResult(ex);
-    try { localStorage.setItem('bbb_exam', JSON.stringify({ level: r.level, total: r.total })); } catch (e) { /* ignore */ }
+    try { if(resultKey)localStorage.setItem(resultKey, JSON.stringify({ level: r.level, total: r.total })); } catch (e) { /* ignore */ }
     const inf = INFO[r.level];
     const rows = LEVELS.map(L => `<div class="row" style="justify-content:space-between"><span>${L}</span><span>${r.per[L].ok} من ${r.per[L].n}</span></div>`).join('');
-    return `<h2>📝 نتيجة الاختبار</h2><div class="card"><div class="msg good" style="text-align:center;font-size:20px">مستواك: <b>${esc(r.level)}</b> (${esc(inf[0])})</div><div class="body">${esc(inf[1])}</div><div class="mut">الدرجة الكلية: ${r.total} من ${Q.length}</div></div><div class="card"><h3 style="margin-top:0">تفاصيل كل مستوى</h3>${rows}</div><div class="card"><h3 style="margin-top:0">مهارات القراءة والاستماع</h3><div class="row" style="justify-content:space-between"><span>📖 القراءة</span><span>${r.skills.reading.ok} من ${r.skills.reading.n}</span></div><div class="row" style="justify-content:space-between"><span>🎧 الاستماع</span><span>${r.skills.listening.ok} من ${r.skills.listening.n}</span></div><div class="mut">المستوى محسوب من كل الأسئلة (قواعد وقراءة واستماع). لو درجة القراءة أو الاستماع أقل من نص، اشتغل عليهم بقسم مهارات اللغة.</div></div><button data-act="examstart" style="display:block;margin:10px auto">اعمل الاختبار تاني</button><button class="sec" data-act="nav" data-v="home" data-reset="1" style="display:block;margin:6px auto">اختار كورس مناسب</button>`;
+    return banner+`<h2>📝 نتيجة الاختبار</h2><div class="card"><div class="msg good" style="text-align:center;font-size:20px">مستواك: <b>${esc(r.level)}</b> (${esc(inf[0])})</div><div class="body">${esc(inf[1])}</div><div class="mut">الدرجة الكلية: ${r.total} من ${Q.length}</div></div><div class="card"><h3 style="margin-top:0">تفاصيل كل مستوى</h3>${rows}</div><div class="card"><h3 style="margin-top:0">مهارات القراءة والاستماع</h3><div class="row" style="justify-content:space-between"><span>📖 القراءة</span><span>${r.skills.reading.ok} من ${r.skills.reading.n}</span></div><div class="row" style="justify-content:space-between"><span>🎧 الاستماع</span><span>${r.skills.listening.ok} من ${r.skills.listening.n}</span></div><div class="mut">المستوى محسوب من كل الأسئلة (قواعد وقراءة واستماع). لو درجة القراءة أو الاستماع أقل من نص، اشتغل عليهم بقسم مهارات اللغة.</div></div><button data-act="examstart" style="display:block;margin:10px auto">اعمل الاختبار تاني</button><button class="sec" data-act="nav" data-v="home" data-reset="1" style="display:block;margin:6px auto">اختار كورس مناسب</button>`;
   }
-  const q = Q[ex.i], pct = Math.round(ex.i / Q.length * 100);
-  return `<h2>📝 English Exam</h2><div class="mut">سؤال ${ex.i + 1} من ${Q.length}</div><div style="background:#2b3646;border-radius:6px;height:8px;margin:6px 0 12px"><div style="background:#4cc38a;height:8px;border-radius:6px;width:${pct}%"></div></div><div class="card">${q.sec ? `<div class="mut">${q.sec === 'reading' ? '📖 قسم القراءة: اقرا النص وجاوب' : '🎧 قسم الاستماع: اسمع المقطع (تقدر تسمعه أكتر من مرة) وجاوب'}</div>` : ''}${q.tx ? `<div dir="ltr" style="text-align:left;background:#1d2733;border-radius:8px;padding:10px;margin:8px 0;line-height:1.6">${esc(q.tx)}</div>` : ''}${q.au ? `<audio controls preload="auto" src="${esc(q.au)}" style="width:100%;margin:8px 0"></audio>` : ''}<div dir="ltr" style="text-align:left;font-size:18px;margin-bottom:10px"><b>${esc(q.q)}</b></div>` +
+  const q = Q[ex.i], pct = Math.round(ex.i / Q.length * 100), audioUrl=q.au?(offline?await localAudio(q.au):q.au):null;
+  if(q.au&&!audioUrl)return unavailable;
+  return banner+`<h2>📝 English Exam</h2><div class="mut">سؤال ${ex.i + 1} من ${Q.length}</div><div style="background:#2b3646;border-radius:6px;height:8px;margin:6px 0 12px"><div style="background:#4cc38a;height:8px;border-radius:6px;width:${pct}%"></div></div><div class="card">${q.sec ? `<div class="mut">${q.sec === 'reading' ? '📖 قسم القراءة: اقرا النص وجاوب' : '🎧 قسم الاستماع: اسمع المقطع (تقدر تسمعه أكتر من مرة) وجاوب'}</div>` : ''}${q.tx ? `<div dir="ltr" style="text-align:left;background:#1d2733;border-radius:8px;padding:10px;margin:8px 0;line-height:1.6">${esc(q.tx)}</div>` : ''}${audioUrl ? `<audio controls preload="auto" src="${esc(audioUrl)}" style="width:100%;margin:8px 0"></audio>` : ''}<div dir="ltr" style="text-align:left;font-size:18px;margin-bottom:10px"><b>${esc(q.q)}</b></div>` +
     q.o.map((t, oi) => `<button class="sec" dir="ltr" data-act="exampick" data-i="${oi}" style="display:block;width:100%;text-align:left;margin:6px 0">${esc(t)}</button>`).join('') + `</div>` +
     (ex.i > 0 ? `<button class="sec back-nav" data-act="examback">السؤال اللي فات</button>` : '');
 }
