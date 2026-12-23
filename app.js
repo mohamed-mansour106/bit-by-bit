@@ -153,7 +153,7 @@ function updateGradeAddress(view,p,viaBack){
     u.searchParams.delete('stage');history.replaceState(history.state,'',u);
   }
 }
-const learningKeys=['open','c','l','level','grade'];
+const learningKeys=['open','c','l','level','grade','staff'];
 const detailViews=['course','lesson','quiz','offlineLesson','editcourse','editlesson','cert'];
 const simpleViews=['mine','offline','games','exam','teach','teacherlesson','teacherfollowers','teacherlive','teacherrequestreview','studentfollows','admin'];
 const singleCourseViews=['course','editcourse','cert'];
@@ -161,7 +161,7 @@ const selectCourseViews=['stats','teacherquiz'];
 const shareViews=['shareteacher','sharedcourse','sharedlesson'];
 const isSavedView=v=>v==='offline'||v==='offlineLesson';
 const readSavedTarget=()=>{const t=readLearningAddress();return t&&['lesson','offlineLesson'].includes(t.view)?{view:'offlineLesson',id:t.id,lid:t.lid}:t?.view==='offline'?t:null;};
-const learningViews=[...detailViews,...simpleViews,'list','books','sums','game','series','episode','stats','teacherquiz'];
+const learningViews=[...detailViews,...simpleViews,'faculty','list','books','sums','game','series','episode','stats','teacherquiz'];
 const bookStages=['primary','prep','secondary'];
 const validLearnId=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(id);
 const validSection=k=>k==='none'||Object.hasOwn(SEC,k);
@@ -171,6 +171,9 @@ function readLearningAddress(){
   const u=new URL(location.href),v=u.searchParams.getAll('open'),c=u.searchParams.getAll('c'),l=u.searchParams.getAll('l'),level=u.searchParams.getAll('level'),grade=u.searchParams.getAll('grade');
   if(['teacher','course','lesson','stage'].some(k=>u.searchParams.has(k))||v.length!==1||!learningViews.includes(v[0])||level.length>1||grade.length>1)return null;
   const [view]=v, [k]=level, g=grade[0]||'all';
+  const staff=u.searchParams.getAll('staff');
+  if(view==='faculty')return !c.length&&!l.length&&!level.length&&!grade.length&&staff.length<=1&&(!staff.length||/^[a-z]{2,20}$/.test(staff[0]))?{view,staff:staff[0]}:null;
+  if(staff.length)return null;
   if(detailViews.includes(view)){
     if(level.length||grade.length||c.length!==1||!validLearnId(c[0]))return null;
     if(singleCourseViews.includes(view))return l.length===0?{view,id:c[0]}:null;
@@ -203,6 +206,7 @@ function learningURL(view,p,u){
   if(view==='episode'&&(!validLearnId(p.id)||!/^[1-9][0-9]{0,2}$/.test(p.lid)))return false;
   if(view==='series'&&p.id&&!validLearnId(p.id))return false;
   u.searchParams.set('open',view);u.hash='';
+  if(view==='faculty'&&/^[a-z]{2,20}$/.test(p.staff||''))u.searchParams.set('staff',p.staff);
   if(detailViews.includes(view)){u.searchParams.set('c',p.id);if(!singleCourseViews.includes(view))u.searchParams.set('l',p.lid);}
   if(view==='game'||view==='episode'){u.searchParams.set('c',p.id);u.searchParams.set('l',p.lid);}
   if(view==='series'&&p.id)u.searchParams.set('c',p.id);
@@ -247,11 +251,11 @@ function go(view, p, viaBack) {
   render();
 }
 function useShareTarget() { const target=S.sharePending; S.sharePending=null; return target; }
-function afterSignIn() { const target=useShareTarget()||readLearningAddress(), stage=readGradeAddress(); if(target){applyLearningFilters(target);go(target.view,{id:target.id,lid:target.lid,course:target.course,lesson:target.lesson},true);} else if(stage&&!offlineFor())go('grades',{stage},true);else go('home'); }
+function afterSignIn() { const target=useShareTarget()||readLearningAddress(), stage=readGradeAddress(); if(target){applyLearningFilters(target);go(target.view,{id:target.id,lid:target.lid,course:target.course,lesson:target.lesson,staff:target.staff},true);} else if(stage&&!offlineFor())go('grades',{stage},true);else go('home'); }
 window.addEventListener('popstate',()=>{
   if(!S.user||S.cached)return;
   if(offlineFor()){const saved=offlineDestination(readLearningAddress());S.hist=[];if(saved){applyLearningFilters(saved);go(saved.view,{id:saved.id,lid:saved.lid,stage:saved.stage},true);}else if(!readLearningAddress()&&!readGradeAddress()&&!readShareAddress(location.href)&&readHomeCopy(S.user.uid)){S.section='all';go('home',{},true);}else{S.view='offline';S.p={};render();}return;}
-  const learn=readLearningAddress()||readShareAddress(location.href); if(learn){applyLearningFilters(learn);S.hist=[];go(learn.view,{id:learn.id,lid:learn.lid,course:learn.course,lesson:learn.lesson},true);return;}
+  const learn=readLearningAddress()||readShareAddress(location.href); if(learn){applyLearningFilters(learn);S.hist=[];go(learn.view,{id:learn.id,lid:learn.lid,course:learn.course,lesson:learn.lesson,staff:learn.staff},true);return;}
   const prev=history.state?.bbbLearnFrom;if(prev&&['home','mine'].includes(prev.view)&&!readGradeAddress()){S.section=prev.section;S.grade=prev.grade;S.hist=[];go(prev.view,{},true);return;}
   const stage=readGradeAddress();
   if(stage){S.hist=[];go('grades',{stage},true);}
@@ -384,6 +388,7 @@ function redesignedHome(n, next, support, rail) {
   const nextTile = next ? `<button type="button" class="bbb-home-next" data-act="lesson" data-id="${esc(next.cid)}" data-lid="${esc(next.lid)}"><span>${homeIcon('play')}</span><span><b>الدرس التالي</b><small dir="auto">${esc(next.title)}</small></span></button>` : `<button type="button" class="bbb-home-next" data-act="nav" data-v="mine"><span>${homeIcon('play')}</span><span><b>كورساتي</b><small>تابع دروسك وتقدّمك</small></span></button>`;
   const feature = (view,label,icon,{sub='',action='nav',wide=false}={}) => `<button type="button" class="${wide?'bbb-home-next':'bbb-home-tile'} bbb-home-feature" data-act="${action}" data-v="${view}"><span>${homeIcon(icon)}</span><span class="bbb-feature-label"><b>${label}</b>${sub?`<small dir="auto">${sub}</small>`:''}</span></button>`;
   return `<main class="bbb-home"><section class="bbb-home-hero" aria-labelledby="bbb-home-title"><div><p class="bbb-home-tag">الصفحة الرئيسية</p><h1 id="bbb-home-title">الإنجليزي أسهل مع <bdi>Bit by Bit</bdi></h1><p>اختار صفك، اتفرّج على الدرس وجرّب نفسك بعده.</p><a class="bbb-home-cta" href="#bbb-home-stages">اختار صفك</a></div>${homeArt(0,true)}</section>
+    <section class="card"><div class="row"><div><b>المدرّسون</b><small class="mut" style="display:block">فريق التعلّم الافتراضي</small></div><button type="button" class="sec" data-act="nav" data-v="faculty">شوف المدرّسين</button></div></section>
     <section aria-labelledby="bbb-home-stages"><div class="bbb-home-heading"><h2 id="bbb-home-stages" tabindex="-1">المراحل التعليمية</h2><small>إنجليزي للمدارس المصرية</small></div><div class="bbb-home-stages">${homeStages.map(stage).join('')}</div></section>
     <section aria-labelledby="bbb-home-continue"><div class="bbb-home-heading"><h2 id="bbb-home-continue">أكمل التعلّم</h2><a href="#bbb-home-features">كل الخصائص</a></div>${nextTile}<div class="bbb-home-shortcuts">${tile('books','الكتب','book')}${tile('sums','الملخصات','note')}${tile('games','الألعاب','game')}${!S.cached&&!offlineFor()?tile('offline','دروسي أوفلاين','download'):''}</div></section>
     <section aria-labelledby="bbb-home-features"><div class="bbb-home-heading"><h2 id="bbb-home-features" tabindex="-1">كل الخصائص</h2></div><div class="bbb-home-features">${feature('skills',SEC.skills,'skills',{action:'section',sub:`${n('skills')} كورس`})}${feature('series','المسلسلات','series')}${n('none')?feature('none','كورسات تانية','book',{action:'section',sub:`${n('none')} كورس`}):''}${feature('exam','اختبار تحديد المستوى','exam',{sub:'English Exam',wide:true})}</div>${rail}${support}${watchAndFollow()}</section></main>`;
@@ -609,7 +614,7 @@ async function refreshCoursePacks(){
 const vMine=()=>import('./learning-mine.js?v=1').then(m=>m.myCoursesView({S,F,db,auth,colSnap,lessonsOf,eid,savedHtml,dashboard,esc,sharing,saveMineCopy,maySnapshot:!offlineFor()}));
 const vBooks=()=>import('./learning-books.js?v=1').then(m=>m.booksView({S,SEC,GR,mySt,soon,stBar,linkRow,offline:offlineFor()}));
 const vSums=()=>import('./learning-summaries.js?v=1').then(m=>m.summariesView({S,SEC,GR,mySt,soon,stBar,linkRow,esc,safeUrl,mobilePdfLabel,starBtn,offline:offlineFor()}));
-const VIEWS = { ...dashboard.views, offline: async () => offline.shelf(await coursePacks.list().catch(()=>[])), offlineLesson: () => offlineFor()?offline.page(S.p.id,S.p.lid,dlgHtml):'<div class="card mut">بنتأكد إن الدرس متاح لحسابك…</div>', shareteacher: sharing.profile, sharedcourse: () => vCourse(true), sharedlesson: () => vLesson(true), exam: async () => (await examModule()).examView(S,esc,offlineFor()), games: async () => (await gamesModule()).vGames(S), game: async () => {const p=S.p;const [core,view]=await Promise.all([gamesModule(),import('./learning-game.js?v=1')]);if(S.view!=='game'||S.p!==p)return '';core.openGame(p,{S,go,render,markStudyDay});return view.vGame(S);}, series: vSeries, episode:vEpisode, sums: vSums, books: vBooks, stats: vStats, cert: vCert, home: vHome, list: vHome, grades: vGrades, course: vCourse, lesson: vLesson, quiz: () => import('./learning-quiz.js?v=1').then(m=>m.quizView({S,F,db,eid,esc,parseQuiz,loadQuizAccess})), mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
+const VIEWS = { ...dashboard.views, offline: async () => offline.shelf(await coursePacks.list().catch(()=>[])), offlineLesson: () => offlineFor()?offline.page(S.p.id,S.p.lid,dlgHtml):'<div class="card mut">بنتأكد إن الدرس متاح لحسابك…</div>', shareteacher: sharing.profile, sharedcourse: () => vCourse(true), sharedlesson: () => vLesson(true), exam: async () => (await examModule()).examView(S,esc,offlineFor()), games: async () => (await gamesModule()).vGames(S), game: async () => {const p=S.p;const [core,view]=await Promise.all([gamesModule(),import('./learning-game.js?v=1')]);if(S.view!=='game'||S.p!==p)return '';core.openGame(p,{S,go,render,markStudyDay});return view.vGame(S);}, series: vSeries, episode:vEpisode, sums: vSums, books: vBooks, stats: vStats, cert: vCert, home: vHome, list: vHome, grades: vGrades, faculty: async()=>{const staff=S.p.staff;const {facultyPage}=await import('./virtual-teachers.js?v=1');return facultyPage(staff);}, course: vCourse, lesson: vLesson, quiz: () => import('./learning-quiz.js?v=1').then(m=>m.quizView({S,F,db,eid,esc,parseQuiz,loadQuizAccess})), mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
 
 let renderTicket = 0;
 async function render() {
@@ -905,7 +910,7 @@ F.onAuthStateChanged(auth, async u => {
       if(offlineFor()) { S.admin=false; S.profile=null; S.section='all'; const saved=offlineDestination(readLearningAddress()); if(saved)applyLearningFilters(saved); S.view=saved?saved.view:!S.sharePending&&!readGradeAddress()&&!readLearningAddress()&&readHomeCopy(u.uid)?'home':'offline'; S.p=saved?{id:saved.id,lid:saved.lid,stage:saved.stage}:{}; await render(); booted=true;hideSplash();if(navigator.onLine)void refreshCurrentLesson().then(refreshCoursePacks);return; }
       await loadProfile();
       const target=useShareTarget()||readLearningAddress(),stage=readGradeAddress();
-      if (target) { applyLearningFilters(target);S.view=target.view;S.p={id:target.id,lid:target.lid,course:target.course,lesson:target.lesson}; } else if(stage&&(S.view==='auth'||hadCache&&!booted)){S.view='grades';S.p={stage};} else if (S.view==='auth') S.view='home';
+      if (target) { applyLearningFilters(target);S.view=target.view;S.p={id:target.id,lid:target.lid,course:target.course,lesson:target.lesson,staff:target.staff}; } else if(stage&&(S.view==='auth'||hadCache&&!booted)){S.view='grades';S.p={stage};} else if (S.view==='auth') S.view='home';
       try { localStorage.setItem(CK, JSON.stringify({ uid: u.uid, email: u.email, name: u.displayName, profile: S.profile, admin: S.admin })); } catch (e) {}
     } catch (e) { console.error(e); if (!hadCache) { S.msg = errText(e); S.good = false; } }
     const busy = !['shareteacher','sharedcourse','sharedlesson'].includes(S.view) && hadCache && booted && (window.scrollY > 5 || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || ''));

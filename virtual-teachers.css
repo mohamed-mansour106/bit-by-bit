@@ -1,0 +1,36 @@
+.bbb-virtual-directory{--mut:#bdcce7;--border:#384a72;--surface:#182643;padding:0 0 15px}.bbb-virtual-directory .label{font-size:.69rem;border-radius:16px;background:#4a356c;color:#f1e2ff;padding:4px 8px;display:inline-block}
+.bbb-virtual-directory .lead,.bbb-virtual-directory .person{background:radial-gradient(ellipse at 5% 40%,#7955b0,#37215a 76%);border:1px solid #795caa;border-radius:18px;padding:13px 11px;display:grid;grid-template-columns:minmax(0,1fr) 91px;gap:6px;align-items:center}
+.bbb-virtual-directory .lead h1,.bbb-virtual-directory .person h1{margin:3px 0;font-size:1.27rem;line-height:1.2}
+.bbb-virtual-directory .lead p,.bbb-virtual-directory .person p,.bbb-virtual-directory .bio p,.bbb-virtual-directory .content p{margin:5px 0;color:#e1d9f1;font-size:.79rem;line-height:1.45}
+.bbb-virtual-directory .eyebrow{font-weight:700;color:#d6ecfa!important;font-size:.73rem!important}
+.bbb-virtual-directory .face-pair{height:75px;position:relative}
+.bbb-virtual-directory .face-pair img{width:50px;height:50px;border:2px solid #c0ace3;object-fit:cover;border-radius:50%;position:absolute;inset-inline-start:3px;top:1px}
+.bbb-virtual-directory .face-pair img+img{inset-inline-start:36px;top:23px}
+.bbb-virtual-directory .section-title{font-size:.96rem;margin:13px 0 7px}
+.bbb-virtual-directory .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.bbb-virtual-directory .tile{display:grid;grid-template-columns:1fr;position:relative;justify-items:center;text-align:center;text-decoration:none;border:1px solid var(--border);border-radius:14px;overflow:hidden;color:inherit;background:#172441;min-width:0}
+.bbb-virtual-directory .tile-art{width:100%;display:flex;justify-content:center;padding:6px 0 3px;background:radial-gradient(ellipse at center,#49609b,#213158 77%)}
+.bbb-virtual-directory .tile:nth-child(even) .tile-art{background:radial-gradient(ellipse at center,#685496,#32264f 77%)}
+.bbb-virtual-directory .tile img,.bbb-virtual-directory .portrait img{display:block;border-radius:50%;border:2px solid #a5b5e0;object-fit:cover}
+.bbb-virtual-directory .tile-copy{display:grid;justify-items:center;padding:3px 3px 6px;gap:2px;min-height:52px;width:100%;line-height:1.24}
+.bbb-virtual-directory .tile strong{font-size:.9rem}
+.bbb-virtual-directory .tile-copy span{font-size:.73rem;color:#eceefa;overflow-wrap:anywhere}
+.bbb-virtual-directory .tile-copy small{font-size:.63rem;color:#adc6e7}
+.bbb-virtual-directory .chev{position:absolute;top:4px;inset-inline-end:8px;color:#dfc9ff;font-size:1.13rem}
+.bbb-virtual-directory .tile:focus-visible,.bbb-virtual-directory .back:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.bbb-virtual-directory .back{display:inline-flex;color:#f3f6fc;align-items:center;min-height:42px;padding:5px 8px;border:1px solid #53688b;border-radius:9px;background:#233557;margin-bottom:8px;text-decoration:none;font-size:.79rem}
+.bbb-virtual-directory .person{grid-template-columns:108px minmax(0,1fr);text-align:right;gap:11px;padding:14px}
+.bbb-virtual-directory .person h1{font-size:1.55rem}
+.bbb-virtual-directory .person h2,.bbb-virtual-directory .bio h2,.bbb-virtual-directory .content h2{font-size:.98rem;margin:4px 0}
+.bbb-virtual-directory .bio,.bbb-virtual-directory .content{border:1px solid var(--border);border-radius:14px;padding:12px;margin:9px 0;background:#172441}
+.bbb-virtual-directory .bio:has(img){display:flex;align-items:center;justify-content:space-between;gap:12px}
+.bbb-virtual-directory .bio img{object-fit:contain}
+.bbb-virtual-directory .bio p,.bbb-virtual-directory .content p,.bbb-virtual-directory .hint{color:var(--mut)}
+.bbb-virtual-directory .hint{font-size:.75rem;line-height:1.5}
+.bbb-virtual-directory .portrait{align-self:center}
+.bbb-virtual-directory .portrait img{border-color:#d3bff2;background:#8496ba}
+@media(min-width:580px){
+.bbb-virtual-directory .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.bbb-virtual-directory .tile img{width:75px;height:75px}
+.bbb-virtual-directory .lead{grid-template-columns:1fr 115px}
+.bbb-virtual-directory .lead h1{font-size:1.65rem}}
