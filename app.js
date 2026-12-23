@@ -38,13 +38,42 @@ const offlineLaunch=document.querySelector('meta[name=bbb-offline-launch]')?.con
 let linkStatus = !navigator.onLine || offlineLaunch ? 'offline' : 'online';
 let refreshSerial = 0;
 const offlineFor = () => linkStatus !== 'online';
+const homeRoot=()=>S.view==='home'&&S.section==='all'&&!S.sharePending;
+const HOME_CACHE='bbb_readonly_student_home_v1', HOME_TTL=7*86400000;
+const stageKeys=['foundation','primary','prep','secondary'];
+function clearHomeCopy(){try{localStorage.removeItem(HOME_CACHE);}catch{}}
+function readHomeCopy(uid){
+  if(!uid||S.cached||auth.currentUser?.uid!==uid)return null;
+  try{
+    const x=JSON.parse(localStorage.getItem(HOME_CACHE)||'null');
+    if(x?.uid!==uid||!Number.isSafeInteger(x?.at)||x.at>Date.now()||x.at<=Date.now()-HOME_TTL||!stageKeys.every(k=>Number.isSafeInteger(x.counts?.[k])&&x.counts[k]>=0))return null;
+    return x;
+  }catch{return null;}
+}
+function saveHomeCopy(uid, visible){
+  if(!uid||S.cached||S.admin||S.user?.uid!==uid||auth.currentUser?.uid!==uid||!homeRoot()||offlineFor()||!navigator.onLine)return;
+  const counts=Object.fromEntries(stageKeys.map(k=>[k,visible.filter(c=>c.section===k).length]));
+  try{localStorage.setItem(HOME_CACHE,JSON.stringify({uid,at:Date.now(),counts}));}catch{}
+}
 function offlineCard(){return `<div class="card"><button type="button" class="sec" data-act="nav" data-v="offline">دروسي أوفلاين</button><div class="mut">راجع الدروس اللي فتحتها على الجهاز ده.</div></div>`;}
 async function refreshCurrentLesson(){
   const maybe=S.p, sourceView=S.view, n=++refreshSerial;
   const startedFromOffline=offlineFor();
   if(!auth.currentUser||S.cached||!navigator.onLine)return;
   if(sourceView!=='offlineLesson'&&sourceView!=='lesson'){
-    try{await F.getDocFromServer(F.doc(db,'users',auth.currentUser.uid));if(n===refreshSerial&&navigator.onLine){if(!S.profile)await loadProfile();if(n!==refreshSerial)return;linkStatus='online';if(S.p===maybe&&S.view===sourceView)await render();}}catch(_){}return;
+    const uid=auth.currentUser.uid, savedHome=homeRoot();
+    const current=()=>n===refreshSerial&&navigator.onLine&&auth.currentUser?.uid===uid&&S.user?.uid===uid;
+    const removeIfCurrent=()=>{if(savedHome&&current()){clearHomeCopy();if(S.p===maybe&&homeRoot())void render();}};
+    try{
+      const profile=await F.getDocFromServer(F.doc(db,'users',uid));
+      if(!current())return;
+      if(savedHome&&(!profile.exists()||profile.data()?.role!=='student'))removeIfCurrent();
+      if(!S.profile)await loadProfile();
+      else if(savedHome&&profile.exists())S.profile=profile.data();
+      if(!current())return;
+      linkStatus='online';
+      if(S.p===maybe&&S.view===sourceView)await render();
+    }catch(e){if(['permission-denied','unauthenticated'].includes(e?.code))removeIfCurrent();}return;
   }
   const uid=auth.currentUser.uid,{id:cid,lid}=maybe;
   async function revoke(){await offline.erase(cid,lid).catch(()=>{});linkStatus='online';go('offline');say('الدرس ده مش متاح لحسابك دلوقتي. النسخة المحفوظة اتمسحت.');return render();}
@@ -60,7 +89,7 @@ async function refreshCurrentLesson(){
     go('lesson',maybe,true);
   }catch(e){if(e?.code==='permission-denied'&&current())return revoke();}
 }
-window.addEventListener('offline',()=>{linkStatus='offline';refreshSerial++;if(['lesson','sharedlesson'].includes(S.view))go('offlineLesson',S.p,true);else if(S.user&&!S.cached)go('offline',{},true);else render();});
+window.addEventListener('offline',()=>{linkStatus='offline';refreshSerial++;if(['lesson','sharedlesson'].includes(S.view))go('offlineLesson',S.p,true);else if(homeRoot()&&readHomeCopy(S.user?.uid))render();else if(S.user&&!S.cached)go('offline',{},true);else render();});
 window.addEventListener('online',()=>{if(!offlineFor())return;if(!auth.currentUser){linkStatus='online';render();return;}linkStatus='restoring';refreshCurrentLesson();for(const ms of [3500,9000])setTimeout(()=>{if(navigator.onLine&&linkStatus==='restoring')refreshCurrentLesson();},ms);});
 window.addEventListener('focus',()=>{if(navigator.onLine&&offlineFor())refreshCurrentLesson();});
 
@@ -90,16 +119,38 @@ function errText(e) {
 }
 
 function say(text, good) { S.msg = text; S.good = !!good; }
+function readGradeAddress(){
+  const u=new URL(location.href), stages=u.searchParams.getAll('stage');
+  if(['teacher','course','lesson'].some(k=>u.searchParams.has(k)))return null;
+  return stages.length===1&&stageKeys.includes(stages[0])?stages[0]:null;
+}
+function updateGradeAddress(view,p,viaBack){
+  const u=new URL(location.href);
+  if(view==='grades'&&stageKeys.includes(p.stage)){
+    if(readGradeAddress()===p.stage)return;
+    u.searchParams.set('stage',p.stage);u.hash='';
+    if(viaBack)history.replaceState(history.state,'',u);
+    else history.pushState({...history.state,bbbGrade:true},'',u);
+  }else if(u.searchParams.has('stage')){
+    u.searchParams.delete('stage');history.replaceState(history.state,'',u);
+  }
+}
 function go(view, p, viaBack) {
   S.hist = S.hist || [];
   if (view === 'auth') S.hist = [];
   else if (!viaBack && S.view && S.view !== 'auth' && (S.view !== view || JSON.stringify(S.p || {}) !== JSON.stringify(p || {}))) { S.hist.push({ v: S.view, p: S.p }); if (S.hist.length > 40) S.hist.shift(); }
   S.view = view; S.p = p || {}; S.msg = '';
-  if (view !== 'auth') updateShareAddress(view,S.p.id,S.p.lid);
+  if (view !== 'auth'){updateShareAddress(view,S.p.id,S.p.lid);updateGradeAddress(view,S.p,viaBack);}
   render();
 }
 function useShareTarget() { const target=S.sharePending; S.sharePending=null; return target; }
-function afterSignIn() { const target=useShareTarget(); if(target) go(target.view,{id:target.id,lid:target.lid},true); else go('home'); }
+function afterSignIn() { const target=useShareTarget(), stage=readGradeAddress(); if(target) go(target.view,{id:target.id,lid:target.lid},true); else if(stage&&!offlineFor())go('grades',{stage},true);else go('home'); }
+window.addEventListener('popstate',()=>{
+  if(!S.user||S.cached||offlineFor())return;
+  const stage=readGradeAddress();
+  if(stage){S.hist=[];go('grades',{stage},true);}
+  else if(S.view==='grades'&&!readShareAddress(location.href)){S.hist=[];S.section='all';go('home',{},true);}
+});
 function goBack() { const h = (S.hist || []).pop(); if (h) go(h.v, h.p, true); else go('home'); }
 
 function ytId(u) {
@@ -188,7 +239,7 @@ const installCard = () => {
 };
 function nav() {
   if (!S.user) return '';
-  const t = (v, l) => `<button data-act="nav" data-v="${v}" ${v === 'home' ? 'data-reset="1"' : ''} class="${S.view === v ? 'on' : ''}">${l}</button>`;
+  const t = (v, l) => `<button data-act="nav" data-v="${v}" ${v === 'home' ? 'data-reset="1"' : ''} class="${(S.view === v || v==='home'&&S.view==='grades') ? 'on' : ''}">${l}</button>`;
   return `<nav>${t('home', 'الكورسات')}${t('books', 'الكتب')}${t('sums', 'ملخصات')}${t('games', 'ألعاب')}${t('mine', 'كورساتي')}${isTeacher() ? t('teach', 'تدريس') + t('stats', 'إحصائيات') : ''}${S.admin ? t('admin', 'إدارة' + (S.pend ? `<span style="background:#ef4444;color:#fff;border-radius:10px;padding:1px 7px;font-size:12px;margin-inline-start:4px">${S.pend}</span>` : '')) : ''}<button data-act="logout">خروج</button></nav>`;
 }
 
@@ -208,19 +259,68 @@ function vAuth() {
   <button class="sec" style="width:100%" data-act="google">${su ? 'التسجيل' : 'الدخول'} بحساب جوجل</button></div>`;
 }
 
+const palettes=[['#4f8cff','#f3ad7d','#0b1220','#ffd27a'],['#34d399','#b97452','#0b1220','#e8eefc'],['#e8412c','#e4a17c','#121c33','#4f8cff'],['#4f8cff','#b87353','#0b1220','#ffd27a']];
+function homeArt(n=0,hero=false){const [cloth,skin,hair,book]=palettes[n%4];return `<svg class="bbb-home-art" viewBox="0 0 156 124" aria-hidden="true"><ellipse cx="77" cy="115" rx="65" ry="6" fill="#0b1220" opacity=".66"/><circle cx="77" cy="60" r="45" fill="${hero?'#243257':'#1b2a4d'}" opacity=".52"/><path d="M24 55h14m-7-7v14m86-26h14m-7-7v14" stroke="${hero?'#9fb0d6':'#4f8cff'}" stroke-width="2.2" stroke-linecap="round"/><path d="M43 114v-11c0-18 11-31 31-32h12c19 1 31 13 31 29v14z" fill="${cloth}"/><path d="M59 68l-7 13v31m47-44 8 13v31" stroke="#0e1730" stroke-width="6" opacity=".28"/><path d="M69 61h19v18l-9 7-10-7z" fill="${skin}"/><path d="M54 42c0-18 10-29 26-29 18 0 26 12 26 29v17H54z" fill="${hair}"/><ellipse cx="56" cy="49" rx="5" ry="7" fill="${skin}"/><ellipse cx="103" cy="49" rx="5" ry="7" fill="${skin}"/><rect x="59" y="27" width="41" height="44" rx="18" fill="${skin}"/><path d="M57 44c-5-12 2-28 17-30 17-3 28 4 30 22-11 3-22-3-24-10-4 11-16 12-23 18z" fill="${hair}"/><circle cx="70" cy="47" r="2" fill="#0b1220"/><circle cx="88" cy="47" r="2" fill="#0b1220"/><path d="M75 56q4 5 8 0" stroke="#3a1d1d" stroke-width="1.8" stroke-linecap="round" fill="none"/>${n%2===0?`<path d="M65 43h11v8H65zm18 0h11v8H83zm-7 3h7" fill="none" stroke="${hair}" stroke-width="1.3"/>`:``}<path d="M51 87l24 7 29-8v24l-29 8-24-7z" fill="${book}"/><path d="M75 94v24m-21-23 14 4m11 0 19-6" stroke="#e8eefc" stroke-width="1.5" opacity=".7"/><ellipse cx="52" cy="105" rx="5" ry="7" fill="${skin}"/><ellipse cx="102" cy="105" rx="5" ry="7" fill="${skin}"/></svg>`;}
+const homeStages = [
+  ['foundation','تأسيس','ابدأ من الصفر'], ['primary','المرحلة الابتدائية','من أولى لسادسة'],
+  ['prep','المرحلة الإعدادية','من أولى لتالتة'], ['secondary','المرحلة الثانوية','من أولى لتالتة']
+];
+const homeIcons={play:'M4 5h16v14H4z M10 9l5 3-5 3z',book:'M12 6C8 3 4 4 4 5v14c3-2 6-1 8 1 2-2 5-3 8-1V5c0-1-4-2-8 1v14',note:'M6 3h9l4 4v14H6zM9 12h7m-7 4h7',game:'M4 9h16l2 8-3 2-4-4H9l-4 4-3-2zM7 11v5m-2.5-2.5h5m5.5 0h.01m3 0h.01',download:'M12 4v11m-4-4 4 4 4-4M5 17v3h14v-3'};
+const homeIcon = name => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${homeIcons[name]}"/></svg>`;
+function redesignedHome(n, next, support, rail, rec) {
+  const stage = ([id,title,sub],i) => `<button type="button" class="bbb-home-stage" data-act="openGrades" data-v="${id}"><b>${title}</b><small>${sub} · <bdi>${n(id)} كورس</bdi></small>${homeArt(i)}</button>`;
+  const tile = (view,label,icon) => `<button type="button" class="bbb-home-tile" data-act="nav" data-v="${view}"><span>${homeIcon(icon)}</span><b>${label}</b></button>`;
+  const nextTile = next ? `<button type="button" class="bbb-home-next" data-act="lesson" data-id="${esc(next.cid)}" data-lid="${esc(next.lid)}"><span>${homeIcon('play')}</span><span><b>الدرس التالي</b><small dir="auto">${esc(next.title)}</small></span></button>` : `<button type="button" class="bbb-home-next" data-act="nav" data-v="mine"><span>${homeIcon('play')}</span><span><b>كورساتي</b><small>تابع دروسك وتقدّمك</small></span></button>`;
+  const other=(id,name)=>`<button type="button" class="sec" data-act="section" data-v="${id}">${name} <small>· ${n(id)} كورس</small></button>`;
+  return `<main class="bbb-home"><section class="bbb-home-hero" aria-labelledby="bbb-home-title"><div><p class="bbb-home-tag">الصفحة الرئيسية</p><h1 id="bbb-home-title">الإنجليزي أسهل مع <bdi>Bit by Bit</bdi></h1><p>اختار صفك، اتفرّج على الدرس وجرّب نفسك بعده.</p><a class="bbb-home-cta" href="#bbb-home-stages">اختار صفك</a></div>${homeArt(0,true)}</section>
+    <section aria-labelledby="bbb-home-stages"><div class="bbb-home-heading"><h2 id="bbb-home-stages" tabindex="-1">المراحل التعليمية</h2><small>إنجليزي للمدارس المصرية</small></div><div class="bbb-home-stages">${homeStages.map(stage).join('')}</div></section>
+    <section aria-labelledby="bbb-home-continue"><div class="bbb-home-heading"><h2 id="bbb-home-continue">أكمل التعلّم</h2><a href="#bbb-home-features">كل الخصائص</a></div>${nextTile}<div class="bbb-home-shortcuts">${tile('books','الكتب','book')}${tile('sums','الملخصات','note')}${tile('games','الألعاب','game')}${!S.cached&&!offlineFor()?tile('offline','دروسي أوفلاين','download'):''}</div></section>
+    <section aria-labelledby="bbb-home-features"><div class="bbb-home-heading"><h2 id="bbb-home-features" tabindex="-1">كل الخصائص</h2></div><div class="bbb-home-features">${other('skills',SEC.skills)}${n('none')?other('none','كورسات تانية'):''}<button type="button" class="sec" data-act="nav" data-v="series">المسلسلات</button><button type="button" class="sec" data-act="nav" data-v="exam">English Exam · اختبار تحديد المستوى</button></div>${rail}${support}${rec}${watchAndFollow()}</section></main>`;
+}
+
+function offlineHome(copy) {
+  const stamp=new Intl.DateTimeFormat('ar-EG',{dateStyle:'medium',timeStyle:'short'}).format(copy.at);
+  return `<main class="bbb-home" data-home-saved><section class="bbb-home-hero" aria-labelledby="bbb-home-title"><div><p class="bbb-home-tag">الصفحة الرئيسية</p><h1 id="bbb-home-title">الإنجليزي أسهل مع <bdi>Bit by Bit</bdi></h1><p>نسخة محفوظة · ${esc(stamp)}</p></div>${homeArt(0,true)}</section>
+    <div class="card" role="status"><b>بتشوف آخر نسخة محفوظة</b><div class="mut">فتح الصفوف والكورسات محتاج إنترنت. افتح دروسك المحفوظة، والرئيسية هتتحدّث لما تتصل.</div><button class="bbb-home-next" type="button" data-act="offlineHomeShelf"><span>${homeIcon('download')}</span><span><b>دروسي أوفلاين</b><small>افتح الدروس اللي اتحفظت على الجهاز</small></span></button>${navigator.onLine?'<button class="sec sm" type="button" data-act="homeRetry">حاول تحدّث الصفحة</button>':''}</div>
+    <section aria-labelledby="bbb-home-stages"><div class="bbb-home-heading"><h2 id="bbb-home-stages">المراحل التعليمية</h2></div><div class="bbb-home-stages">${homeStages.map(([id,title,sub],i)=>`<div class="bbb-home-stage"><b>${title}</b><small>${sub} · ${copy.counts[id]} كورس</small>${homeArt(i)}</div>`).join('')}</div></section>
+    </main>`;
+}
+const availableCourses=()=>F.query(F.collection(db,'courses'),F.where('published','==',true));
+const visibleCourses=(all,school)=>school?all.filter(c=>!c.schoolTypes||!c.schoolTypes.length||c.schoolTypes.includes(school)):all;
+async function vGrades(){
+  const stage=S.p.stage, id=S.user?.uid;
+  if(!stageKeys.includes(stage)||!id)return '';
+  const label=homeStages.find(x=>x[0]===stage)?.[1];
+  const school=(!S.admin&&S.profile?.role!=='teacher')?S.profile?.schoolType:null;
+  const stageQuery=F.query(F.collection(db,'courses'),F.where('published','==',true),F.where('section','==',stage));
+  const [{gradePicker},rows]=await Promise.all([import('./grade-picker.js?v=1'),colSnap(stageQuery)]);
+  return gradePicker({stage,label,grades:GR[stage],courses:visibleCourses(rows,school),art:homeArt});
+}
 async function vHome() {
-  const [all,ens] = await Promise.all([
-    colSnap(F.query(F.collection(db, 'courses'), F.where('published','==',true))),
-    colSnap(F.query(F.collection(db, 'enrollments'), F.where('uid','==',S.user.uid))).catch(()=>[])
-  ]);
+  const sequence=renderTicket,uid=S.user?.uid, scoped=homeRoot()&&!S.cached&&auth.currentUser?.uid===uid&&S.profile?.role==='student'&&!S.admin;
+  // Existing destinations keep their fetch behavior. Only the student home saves a server-verified copy.
+  const catalog=scoped?F.getDocsFromServer(availableCourses()).then(q=>q.docs.map(d=>({id:d.id,...d.data()}))):colSnap(availableCourses());
+  const enrollments=colSnap(F.query(F.collection(db, 'enrollments'),F.where('uid','==',uid))).catch(()=>[]);
+  const profile=scoped?F.getDocFromServer(F.doc(db,'users',uid)).catch(e=>e):null;
+  let all,ens;
+  try{[all,ens]=await Promise.all([catalog,enrollments]);}
+  catch(e){
+    if(scoped&&sequence===renderTicket&&S.user?.uid===uid&&auth.currentUser?.uid===uid&&homeRoot()){
+      if(['permission-denied','unauthenticated'].includes(e?.code))clearHomeCopy();
+      else if(!navigator.onLine||['unavailable','deadline-exceeded'].includes(e?.code)){
+        const copy=readHomeCopy(uid);if(copy){linkStatus=navigator.onLine?'restoring':'offline';return offlineHome(copy);}
+      }
+    }
+    throw e;
+  }
   const myst = (!S.admin && S.profile && S.profile.role !== 'teacher') ? (S.profile.schoolType || null) : null;
-  const vis = myst ? all.filter(c => !c.schoolTypes || !c.schoolTypes.length || c.schoolTypes.includes(myst)) : all;
+  const vis = visibleCourses(all,myst);
   const q = (S.q || '').trim().toLowerCase();
   const list = vis.filter(c => (S.filter === 'all' || c.level === S.filter) && (S.grade === 'all' || c.grade === S.grade) && (S.subject === 'all' || (c.subject || 'english') === S.subject) && (S.teacher === 'all' || c.teacherName === S.teacher) && (S.section === 'all' || (S.section === 'none' ? !SEC[c.section] : c.section === S.section)) && (!q || (c.title + ' ' + c.description).toLowerCase().includes(q)));
   const chip = (v, l) => `<button class="${S.filter === v ? 'on' : ''}" data-act="filter" data-v="${v}">${l}</button>`;
   const schip = (v, l) => `<button class="${S.section === v ? 'on' : ''}" data-act="section" data-v="${v}">${l}</button>`;
   const card = c => `<div class="card click" data-act="course" data-id="${esc(c.id)}" data-text="${esc((c.title + ' ' + c.description).toLowerCase())}"><b>${esc(c.title)}</b>${SEC[c.section] ? `<span class="tag">${SEC[c.section]}</span>` : ''}<span class="tag">${LV[c.level] || ''}</span>${c.schoolTypes && c.schoolTypes.length ? `<span class="tag">${c.schoolTypes.map(k => ST[k] || k).join(' / ')}</span>` : ''}<div class="mut">${esc(c.description)}</div><div class="mut">المدرس: ${esc(c.teacherName)}</div>${starBtn('c:' + c.id, 'c', c.title, '')}</div>`;
-  let top = S.section === 'all' ? walkthroughCard() : '', rec = '';
+  let top = S.section === 'all' ? walkthroughCard() : '', rec = '', next = null;
   top += installCard();
   const st = streakNow();
   if (st > 0) top += `<div class="card streak">🔥 ${st} ${st === 1 ? 'يوم' : 'أيام'} ورا بعض</div>`;
@@ -235,7 +335,7 @@ async function vHome() {
     const [ls,pr] = await Promise.all([lessonsOf(c.id), F.getDoc(F.doc(db,'progress',eid(c.id)))]);
     const done = pr.exists() ? (pr.data().done || []) : [];
     const nx = ls.find(l => !done.includes(l.id));
-    if (nx) { top += `<div class="card click next" data-act="lesson" data-id="${esc(c.id)}" data-lid="${esc(nx.id)}"><div class="mut">الدرس الجاي</div><b>${esc(nx.title)}</b><div class="mut">${esc(c.title)}</div></div>`; break; }
+    if (nx) { next = {cid:c.id,lid:nx.id,title:nx.title}; if (S.section !== 'all') top += `<div class="card click next" data-act="lesson" data-id="${esc(c.id)}" data-lid="${esc(nx.id)}"><div class="mut">الدرس الجاي</div><b>${esc(nx.title)}</b><div class="mut">${esc(c.title)}</div></div>`; break; }
   }
   if (!q && S.filter === 'all' && S.section === 'all') {
     const mine = [];
@@ -245,8 +345,16 @@ async function vHome() {
   }
   if (S.section === 'all') {
     const n = k => vis.filter(c => k === 'none' ? !SEC[c.section] : c.section === k).length;
-    const sc = (k, l) => `<div class="card click" data-act="section" data-v="${k}"><b>${l}</b><div class="mut">${n(k)} كورس</div></div>`;
-    return top + (!S.cached && auth.currentUser?.uid===S.user?.uid && S.profile ? teacherRailSlot(vis,esc) : '') + `<h2>الأقسام</h2>` + Object.keys(SEC).map(k => sc(k, SEC[k])).join('') + (n('none') ? sc('none', 'كورسات تانية') : '') + `<div class="card click" data-act="nav" data-v="series"><b>🎬 مسلسلات</b><div class="mut">${SERIES.length} مسلسل</div></div><div class="card click" data-act="nav" data-v="exam"><b>📝 English Exam</b><div class="mut">اختبار تحديد المستوى (CEFR)</div></div>` + rec + watchAndFollow();
+    const rail = !S.cached && auth.currentUser?.uid===S.user?.uid && S.profile ? teacherRailSlot(vis,esc) : '';
+    if(scoped){
+      // Do not delay paint on this separate account check, or let a later render overwrite a newer copy.
+      void profile.then(check=>{
+        if(sequence!==renderTicket||!homeRoot()||S.user?.uid!==uid||auth.currentUser?.uid!==uid)return;
+        if(check?.exists?.()&&check.data()?.role==='student')saveHomeCopy(uid,visibleCourses(all,check.data().schoolType||null));
+        else if(check?.exists?.()===false||check?.exists?.()&&check.data()?.role!=='student'||['permission-denied','unauthenticated'].includes(check?.code))clearHomeCopy();
+      });
+    }else if(!S.cached&&uid&&auth.currentUser?.uid===uid&&(S.admin||S.profile?.role==='teacher'))clearHomeCopy();
+    return redesignedHome(n,next,top,rail,rec);
   }
   const gm = GR[S.section] || {};
   const inSec = vis.filter(c => S.section === 'none' ? !SEC[c.section] : c.section === S.section);
@@ -643,7 +751,7 @@ async function vSeries() {
 
 const dashboard = buildTeacherDashboard({ F, S, esc, go, say, render });
 const sharing = makeSharing({ F, S, esc, go });
-const VIEWS = { ...dashboard.views, offline: () => offline.shelf(), offlineLesson: () => offlineFor()?offline.page(S.p.id,S.p.lid,dlgHtml):'<div class="card mut">بنتأكد إن الدرس متاح لحسابك…</div>', shareteacher: sharing.profile, sharedcourse: () => vCourse(true), sharedlesson: () => vLesson(true), exam: async () => (await examModule()).examView(S,esc), games: async () => (await gamesModule()).vGames(S), game: async () => (await gamesModule()).vGame(S), series: vSeries, sums: vSums, books: vBooks, stats: vStats, cert: vCert, home: vHome, course: vCourse, lesson: vLesson, mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
+const VIEWS = { ...dashboard.views, offline: () => offline.shelf(), offlineLesson: () => offlineFor()?offline.page(S.p.id,S.p.lid,dlgHtml):'<div class="card mut">بنتأكد إن الدرس متاح لحسابك…</div>', shareteacher: sharing.profile, sharedcourse: () => vCourse(true), sharedlesson: () => vLesson(true), exam: async () => (await examModule()).examView(S,esc), games: async () => (await gamesModule()).vGames(S), game: async () => (await gamesModule()).vGame(S), series: vSeries, sums: vSums, books: vBooks, stats: vStats, cert: vCert, home: vHome, grades: vGrades, course: vCourse, lesson: vLesson, mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
 
 let renderTicket = 0;
 async function render() {
@@ -655,6 +763,7 @@ async function render() {
   let body;
   try {
     if (!S.user || S.view === 'auth') body = offlineFor()?'<section class="card" data-offline-guest><h2>إنت أوفلاين</h2><p>التطبيق فتح من غير نت. محتاج اتصال عشان تسجّل الدخول لأول مرة أو تفتح كورسات جديدة.</p><button type="button" data-act="retryOnline">جرّب تاني</button></section>':vAuth();
+    else if (offlineFor() && homeRoot() && readHomeCopy(guardedUid)) body=offlineHome(readHomeCopy(guardedUid));
     else if (offlineFor() && S.view!=='offlineLesson' && S.view!=='lesson') body = await offline.shelf();
     else if (dashboard.teacherOnly(S.view) && !isTeacher()) body = '<div class="card">القسم ده للمدرسين بس.</div>';
     else if (renderingAdmin && !S.admin) body = '<div class="card">القسم ده للإدارة بس.</div>';
@@ -663,8 +772,8 @@ async function render() {
   if (!offlineFor() && S.admin && (!S.pendAt || Date.now() - S.pendAt > 60000)) { try { const pu = await colSnap(F.query(F.collection(db, 'users'), F.where('wantsTeacher', '==', true))); S.pend = pu.filter(u => u.role !== 'teacher').length; S.pendAt = Date.now(); } catch (e) { /* count unavailable */ } }
   if (ticket !== renderTicket || S.user?.uid !== guardedUid) return;
   if (renderingAdmin && auth.currentUser?.uid !== adminUid) return;
-  const bk = (S.user && S.view !== 'auth' && S.hist && S.hist.length) ? '<button class="sec back-nav" data-act="goback" style="width:100%;margin-bottom:8px">→ رجوع</button>' : '';
-  $app.innerHTML = header() + bk + msgBox() + (offlineFor()?'':pendBanner()) + (S.user&&!S.cached&&!offlineFor()&&S.view==='home'?offlineCard():'') + body + (offlineFor()&&S.user?'<nav><button data-act="nav" data-v="offline">دروسي أوفلاين</button><button data-act="logout">خروج</button></nav>':nav());
+  const bk = (S.user && S.view !== 'auth' && S.view !== 'grades' && S.hist && S.hist.length) ? '<button class="sec back-nav" data-act="goback" style="width:100%;margin-bottom:8px">→ رجوع</button>' : '';
+  $app.innerHTML = header() + bk + msgBox() + (offlineFor()?'':pendBanner()) + (S.user&&!S.cached&&!offlineFor()&&S.view==='home'&&!body.startsWith('<main class="bbb-home">')?offlineCard():'') + body + (offlineFor()&&S.user?'<nav><button data-act="nav" data-v="offline">دروسي أوفلاين</button><button data-act="logout">خروج</button></nav>':nav());
   void sharing.prepareLessonShare($app.querySelector('[data-act=shareLessonNow]'));
   mountTeacherRail($app);
   mountReaderRecap($app);
@@ -689,7 +798,15 @@ const ACT = {
   ...dashboard.actions,
   ...sharing.actions,
   teacherRailOpen:d=>{if(/^[A-Za-z0-9_-]{1,128}$/.test(d.id)) go('shareteacher',{id:d.id});},
-  goback: () => goBack(),
+  goback: () => {if(S.view==='grades'&&history.state?.bbbGrade&&readGradeAddress()){history.back();return;}if(S.view==='grades'){S.section='all';S.hist=[];go('home',{},true);return;}goBack();},
+  homeRetry: () => {if(navigator.onLine){linkStatus='restoring';void refreshCurrentLesson();}},
+  offlineHomeShelf: () => {if(offlineFor()&&homeRoot())go('offline');},
+  openGrades: d => {if(!offlineFor()&&stageKeys.includes(d.v))go('grades',{stage:d.v});},
+  pickStageGrade: d => {
+    if(offlineFor()||S.view!=='grades'||S.p.stage!==d.stage||!stageKeys.includes(d.stage)||!Object.hasOwn(GR[d.stage],d.v))return;
+    S.section=d.stage;S.grade=d.v;S.filter='all';S.subject='all';S.teacher='all';S.fo={};S.q='';S.hist=[];
+    go('home',{},true);
+  },
   gact: async d => (await gamesModule()).gAct(d, { S, go, render, markStudyDay }),
   examstart: async () => { S.ex = (await examModule()).examNew(); render(); },
   exampick: async d => { (await examModule()).examPick(S.ex, Number(d.i)); render(); },
@@ -831,7 +948,7 @@ const ACT = {
   },
   async approve(d) { await F.updateDoc(F.doc(db, 'users', d.id), { role: 'teacher' }); say('اتفعل كمدرس', true); render(); },
   async revoke(d) { await F.updateDoc(F.doc(db, 'users', d.id), { role: 'student' }); say('اتشال من المدرسين', true); render(); },
-  async logout() { const uid=auth.currentUser?.uid; refreshSerial++; try { localStorage.removeItem('bbb_last_user'); } catch (e) {} await offline.clear(uid).catch(()=>{}); await F.signOut(auth); }
+  async logout() { const uid=auth.currentUser?.uid; refreshSerial++; try { localStorage.removeItem('bbb_last_user'); } catch (e) {} clearHomeCopy(); await offline.clear(uid).catch(()=>{}); await F.signOut(auth); }
 };
 
 document.addEventListener('click', async e => {
@@ -905,20 +1022,21 @@ setTimeout(() => { if (!booted && !S.cached) { S.view = 'auth'; render(); } hide
 F.onAuthStateChanged(auth, async u => {
   if (S.signingUp) { hideSplash(); return; }
   if (u) {
-    if(S.user?.uid&&S.user.uid!==u.uid)await offline.clear(S.user.uid).catch(()=>{});
+    if(S.user?.uid&&S.user.uid!==u.uid){clearHomeCopy();await offline.clear(S.user.uid).catch(()=>{});}
     const hadCache = S.cached, previousUid=S.user?.uid; S.user = u; S.cached = false;
     if(previousUid!==u.uid){S.profile=null;S.admin=false;}
     try {
-      if(offlineFor()) { S.admin=false; S.profile=null; S.view='offline'; S.p={}; await render(); booted=true;hideSplash();if(navigator.onLine)void refreshCurrentLesson();return; }
+      if(offlineFor()) { S.admin=false; S.profile=null; S.section='all'; S.view=!S.sharePending&&!readGradeAddress()&&readHomeCopy(u.uid)?'home':'offline'; S.p={}; await render(); booted=true;hideSplash();if(navigator.onLine)void refreshCurrentLesson();return; }
       await loadProfile();
-      const target=useShareTarget();
-      if (target) { S.view=target.view;S.p={id:target.id,lid:target.lid}; } else if (S.view==='auth') S.view='home';
+      const target=useShareTarget(),stage=readGradeAddress();
+      if (target) { S.view=target.view;S.p={id:target.id,lid:target.lid}; } else if(stage&&(S.view==='auth'||hadCache&&!booted)){S.view='grades';S.p={stage};} else if (S.view==='auth') S.view='home';
       try { localStorage.setItem(CK, JSON.stringify({ uid: u.uid, email: u.email, name: u.displayName, profile: S.profile, admin: S.admin })); } catch (e) {}
     } catch (e) { console.error(e); if (!hadCache) { S.msg = errText(e); S.good = false; } }
     const busy = !['shareteacher','sharedcourse','sharedlesson'].includes(S.view) && hadCache && booted && (window.scrollY > 5 || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || ''));
     if (!busy) await render();
   } else {
     try { localStorage.removeItem(CK); } catch (e) {}
+    clearHomeCopy();
     if(S.user?.uid)await offline.clear(S.user.uid).catch(()=>{});
     S.user = null; S.cached = false; S.profile = null; S.admin = false; S.view = 'auth'; S.hist = []; S.p = {};
     if (!S.sharePending) S.sharePending = readShareAddress(location.href);
@@ -927,7 +1045,7 @@ F.onAuthStateChanged(auth, async u => {
   booted = true;
   hideSplash();
 });
-if (S.cached) { $app.innerHTML = (S.sharePending ? '' : header()+nav()) + '<div class="mut" style="padding:20px;text-align:center">جاري التحميل...</div>'; hideSplash(); if (!S.sharePending) render(); }
+if (S.cached) { $app.innerHTML = (S.sharePending ? '' : header()+nav()) + '<div class="mut" style="padding:20px;text-align:center">جاري التحميل...</div>'; hideSplash(); if (!S.sharePending&&!readGradeAddress()) render(); }
 
 document.addEventListener('input', e => {
   if (e.target.id !== 'q') return;
