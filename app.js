@@ -343,10 +343,14 @@ const installCard = () => {
   if (isIOS() && !S.iosHintOff) return `<div class="card"><b>📱 ثبّت التطبيق</b><div class="mut">من سفاري: دوس زرار المشاركة (Share) وبعدين اختار "إضافة إلى الشاشة الرئيسية" (Add to Home Screen).</div><button class="sec sm" data-act="ioshide" style="margin-top:6px">تمام</button></div>`;
   return '';
 };
+function librarySwitcher(){
+  const tab=(view,label)=>`<button type="button" class="sec" data-act="nav" data-v="${view}" ${S.view===view?'aria-current="page"':''}>${label}</button>`;
+  return `<div class="bbb-library" role="group" aria-label="الكتب والملخصات">${tab('books','الكتب')}${tab('sums','الملخصات')}</div>`;
+}
 function nav() {
   if (!S.user) return '';
   const t = (v, l) => `<button data-act="nav" data-v="${v}" ${v === 'home' ? 'data-reset="1"' : ''} class="${(S.view === v || v==='home'&&['grades','list'].includes(S.view)) ? 'on' : ''}">${l}</button>`;
-  return `<nav>${t('home', 'الكورسات')}${t('books', 'الكتب')}${t('sums', 'ملخصات')}${t('games', 'ألعاب')}${t('mine', 'كورساتي')}${isTeacher() ? t('teach', 'تدريس') + t('stats', 'إحصائيات') : ''}${S.admin ? t('admin', 'إدارة' + (S.pend ? `<span style="background:#ef4444;color:#fff;border-radius:10px;padding:1px 7px;font-size:12px;margin-inline-start:4px">${S.pend}</span>` : '')) : ''}<button data-act="logout">خروج</button></nav>`;
+  return `<nav>${t('home', 'الكورسات')}<button type="button" data-act="nav" data-v="books" class="${['books','sums'].includes(S.view)?'on':''}" ${['books','sums'].includes(S.view)?'aria-current="page"':''}>الكتب والملخصات</button>${t('games', 'ألعاب')}${t('mine', 'كورساتي')}${isTeacher() ? t('teach', 'تدريس') + t('stats', 'إحصائيات') : ''}${S.admin ? t('admin', 'إدارة' + (S.pend ? `<span style="background:#ef4444;color:#fff;border-radius:10px;padding:1px 7px;font-size:12px;margin-inline-start:4px">${S.pend}</span>` : '')) : ''}<button data-act="logout">خروج</button></nav>`;
 }
 
 function vAuth() {
@@ -628,7 +632,7 @@ async function render() {
   if (ticket !== renderTicket || S.user?.uid !== guardedUid) return;
   if (renderingAdmin && auth.currentUser?.uid !== adminUid) return;
   const bk = (S.user && S.view !== 'auth' && S.view !== 'grades' && S.hist && S.hist.length) ? '<button class="sec back-nav" data-act="goback" style="width:100%;margin-bottom:8px">→ رجوع</button>' : '';
-  $app.innerHTML = header() + bk + msgBox() + (offlineFor()?'':pendBanner()) + (S.user&&!S.cached&&!offlineFor()&&S.view==='home'&&!body.startsWith('<main class="bbb-home">')?offlineCard():'') + body + (offlineFor()&&S.user?'<nav><button data-act="nav" data-v="home" data-reset="1">الرئيسية</button><button data-act="nav" data-v="offline">دروسي أوفلاين</button><button data-act="nav" data-v="games">ألعاب</button><button data-act="logout">خروج</button></nav>':nav());
+  $app.innerHTML = header() + bk + msgBox() + (offlineFor()?'':pendBanner()) + (S.user&&!S.cached&&!offlineFor()&&S.view==='home'&&!body.startsWith('<main class="bbb-home">')?offlineCard():'') + (S.user&&!S.cached&&['books','sums'].includes(S.view)&&(!offlineFor()||availableOffline(S.view))?librarySwitcher():'') + body + (offlineFor()&&S.user?'<nav><button data-act="nav" data-v="home" data-reset="1">الرئيسية</button><button data-act="nav" data-v="offline">دروسي أوفلاين</button><button data-act="nav" data-v="games">ألعاب</button><button data-act="logout">خروج</button></nav>':nav());
   void sharing.prepareLessonShare($app.querySelector('[data-act=shareLessonNow]'));
   mountTeacherRail($app);
   mountReaderRecap($app);
