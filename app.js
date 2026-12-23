@@ -267,7 +267,7 @@ const homeStages = [
 ];
 const homeIcons={play:'M4 5h16v14H4z M10 9l5 3-5 3z',book:'M12 6C8 3 4 4 4 5v14c3-2 6-1 8 1 2-2 5-3 8-1V5c0-1-4-2-8 1v14',note:'M6 3h9l4 4v14H6zM9 12h7m-7 4h7',game:'M4 9h16l2 8-3 2-4-4H9l-4 4-3-2zM7 11v5m-2.5-2.5h5m5.5 0h.01m3 0h.01',download:'M12 4v11m-4-4 4 4 4-4M5 17v3h14v-3'};
 const homeIcon = name => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${homeIcons[name]}"/></svg>`;
-function redesignedHome(n, next, support, rail, rec) {
+function redesignedHome(n, next, support, rail) {
   const stage = ([id,title,sub],i) => `<button type="button" class="bbb-home-stage" data-act="openGrades" data-v="${id}"><b>${title}</b><small>${sub} · <bdi>${n(id)} كورس</bdi></small>${homeArt(i)}</button>`;
   const tile = (view,label,icon) => `<button type="button" class="bbb-home-tile" data-act="nav" data-v="${view}"><span>${homeIcon(icon)}</span><b>${label}</b></button>`;
   const nextTile = next ? `<button type="button" class="bbb-home-next" data-act="lesson" data-id="${esc(next.cid)}" data-lid="${esc(next.lid)}"><span>${homeIcon('play')}</span><span><b>الدرس التالي</b><small dir="auto">${esc(next.title)}</small></span></button>` : `<button type="button" class="bbb-home-next" data-act="nav" data-v="mine"><span>${homeIcon('play')}</span><span><b>كورساتي</b><small>تابع دروسك وتقدّمك</small></span></button>`;
@@ -275,7 +275,7 @@ function redesignedHome(n, next, support, rail, rec) {
   return `<main class="bbb-home"><section class="bbb-home-hero" aria-labelledby="bbb-home-title"><div><p class="bbb-home-tag">الصفحة الرئيسية</p><h1 id="bbb-home-title">الإنجليزي أسهل مع <bdi>Bit by Bit</bdi></h1><p>اختار صفك، اتفرّج على الدرس وجرّب نفسك بعده.</p><a class="bbb-home-cta" href="#bbb-home-stages">اختار صفك</a></div>${homeArt(0,true)}</section>
     <section aria-labelledby="bbb-home-stages"><div class="bbb-home-heading"><h2 id="bbb-home-stages" tabindex="-1">المراحل التعليمية</h2><small>إنجليزي للمدارس المصرية</small></div><div class="bbb-home-stages">${homeStages.map(stage).join('')}</div></section>
     <section aria-labelledby="bbb-home-continue"><div class="bbb-home-heading"><h2 id="bbb-home-continue">أكمل التعلّم</h2><a href="#bbb-home-features">كل الخصائص</a></div>${nextTile}<div class="bbb-home-shortcuts">${tile('books','الكتب','book')}${tile('sums','الملخصات','note')}${tile('games','الألعاب','game')}${!S.cached&&!offlineFor()?tile('offline','دروسي أوفلاين','download'):''}</div></section>
-    <section aria-labelledby="bbb-home-features"><div class="bbb-home-heading"><h2 id="bbb-home-features" tabindex="-1">كل الخصائص</h2></div><div class="bbb-home-features">${other('skills',SEC.skills)}${n('none')?other('none','كورسات تانية'):''}<button type="button" class="sec" data-act="nav" data-v="series">المسلسلات</button><button type="button" class="sec" data-act="nav" data-v="exam">English Exam · اختبار تحديد المستوى</button></div>${rail}${support}${rec}${watchAndFollow()}</section></main>`;
+    <section aria-labelledby="bbb-home-features"><div class="bbb-home-heading"><h2 id="bbb-home-features" tabindex="-1">كل الخصائص</h2></div><div class="bbb-home-features">${other('skills',SEC.skills)}${n('none')?other('none','كورسات تانية'):''}<button type="button" class="sec" data-act="nav" data-v="series">المسلسلات</button><button type="button" class="sec" data-act="nav" data-v="exam">English Exam · اختبار تحديد المستوى</button></div>${rail}${support}${watchAndFollow()}</section></main>`;
 }
 
 function offlineHome(copy) {
@@ -320,7 +320,7 @@ async function vHome() {
   const chip = (v, l) => `<button class="${S.filter === v ? 'on' : ''}" data-act="filter" data-v="${v}">${l}</button>`;
   const schip = (v, l) => `<button class="${S.section === v ? 'on' : ''}" data-act="section" data-v="${v}">${l}</button>`;
   const card = c => `<div class="card click" data-act="course" data-id="${esc(c.id)}" data-text="${esc((c.title + ' ' + c.description).toLowerCase())}"><b>${esc(c.title)}</b>${SEC[c.section] ? `<span class="tag">${SEC[c.section]}</span>` : ''}<span class="tag">${LV[c.level] || ''}</span>${c.schoolTypes && c.schoolTypes.length ? `<span class="tag">${c.schoolTypes.map(k => ST[k] || k).join(' / ')}</span>` : ''}<div class="mut">${esc(c.description)}</div><div class="mut">المدرس: ${esc(c.teacherName)}</div>${starBtn('c:' + c.id, 'c', c.title, '')}</div>`;
-  let top = S.section === 'all' ? walkthroughCard() : '', rec = '', next = null;
+  let top = S.section === 'all' ? walkthroughCard() : '', next = null;
   top += installCard();
   const st = streakNow();
   if (st > 0) top += `<div class="card streak">🔥 ${st} ${st === 1 ? 'يوم' : 'أيام'} ورا بعض</div>`;
@@ -337,12 +337,6 @@ async function vHome() {
     const nx = ls.find(l => !done.includes(l.id));
     if (nx) { next = {cid:c.id,lid:nx.id,title:nx.title}; if (S.section !== 'all') top += `<div class="card click next" data-act="lesson" data-id="${esc(c.id)}" data-lid="${esc(nx.id)}"><div class="mut">الدرس الجاي</div><b>${esc(nx.title)}</b><div class="mut">${esc(c.title)}</div></div>`; break; }
   }
-  if (!q && S.filter === 'all' && S.section === 'all') {
-    const mine = [];
-    for (const e of ens) { const c = vis.find(x => x.id === e.courseId); if (c && !mine.some(m => m.id === c.id)) mine.push(c); }
-    for (const s of savedList()) { if (!s.k.startsWith('c:')) continue; const c = vis.find(x => x.id === s.k.slice(2)); if (c && !mine.some(m => m.id === c.id)) mine.push(c); }
-    rec = `<h3>كورسات ليك</h3>` + (mine.length ? mine.map(card).join('') : `<div class="card mut">لسه مفيش كورسات هنا. اختار قسم من اللي فوق وابدأ أول كورس مجاناً — أي كورس تبدأه أو تحفظه هيظهرلك هنا.</div>`);
-  }
   if (S.section === 'all') {
     const n = k => vis.filter(c => k === 'none' ? !SEC[c.section] : c.section === k).length;
     const rail = !S.cached && auth.currentUser?.uid===S.user?.uid && S.profile ? teacherRailSlot(vis,esc) : '';
@@ -354,7 +348,7 @@ async function vHome() {
         else if(check?.exists?.()===false||check?.exists?.()&&check.data()?.role!=='student'||['permission-denied','unauthenticated'].includes(check?.code))clearHomeCopy();
       });
     }else if(!S.cached&&uid&&auth.currentUser?.uid===uid&&(S.admin||S.profile?.role==='teacher'))clearHomeCopy();
-    return redesignedHome(n,next,top,rail,rec);
+    return redesignedHome(n,next,top,rail);
   }
   const gm = GR[S.section] || {};
   const inSec = vis.filter(c => S.section === 'none' ? !SEC[c.section] : c.section === S.section);
