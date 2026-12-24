@@ -660,8 +660,16 @@ const vMine=()=>import('./learning-mine.js?v=teacher-popup-1').then(m=>m.myCours
 const libraryStage=()=>S.view==='books'?S.bk:S.sm;
 const libraryLanding=()=>`<main class="bbb-home" data-library-stages><section aria-labelledby="bbb-library-title"><div class="bbb-home-heading"><h2 id="bbb-library-title">الكتب والملخصات</h2><small>اختار المرحلة التعليمية</small></div><div class="bbb-home-stages">${homeStages.map(([id,title,sub],i)=>`<button type="button" class="bbb-home-stage" data-act="libraryStage" data-v="${id}"><b>${title}</b><small>${sub}</small>${homeArt(i)}</button>`).join('')}</div></section></main>`;
 const libraryCrumb=stage=>`<div class="bbb-grade-title" data-library-stage="${stage}"><button type="button" data-act="libraryLanding" aria-label="رجوع للمراحل التعليمية">→</button><strong>${SEC[stage]}</strong></div>`;
-const vBooks=async()=>!S.bk?libraryLanding():libraryCrumb(S.bk)+(await import('./learning-books.js?v=library-stages-1')).booksView({S,SEC,GR,mySt,soon,stBar,linkRow,offline:offlineFor()});
-const vSums=async()=>!S.sm?libraryLanding():libraryCrumb(S.sm)+await (await import('./learning-summaries.js?v=library-stages-1')).summariesView({S,SEC,GR,mySt,soon,stBar,linkRow,esc,safeUrl,mobilePdfLabel,starBtn,offline:offlineFor(),localPdfCard:S.sm==='primary'?await localPdf.card({offline:offlineFor()}):''});
+const libraryExpanded=new Map();
+function libraryRow(type,stage,grade,title,i,count,content,open=false){
+ const key=`${type}-${stage}-${grade}`;
+ const info=type==='books'?(count===1?'كتاب متاح':count===2?'كتابين متاحين':count?`${count} كتب متاحة`:'مفيش كتب متاحة لسه'):(count===1?'مصدر واحد متاح':count===2?'مصدرين متاحين':count?`${count} مصادر متاحة`:'مفيش ملخصات متاحة لسه');
+ const amount=offlineFor()&&count?`${count} ${type==='books'?'كتب في القايمة':'مصادر في القايمة'} · الفتح محتاج نت`:info;
+ return `<details class="bbb-library-grade" data-library-grade="${key}"${(libraryExpanded.get(key)??open)?' open':''}><summary class="bbb-grade-row" data-available="${!!count}"><span><strong>${esc(title)}</strong><small>${esc(amount)}</small></span>${homeArt(i+2)}</summary><div class="bbb-library-grade-content">${content}</div></details>`;
+}
+$app.addEventListener('toggle',e=>{const el=e.target;if(el instanceof HTMLDetailsElement&&el.hasAttribute('data-library-grade')&&el.isConnected)libraryExpanded.set(el.dataset.libraryGrade,el.open);},true);
+const vBooks=async()=>!S.bk?libraryLanding():libraryCrumb(S.bk)+(await import('./learning-books.js?v=library-grades-1')).booksView({S,SEC,GR,mySt,soon,stBar,linkRow,libraryRow,offline:offlineFor()});
+const vSums=async()=>!S.sm?libraryLanding():libraryCrumb(S.sm)+await (await import('./learning-summaries.js?v=library-grades-1')).summariesView({S,SEC,GR,mySt,soon,stBar,linkRow,esc,safeUrl,mobilePdfLabel,starBtn,libraryRow,offline:offlineFor(),localPdfCard:S.sm==='primary'?await localPdf.card({offline:offlineFor()}):''});
 const offlineShelfView=async()=>(await localPdf.card({offline:offlineFor(),shelf:true}))+await offline.shelf(await coursePacks.list().catch(()=>[]));
 let teacherFlow=null;
 function closeTeacherPopup(){const old=teacherFlow;teacherFlow=null;if(!old)return;S.hist=old.hist;S.view='teach';S.p={};S.msg='';void render().then(()=>{if(S.view==='teach')$app.querySelector(`[data-act=teacherPopup][data-key=${old.key}]`)?.focus();});}
