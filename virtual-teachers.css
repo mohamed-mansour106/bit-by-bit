@@ -34,3 +34,5 @@
 .bbb-virtual-directory .tile img{width:75px;height:75px}
 .bbb-virtual-directory .lead{grid-template-columns:1fr 115px}
 .bbb-virtual-directory .lead h1{font-size:1.65rem}}
+
+.bbb-salma-follow-wrap{margin:9px 0}.bbb-salma-follow-wrap .bbb-salma-follow{min-height:44px}.bbb-salma-follow-wrap p{font-size:.77rem;color:var(--mut);margin:7px 0 0}.bbb-salma-course{display:grid;gap:5px;padding:12px 11px;min-width:0;border:1px solid #546688;background:#233556;color:#eef4ff;border-radius:12px;text-decoration:none;margin-top:10px}.bbb-salma-course strong,.bbb-salma-course small{overflow-wrap:anywhere}.bbb-salma-course small{color:#c7d5ee}.bbb-salma-course span{font-size:.78rem;color:#99efd7}.bbb-salma-course:focus-visible{outline:2px solid #99efd7;outline-offset:2px}
