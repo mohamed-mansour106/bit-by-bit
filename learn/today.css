@@ -1,0 +1,13 @@
+.bbb-today{margin:7px 0 20px;padding:15px;border:1px solid #315363;background:linear-gradient(135deg,#15223a 32%,#142c39);border-radius:18px}
+.bbb-today-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.bbb-today h2{display:flex;align-items:center;gap:8px;color:#d6f9eb;font-weight:750;font-size:15px;margin:0}
+.bbb-today h2 span{width:27px;height:27px;border-radius:8px;background:#21423f;color:#99efd0;display:grid;place-items:center}
+.bbb-today-streak{display:inline-flex;align-items:center;gap:4px;border:1px solid #52605f;background:#252e36;color:#ffe1a0;border-radius:99px;padding:1px 7px;font-size:11px;white-space:nowrap}
+.bbb-today h3{font-size:19px;line-height:1.5;margin:12px 0 2px;color:#f6fbff;overflow-wrap:anywhere}
+.bbb-today p{font-size:12px;margin:0;color:#becde5;overflow-wrap:anywhere}
+.bbb-today-progress{margin-top:12px;border-top:1px solid #315161;padding-top:8px;font-size:12px;color:#d6e4f5}
+.bbb-today-progress strong{color:#a0f0d1;font-weight:750}
+.bbb-today-track{height:6px;border-radius:99px;background:#334663;overflow:hidden;margin-top:7px}
+.bbb-today-track span{display:block;height:100%;background:#58deae;border-radius:inherit}
+.bbb-today .bbb-today-cta{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin:13px 0 0;padding:6px 12px;background:#34d399;color:#05281c;border:0;border-radius:11px;font:inherit;font-size:14px;font-weight:800;text-decoration:none}
+.bbb-today .bbb-today-cta:focus-visible{outline:3px solid #f6fbff;outline-offset:3px}
