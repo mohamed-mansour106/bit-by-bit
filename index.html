@@ -193,5 +193,5 @@ for (const type of ['copy','cut']) document.addEventListener(type, e => {
 if ('serviceWorker' in navigator) addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});},{once:true});
 setTimeout(()=>{const splash=document.getElementById('splash');if(splash&&!splash.classList.contains('hide')){splash.remove(); const fs=document.querySelector('[data-boot-fallback]');if(fs)fs.hidden=false;}},3500);
 </script>
-<script type="module" src="app.js?v=classes-loading-logo-1"></script>
+<script type="module" src="app.js?v=full-page-loading-1"></script>
 </body></html>
