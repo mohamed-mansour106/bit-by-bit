@@ -9,7 +9,7 @@ start('list',S=>{
  const requests=uid=>{
   if(pending?.uid===uid)return pending;
   const courses=F.getDocsFromServer(F.query(F.collection(db,'courses'),F.where('published','==',true))).then(s=>s.docs.map(d=>({id:d.id,...d.data()})));
-  const enrollments=colSnap(F.query(F.collection(db,'enrollments'),F.where('uid','==',uid))).catch(()=>[]);
+  const enrollments=S.grade==='all'?colSnap(F.query(F.collection(db,'enrollments'),F.where('uid','==',uid))).catch(()=>[]):Promise.resolve([]);
   courses.catch(()=>{});
   return pending={uid,courses,enrollments,resume:null};
  };

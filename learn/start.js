@@ -1,4 +1,4 @@
-import {F,auth,db,esc,header,nav,pendBanner,learn,legacy,parseList,isOffline,same,ST,LV,clearCopies} from './shared.js?v=independent-1';
+import {F,auth,db,esc,header,nav,learn,legacy,parseList,isOffline,same,ST,LV,clearCopies} from './shared.js?v=independent-1';
 const renderError='حصلت مشكلة في التحميل. جرّب تاني أو افتح النسخة الحالية.';
 const validId=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(x);
 export function start(view,create){
@@ -23,7 +23,7 @@ export function start(view,create){
   if(view==='mine'&&S.profile?.role!=='student'){$app.innerHTML=header(S)+status('القسم ده للطلاب بس.')+fallback()+nav(S);return;}
   let body,failed=false;const stop=pending(view,()=>valid(n,uid));try{body=await page.view(()=>valid(n,uid));}catch(e){if(valid(n,uid)&&['permission-denied','unauthenticated'].includes(e?.code))clearCopies();body=status(renderError,'alert')+fallback();failed=true;}finally{stop();}
   if(!valid(n,uid))return;
-  $app.innerHTML=header(S)+(S.msg?`<div class="msg ${S.good?'good':''}" role="status">${esc(S.msg)}</div>`:'')+pendBanner(S)+body+nav(S);
+  $app.innerHTML=header(S)+(S.msg?`<div class="msg ${S.good?'good':''}" role="status">${esc(S.msg)}</div>`:'')+body+nav(S);
   void motion().then(m=>{if(m&&valid(n,uid))m.settle($app,[view,S.section,S.grade,S.subject].join(':'),{error:failed});});
   page.mount?.($app,()=>valid(n,uid));
   if(view==='list')applySearch();
@@ -83,7 +83,7 @@ export function start(view,create){
   if(a==='openFaculty')return move(legacy('faculty'));
   if(a==='retryOnline'||a==='homeRetry'||a==='reload')return location.reload();
   if(a==='offlineHomeShelf')return move(legacy('offline'));
-  if(a==='stedit'){S.stEdit=!S.stEdit;return draw();}
+  if(a==='stedit'&&view==='mine'&&guarded()&&S.profile?.role==='student'&&!S.admin){S.stEdit=!S.stEdit;return draw();}
   if(a==='ioshide'){S.iosHintOff=true;return draw();}
   if(a==='install'){const prompt=S.installPrompt;if(!prompt)return;S.installPrompt=null;try{await prompt.prompt();await prompt.userChoice;}catch{}return draw();}
   if(a==='fbox'&&['level','teacher'].includes(v)){S.fo[v]=!S.fo[v];return draw();}
@@ -97,8 +97,8 @@ export function start(view,create){
   if(!guarded())return;
   const uid=S.user.uid,ref=F.doc(db,'users',uid);waiting=true;
   try{
-   if(a==='schooltype'&&Object.hasOwn(ST,v)&&S.profile.role==='student'&&!S.admin){await F.updateDoc(ref,{schoolType:v});if(!same(S,uid))return;S.profile.schoolType=v;S.stEdit=false;clearCopies();say('اتحفظ: مدرسة '+ST[v],true);}
-   else if(a==='askteacher'&&S.profile.role==='student'&&!S.profile.wantsTeacher){if(!confirm('إرسال طلب تفعيل مدرس؟ بعد الموافقة، اسمك وصورتك الرمزية بيتضافوا للدليل لو الاسم مناسب. الدليل بيعرض مواد كورساتك المنشورة كمان. تقدر تخفي حسابك من الدليل.'))return;const {teacherDirectoryName}=await import('../real-teachers.js?v=directory-3d-1');if(!same(S,uid))return;await F.updateDoc(ref,{wantsTeacher:true,...(teacherDirectoryName(S.profile.name)?{directoryConsent:true}:{})});if(!same(S,uid))return;S.profile.wantsTeacher=true;say('طلبك اتبعت للإدارة. هيتفعل حسابك كمدرس بعد الموافقة.',true);}
+   if(a==='schooltype'&&view==='mine'&&Object.hasOwn(ST,v)&&S.profile.role==='student'&&!S.admin){await F.updateDoc(ref,{schoolType:v});if(!same(S,uid))return;S.profile.schoolType=v;S.stEdit=false;clearCopies();say('اتحفظ: مدرسة '+ST[v],true);}
+   else if(a==='askteacher'&&view==='mine'&&!S.admin&&S.profile.role==='student'&&!S.profile.wantsTeacher){if(!confirm('إرسال طلب تفعيل مدرس؟ بعد الموافقة، اسمك وصورتك الرمزية بيتضافوا للدليل لو الاسم مناسب. الدليل بيعرض مواد كورساتك المنشورة كمان. تقدر تخفي حسابك من الدليل.'))return;const {teacherDirectoryName}=await import('../real-teachers.js?v=directory-3d-1');if(!same(S,uid))return;await F.updateDoc(ref,{wantsTeacher:true,...(teacherDirectoryName(S.profile.name)?{directoryConsent:true}:{})});if(!same(S,uid))return;S.profile.wantsTeacher=true;say('طلبك اتبعت للإدارة. هيتفعل حسابك كمدرس بعد الموافقة.',true);}
    else if(a==='save'&&typeof d.k==='string'&&d.k.length<=1024&&['c','b','s'].includes(d.t)){const cur=Array.isArray(S.profile.saved)?S.profile.saved:[],has=cur.some(x=>x.k===d.k);if(!has&&cur.length>=100){say('وصلت الحد الأقصى (100 عنصر محفوظ).');return draw();}const saved=has?cur.filter(x=>x.k!==d.k):[...cur,{k:d.k,t:d.t,title:d.ti||'',url:d.u||''}];await F.updateDoc(ref,{saved});if(!same(S,uid))return;S.profile.saved=saved;}
    else return;
    const scroll=scrollY;await draw();scrollTo(0,scroll);

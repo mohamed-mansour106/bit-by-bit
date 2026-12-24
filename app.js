@@ -383,7 +383,6 @@ function header() {
   return `<header><img src="${LOGO}" alt="Bit by Bit"><div><b><bdi dir="ltr">Bit by Bit</bdi></b><span>${(S.user&&S.profile?.name)?esc(S.profile.name):'كورسات لمواد مختلفة'}</span></div></header>`;
 }
 function msgBox() { return S.msg ? `<div class="msg ${S.good ? 'good' : ''}">${esc(S.msg)}</div>` : ''; }
-const pendBanner = () => (S.profile && S.profile.wantsTeacher && S.profile.role !== 'teacher') ? `<div class="card"><b>⏳ طلب تفعيل المدرس قيد المراجعة</b><div class="mut">طلبك وصل للإدارة ومستني الموافقة. لحد ما يتفعل، تقدر تستخدم التطبيق كطالب عادي.</div></div>` : '';
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isStandalone = () => (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 const installCard = () => {
@@ -499,7 +498,8 @@ async function vHome() {
   const sequence=renderTicket,uid=S.user?.uid, scoped=canCopyCatalog()&&!S.cached&&auth.currentUser?.uid===uid&&S.profile?.role==='student'&&!S.admin;
   // Existing destinations keep their fetch behavior. Only the student home saves a server-verified copy.
   const catalog=scoped?F.getDocsFromServer(availableCourses()).then(q=>q.docs.map(d=>({id:d.id,...d.data()}))):colSnap(availableCourses());
-  const enrollments=colSnap(F.query(F.collection(db, 'enrollments'),F.where('uid','==',uid))).catch(()=>[]);
+  const gradeCourseList=S.view==='list'&&stageKeys.includes(S.section)&&S.grade!=='all'&&validGrade(S.section,S.grade);
+  const enrollments=gradeCourseList?Promise.resolve([]):colSnap(F.query(F.collection(db, 'enrollments'),F.where('uid','==',uid))).catch(()=>[]);
   const profile=scoped?F.getDocFromServer(F.doc(db,'users',uid)).catch(e=>e):null;
   let all,ens;
   try{[all,ens]=await Promise.all([catalog,enrollments]);}
@@ -522,12 +522,6 @@ async function vHome() {
   top += installCard();
   const st = streakNow();
   if (st > 0) top += `<div class="card streak">🔥 ${st} ${st === 1 ? 'يوم' : 'أيام'} ورا بعض</div>`;
-  if (S.profile && S.profile.role !== 'teacher' && !S.admin) {
-    const st0 = S.profile.schoolType;
-    if (!st0 || S.stEdit) top += `<div class="card"><b>إنت في مدرسة إيه؟</b><div class="mut">اختار نوع مدرستك عشان نظهرلك المنهج المناسب</div><div class="row" style="margin-top:6px">${Object.keys(ST).map(k => `<button class="${st0 === k ? 'ok' : 'sec'}" data-act="schooltype" data-v="${k}">${ST[k]}</button>`).join('')}</div></div>`;
-    else top += `<div class="card"><div class="row"><span class="mut">مدرستك: <b>${ST[st0] || st0}</b></span><button class="sec sm" data-act="stedit">غيّر</button></div></div>`;
-    if (!S.profile.wantsTeacher) top += `<div class="card"><div class="row"><span class="mut">لو إنت مدرس وعايز تضيف كورساتك:</span><button class="sec sm" data-act="askteacher">اطلب تفعيل مدرس</button></div></div>`;
-  }
   for (const e of ens.slice(0, 3)) {
     const c = vis.find(x => x.id === e.courseId); if (!c) continue;
     const [ls,pr] = await Promise.all([lessonsOf(c.id), F.getDoc(F.doc(db,'progress',eid(c.id)))]);
@@ -593,7 +587,7 @@ const savedList = () => (S.profile && Array.isArray(S.profile.saved)) ? S.profil
 const isSaved = k => savedList().some(x => x.k === k);
 const starBtn = (k, t, title, url) => `<button type="button" class="star ${isSaved(k) ? 'on' : ''}" data-act="save" data-k="${esc(k)}" data-t="${t}" data-ti="${esc(String(title).slice(0, 80))}" data-u="${esc(url || '')}" aria-label="حفظ">${isSaved(k) ? '★ محفوظ' : '☆ حفظ'}</button>`;
 const mySt = () => offlineFor()?(ST[readHomeCopy(S.user?.uid)?.school]?readHomeCopy(S.user?.uid).school:null):(!S.admin && S.profile && S.profile.role !== 'teacher' && ST[S.profile.schoolType]) ? S.profile.schoolType : null;
-const stBar = () => { const m = mySt();if(offlineFor())return ST[m]?`<p class="mut">نوع المدرسة المحفوظ: ${ST[m]}</p>`:''; return m ? `<div class="card"><div class="mut">مدرستك</div><div class="chips">${Object.keys(ST).map(k => `<button class="${m === k ? 'on' : ''}" data-act="schooltype" data-v="${k}">${ST[k]}</button>`).join('')}</div></div>` : ''; };
+const stBar = () => '';
 const soon = (title, what) => `<h2>${title}</h2>` + stBar() + `<div class="card"><b>${what} لمدارس الانترناشيونال: قريباً</b><div class="mut">لسه بنجهز المحتوى ده.</div><button class="sec" data-act="sumall" style="margin-top:8px">شوف محتوى المنهج المصري</button></div>`;
 const linkRow = (href,label,k,t,title) => offlineFor()?`<div class="mut">${esc(label)} · يحتاج إنترنت</div>`:`<div class="brow"><a class="booklink" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>${starBtn(k, t, title, href)}</div>`;
 function savedHtml() {
@@ -811,7 +805,7 @@ async function render({finishRestore=false,retryPage=false} = {}) {
   if(popupBody!==null)body=dashboard.dashboardTop();
   displayedView=view;displayedPageKey=pageKey;
   if(fullWait&&renderFailed)body='<button type="button" class="sec" data-act="retryFullPage">حاول تاني</button>';
-  $app.innerHTML = header() + bk + msgBox() + (offlineFor()?'':pendBanner()) + (S.user&&!S.cached&&!offlineFor()&&S.view==='home'&&!body.startsWith('<main class="bbb-home">')?offlineCard():'') + (S.user&&!S.cached&&['books','sums'].includes(S.view)&&libraryStage()&&(!offlineFor()||availableOffline(S.view))?librarySwitcher():'') + body + nav(offlineFor());
+  $app.innerHTML = header() + bk + msgBox() + (S.user&&!S.cached&&!offlineFor()&&S.view==='home'&&!body.startsWith('<main class="bbb-home">')?offlineCard():'') + (S.user&&!S.cached&&['books','sums'].includes(S.view)&&libraryStage()&&(!offlineFor()||availableOffline(S.view))?librarySwitcher():'') + body + nav(offlineFor());
   if(stillCurrent()&&!S.cached&&!flow&&!promptLesson)void motion().then(m=>{if(m&&stillCurrent())m.settle($app,viewKey,{error:renderFailed});});
   const liveForm=$app.querySelector('[data-live-editor]');if(S.view==='teacherappointments'&&liveForm&&!teacherFlow)installPickers(liveForm);
   void sharing.prepareLessonShare($app.querySelector('[data-act=shareLessonNow]'));
@@ -1000,7 +994,7 @@ const ACT = {
   },
   ioshide: () => { S.iosHintOff = true; render(); },
   askteacher: async () => {
-    if (!S.user || !S.profile || isTeacher() || S.profile.wantsTeacher) return;
+    if (S.view!=='mine'||offlineFor()||S.admin||S.profile?.role!=='student'||S.user?.uid!==auth.currentUser?.uid||S.profile.wantsTeacher) return;
     if(!confirm('إرسال طلب تفعيل مدرس؟ بعد الموافقة، اسمك وصورتك الرمزية بيتضافوا للدليل لو الاسم مناسب. الدليل بيعرض مواد كورساتك المنشورة كمان. تقدر تخفي حسابك من الدليل.'))return;
     try {
       await F.updateDoc(F.doc(db, 'users', S.user.uid), { wantsTeacher: true,...(teacherDirectoryName(S.profile.name)?{directoryConsent:true}:{}) });
@@ -1012,7 +1006,7 @@ const ACT = {
   tab: d => { S.authTab = d.v; S.msg = ''; render(); },
   teachersignup: () => { S.authTab = 'signup'; S.preT = true; S.msg = ''; render(); },
   schooltype: async d => {
-    if (!ST[d.v] || !S.user) return;
+    if (S.view!=='mine'||offlineFor()||S.admin||S.profile?.role!=='student'||S.user?.uid!==auth.currentUser?.uid||!Object.hasOwn(ST,d.v)) return;
     try {
       await F.updateDoc(F.doc(db, 'users', S.user.uid), { schoolType: d.v });
       S.profile.schoolType = d.v; S.stEdit = false; S.sumAll = false;
@@ -1021,7 +1015,7 @@ const ACT = {
     render();
   },
   sumall: () => { S.sumAll = true; render(); },
-  stedit: () => { S.stEdit = !S.stEdit; render(); },
+  stedit: () => { if(S.view!=='mine'||offlineFor()||S.admin||S.profile?.role!=='student'||S.user?.uid!==auth.currentUser?.uid)return;S.stEdit = !S.stEdit; render(); },
   grade: d => {if(validGrade(S.section,d.v)){S.grade=d.v;if(S.view==='list')updateLearningAddress('list',S.p,true);render();}},
   subject: d => { S.subject = d.v; render(); },
   teacher: d => { S.teacher = d.v; render(); },
