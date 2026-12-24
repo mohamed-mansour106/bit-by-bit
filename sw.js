@@ -1,5 +1,5 @@
 // Keep one coherent offline shell per deployed app version. The worker fetches only static files.
-const VERSION = 'bbb-shell-profile-grade-cleanup-1';
+const VERSION = 'bbb-shell-grade-profile-red-back-1';
 const root = new URL(self.registration.scope);
 const url = path => new URL(path, root).href;
 const servicePages=new Set(['tutor','follow-up','help'].map(id=>url(`services/${id}.html`)));
