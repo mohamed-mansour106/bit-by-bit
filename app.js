@@ -358,10 +358,27 @@ function librarySwitcher(){
   const tab=(view,label)=>`<button type="button" class="sec" data-act="nav" data-v="${view}" ${S.view===view?'aria-current="page"':''}>${label}</button>`;
   return `<div class="bbb-library" role="group" aria-label="الكتب والملخصات">${tab('books','الكتب')}${tab('sums','الملخصات')}</div>`;
 }
-function nav() {
-  if (!S.user) return '';
-  const t = (v, l) => `<button data-act="nav" data-v="${v}" ${v === 'home' ? 'data-reset="1"' : ''} class="${(S.view === v || v==='teach'&&(teacherFlow||dashboard.teacherOnly(S.view)) || v==='home'&&['grades','list'].includes(S.view)) ? 'on' : ''}">${l}</button>`;
-  return `<nav>${t('home', 'الكورسات')}<button type="button" data-act="nav" data-v="books" class="${['books','sums'].includes(S.view)?'on':''}" ${['books','sums'].includes(S.view)?'aria-current="page"':''}>الكتب والملخصات</button>${t('games', 'ألعاب')}${isTeacher() ? t('teach', 'أنا مدرس') : t('mine', 'كورساتي')}${S.admin ? t('admin', 'إدارة' + (S.pend ? `<span style="background:#ef4444;color:#fff;border-radius:10px;padding:1px 7px;font-size:12px;margin-inline-start:4px">${S.pend}</span>` : '')) : ''}<button data-act="logout">خروج</button></nav>`;
+const navGlyphs={
+  home:'M3 10l9-7 9 7v10H3z M9 20v-6h6v6',
+  books:'M12 6C8 3 4 4 3 5v15c3-2 6-2 9 0 3-2 6-2 9 0V5c-1-1-5-2-9 1zm0 0v14',
+  games:'M8.5 7h7a4.5 4.5 0 0 1 4.3 3.2l1.2 4.3a2.6 2.6 0 0 1-4.5 2.4l-2-2H9.5l-2 2A2.6 2.6 0 0 1 3 14.5l1.2-4.3A4.5 4.5 0 0 1 8.5 7z M8 9.6v4m-2-2h4m5.5-.5h.1m2.4 1.7h.1',
+  account:'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2',
+  offline:'M12 3v12m-4-4 4 4 4-4 M4 17v4h16v-4',
+  logout:'M10 4H4v16h6m1-8h10m-4-4 4 4-4 4',
+  admin:'M12 3l8 4v5c0 4-3.5 7-8 9-4.5-2-8-5-8-9V7z M9 12l2 2 4-4'
+};
+const tabIcon=k=>`<svg class="bbb-nav-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${navGlyphs[k]}"></path></svg>`;
+function nav(offlineMode=false) {
+  if(!S.user)return '';
+  const tab=(v,label,icon,on=false)=>`<button type="button" data-act="${v==='logout'?'logout':'nav'}" data-v="${v}" ${v==='home'?'data-reset="1"':''} class="${on?'on':''}" ${on?'aria-current="page"':''}>${tabIcon(icon)}<span>${label}</span></button>`;
+  const base=tab('home','الرئيسية','home',['home','grades','list'].includes(S.view));
+  let role=S.profile?.role;
+  if(offlineMode&&!role&&!S.cached&&auth.currentUser?.uid===S.user.uid)try{const old=JSON.parse(localStorage.getItem('bbb_last_user')||'null');if(old?.uid===S.user.uid)role=old.profile?.role;}catch{}
+  const games=role==='student'?tab('games','ألعاب','games',['games','game'].includes(S.view)):'';
+  const logout=tab('logout','خروج','logout');
+  if(offlineMode)return `<nav class="bbb-bottom-nav" aria-label="التبويبات">${base}${tab('offline','دروسي أوفلاين','offline',['offline','offlineLesson'].includes(S.view))}${games}${logout}</nav>`;
+  const personal=role==='teacher'?tab('teach','أنا مدرس','account',!!(teacherFlow||dashboard.teacherOnly(S.view))):role==='student'?tab('mine','أنا طالب','account',['mine','studentfollows'].includes(S.view)):'';
+  return `<nav class="bbb-bottom-nav" aria-label="التبويبات">${base}${tab('books','كتب وملخصات','books',['books','sums'].includes(S.view))}${games}${personal}${S.admin?tab('admin','إدارة'+(S.pend?` <small>${S.pend}</small>`:''),'admin',S.view==='admin'):''}${logout}</nav>`;
 }
 
 function vAuth() {
@@ -660,7 +677,7 @@ async function render() {
   const promptLesson=S.view==='editcourse' && S.p.newLesson===true;
   const popupBody=flow&&!promptLesson?body:null;
   if(popupBody!==null)body=dashboard.dashboardTop();
-  $app.innerHTML = header() + bk + msgBox() + (offlineFor()?'':pendBanner()) + (S.user&&!S.cached&&!offlineFor()&&S.view==='home'&&!body.startsWith('<main class="bbb-home">')?offlineCard():'') + (S.user&&!S.cached&&['books','sums'].includes(S.view)&&(!offlineFor()||availableOffline(S.view))?librarySwitcher():'') + body + (offlineFor()&&S.user?'<nav><button data-act="nav" data-v="home" data-reset="1">الرئيسية</button><button data-act="nav" data-v="offline">دروسي أوفلاين</button><button data-act="nav" data-v="games">ألعاب</button><button data-act="logout">خروج</button></nav>':nav());
+  $app.innerHTML = header() + bk + msgBox() + (offlineFor()?'':pendBanner()) + (S.user&&!S.cached&&!offlineFor()&&S.view==='home'&&!body.startsWith('<main class="bbb-home">')?offlineCard():'') + (S.user&&!S.cached&&['books','sums'].includes(S.view)&&(!offlineFor()||availableOffline(S.view))?librarySwitcher():'') + body + nav(offlineFor());
   void sharing.prepareLessonShare($app.querySelector('[data-act=shareLessonNow]'));
   mountTeacherRail($app);
   mountReaderRecap($app);
