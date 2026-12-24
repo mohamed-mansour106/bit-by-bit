@@ -1,5 +1,5 @@
 // Route rollout: expand only after checking real navigation and fallback.
-const enabled=new Set(['home']);
+const enabled=new Set(['home','list']);
 export function independentEntry(view,{section,grade,subject}={},current=location.href){
  if(!enabled.has(view)||!['home','mine','list'].includes(view))return null;
  const here=new URL(current);
