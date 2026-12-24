@@ -4,7 +4,7 @@ import {facultyDirectoryButton,homeFacultyFallback,facultyMatch} from './home-fa
 import {localPdfs} from './learning-offline-pdf.js?v=1';
 import { localLessons } from './offline.js?v=maple-e02-1';
 import { localCourses, offlineCourseView } from './learning-offline-course.js?v=1';
-import {teacherRailSlot,hydrateTeacherRail,mountTeacherRail,teacherAvatar} from './teacher-strip.js?v=course-card-1';
+import {teacherRailSlot,hydrateTeacherRail,mountTeacherRail,teacherAvatar} from './teacher-strip.js?v=home-saved-avatar-1';
 import {readerRecap, mountReaderRecap} from './reader-recap.js?v=1';
 import { lessonSampler, watchAndFollow, resourceCard, mobilePdfLabel } from './growth-pilot.js?v=20261218a';
 import { makeSharing, readShareAddress, shareAddress, updateShareAddress } from './sharing.js?v=directory-3d-1';
@@ -771,6 +771,18 @@ async function render() {
     const followed=new Set(snap.docs.map(row=>row.id));
     saveFollowsCopy(guardedUid,followed);
     return followed;
+  },async ids=>{
+    const current=()=>!offlineFor()&&!S.cached&&S.view==='home'&&S.section==='all'&&!!S.profile&&guardedUid===auth.currentUser?.uid&&guardedUid===S.user?.uid&&ticket===renderTicket;
+    if(!current())return null;
+    const avatars=new Map(),directory=F.collection(db,'bbbTeacherDirectory');
+    for(let i=0;i<ids.length;i+=30){
+      if(!current())return null;
+      const group=ids.slice(i,i+30);
+      const snap=await F.getDocsFromServer(F.query(directory,F.where(F.documentId(),'in',group),F.limit(30)));
+      if(!current())return null;
+      for(const row of snap.docs)avatars.set(row.id,row.data().avatar);
+    }
+    return avatars;
   });
   const railSlot=$app.querySelector('[data-teacher-filter-choices]');
   if(railSlot&&!railSlot.children.length)railSlot.outerHTML=homeFacultyFallback();

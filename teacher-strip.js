@@ -1,4 +1,5 @@
 import {facultyPortraitItems,facultyMatch} from './home-faculty-row.js?v=4';
+import {presetAvatar} from './profile-avatars-3d.js?v=1';
 const safeId=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(id);
 function cleanName(x){const n=typeof x==='string'?x.trim():'';return n&&n.length<=65&&!n.includes('@')&&!/[0-9٠-٩۰-۹][0-9٠-٩۰-۹\s()+.\-]{5,}/u.test(n)?n:'';}
 const palette=[['#d8e6ff','#365892','#714649','#f0bb8e','#392c3a'],['#c2f1e0','#176d72','#70499a','#ad6b49','#222535'],['#f8ddac','#9b4844','#3c687c','#ce875e','#382c35'],['#e7d7ff','#624b97','#ae5563','#efbe97','#373058'],['#f9d9ec','#944769','#3b5d90','#9c6046','#211d35'],['#c3eaf9','#226582','#8b4f65','#d69a78','#2b3745']];
@@ -15,10 +16,10 @@ export function groupTeachers(courses){
  return [...groups.values()].filter(t=>t.name).sort((a,b)=>a.name.localeCompare(b.name,'ar')||a.id.localeCompare(b.id));
 }
 export function teacherAvatar(t){return `<span class="teacher-rail-avatar">${fallback(t.id)}</span>`;}
-function teacherRail(teachers,esc){
+function teacherRail(teachers,esc,avatars){
  const merged=new Set();
  const rows=teachers.map(t=>{const f=facultyMatch(t.name);if(f)merged.add(f.id);const label=f?f.name:t.name;
-  return `<li><button type="button" class="teacher-rail-person" data-act="teacherRailOpen" data-id="${esc(t.id)}" aria-label="افتح صفحة ${esc(label)}">${f?`<img class="teacher-rail-avatar" src="${f.art}" alt="" width="38" height="38" decoding="async">`:teacherAvatar(t)}<bdi>${esc(label)}</bdi></button></li>`;}).join('');
+  return `<li><button type="button" class="teacher-rail-person" data-act="teacherRailOpen" data-id="${esc(t.id)}" aria-label="افتح صفحة ${esc(label)}">${f?`<img class="teacher-rail-avatar" src="${f.art}" alt="" width="38" height="38" decoding="async">`:`<span class="teacher-rail-avatar" data-home-rail-avatar="${esc(t.id)}">${presetAvatar(avatars.get(t.id))||fallback(t.id)}</span>`}<bdi>${esc(label)}</bdi></button></li>`;}).join('');
  return `<ul class="teacher-rail-track" aria-label="صفحات المدرسين والشخصيات الافتراضية">${rows}${facultyPortraitItems([...merged])}</ul>`;
 }
 export function mountTeacherRail(root){
@@ -33,7 +34,7 @@ document.addEventListener('pointerdown',event=>{
  const open=document.querySelector('.teacher-filter-wrap[open]');
  if(open&&!open.contains(event.target))open.open=false;
 });
-export function hydrateTeacherRail(root,esc,uid,role,loadFollowed){
+export function hydrateTeacherRail(root,esc,uid,role,loadFollowed,loadAvatars){
  const slot=root.querySelector('[data-teacher-filter-choices]');if(!slot||!uid)return;
  if(lastUid!==uid){lastUid=uid;lastMode='followed';}
  const choices=JSON.parse(slot.dataset.teacherFilterChoices);
@@ -41,6 +42,22 @@ export function hydrateTeacherRail(root,esc,uid,role,loadFollowed){
  const picker=slot.querySelector('details'), summary=picker.querySelector('summary'), label=picker.querySelector('[data-teacher-mode]'), content=slot.querySelector('[data-teacher-filter-content]'),hint=slot.querySelector('[data-teacher-hint]');
  const buttons=[...picker.querySelectorAll('button[data-teacher-filter]')];
  let mode=lastMode,status='idle', followed, request=0;
+ const avatars=new Map(),requested=new Set();
+ function refreshAvatars(rows){
+  if(!loadAvatars)return;
+  const ids=rows.filter(t=>!facultyMatch(t.name)&&!requested.has(t.id)).map(t=>t.id);
+  if(!ids.length)return;
+  ids.forEach(id=>requested.add(id));
+  void loadAvatars(ids).then(records=>{
+   if(!slot.isConnected||!records)return;
+   for(const [id,value] of records){if(presetAvatar(value))avatars.set(id,value);}
+   // Replace only artwork. Keep the scroll position, focus, selected filter and list order.
+   for(const node of content.querySelectorAll('[data-home-rail-avatar]')){
+    const art=presetAvatar(avatars.get(node.dataset.homeRailAvatar));
+    if(art&&!node.querySelector('.bbb-3d-avatar'))node.innerHTML=art;
+   }
+  }).catch(()=>{});
+ }
  function draw(){
   if(!slot.isConnected)return;
   label.textContent=filterModes[mode];summary.setAttribute('aria-label','عرض المدرسين: '+filterModes[mode]);
@@ -51,8 +68,8 @@ export function hydrateTeacherRail(root,esc,uid,role,loadFollowed){
    rows=choices.filter(c=>followed.has(c.id));
    if(!rows.length)message=followed.size?'مفيش كورسات متاحة حاليًا للمدرسين اللي بتتابعهم.':'';
   } else message=status==='error'?'مش قادرين نحمّل المدرسين اللي بتتابعهم دلوقتي. اختار «كل المدرسين» أو جرّب تاني.':'جاري تحميل المدرسين اللي بتتابعهم…';
-  hint.hidden=true;content.innerHTML=teacherRail(rows,esc)+(rows.length?'':`<p class="bbb-account-teacher-note mut" role="status">${message}</p>`);
-  mountTeacherRail(root);
+  hint.hidden=true;content.innerHTML=teacherRail(rows,esc,avatars)+(rows.length?'':`<p class="bbb-account-teacher-note mut" role="status">${message}</p>`);
+  mountTeacherRail(root);refreshAvatars(rows);
  }
  function refresh(){
   if(mode==='all'||status==='ready'||status==='loading')return;
