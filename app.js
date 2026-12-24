@@ -1,8 +1,8 @@
-import {homeFacultyRow} from './home-faculty-row.js?v=2';
+import {facultyDirectoryButton,homeFacultyFallback} from './home-faculty-row.js?v=3';
 import {localPdfs} from './learning-offline-pdf.js?v=1';
 import { localLessons } from './offline.js?v=maple-e02-1';
 import { localCourses, offlineCourseView } from './learning-offline-course.js?v=1';
-import {teacherRailSlot,hydrateTeacherRail,mountTeacherRail} from './teacher-strip.js?v=teacher-filter-menu-2';
+import {teacherRailSlot,hydrateTeacherRail,mountTeacherRail} from './teacher-strip.js?v=home-adjacent-1';
 import {readerRecap, mountReaderRecap} from './reader-recap.js?v=1';
 import { lessonSampler, watchAndFollow, resourceCard, mobilePdfLabel } from './growth-pilot.js?v=20261218a';
 import { makeSharing, readShareAddress, shareAddress, updateShareAddress } from './sharing.js?v=learning-pilot-4';
@@ -391,7 +391,7 @@ function redesignedHome(n, next, support, rail) {
   const nextTile = next ? `<button type="button" class="bbb-home-next" data-act="lesson" data-id="${esc(next.cid)}" data-lid="${esc(next.lid)}"><span>${homeIcon('play')}</span><span><b>الدرس التالي</b><small dir="auto">${esc(next.title)}</small></span></button>` : `<button type="button" class="bbb-home-next" data-act="nav" data-v="mine"><span>${homeIcon('play')}</span><span><b>كورساتي</b><small>تابع دروسك وتقدّمك</small></span></button>`;
   const feature = (view,label,icon,{sub='',action='nav',wide=false}={}) => `<button type="button" class="${wide?'bbb-home-next':'bbb-home-tile'} bbb-home-feature" data-act="${action}" data-v="${view}"><span>${homeIcon(icon)}</span><span class="bbb-feature-label"><b>${label}</b>${sub?`<small dir="auto">${sub}</small>`:''}</span></button>`;
   return `<main class="bbb-home"><section class="bbb-subject-banner" aria-labelledby="bbb-home-title"><div><p class="bbb-home-tag">تعلّم مع <bdi>Bit by Bit</bdi></p><h1 id="bbb-home-title">كل مادة، خطوة بخطوة</h1><p class="bbb-banner-caption">اختار صفك وابدأ بالمواد المتاحة.</p><a class="bbb-home-cta" href="#bbb-home-stages">اختار صفك</a></div><img src="subject-banner-mentor.webp" alt="" width="164" height="200" fetchpriority="high"></section>
-    <section class="card bbb-home-teachers" aria-label="المدرسين">${rail}${homeFacultyRow(Boolean(rail))}</section>
+    <section class="card bbb-home-teachers" aria-label="المدرسين">${rail||homeFacultyFallback()}${facultyDirectoryButton()}</section>
     ${walkthroughCard()}
     <section aria-labelledby="bbb-home-stages"><div class="bbb-home-heading"><h2 id="bbb-home-stages" tabindex="-1">المراحل التعليمية</h2><small>إنجليزي للمدارس المصرية</small></div><div class="bbb-home-stages">${homeStages.map(stage).join('')}</div></section>
     <section aria-labelledby="bbb-home-continue"><div class="bbb-home-heading"><h2 id="bbb-home-continue">أكمل التعلّم</h2><a href="#bbb-home-features">كل الخصائص</a></div>${nextTile}<div class="bbb-home-shortcuts">${tile('books','الكتب','book')}${tile('sums','الملخصات','note')}${tile('games','الألعاب','game')}${!S.cached&&!offlineFor()?tile('offline','دروسي أوفلاين','download'):''}</div></section>
@@ -574,8 +574,8 @@ async function openPdf(url, title) {
 }
 { const pvc = document.createElement('style'); pvc.textContent = '#pdfv{position:fixed;inset:0;z-index:99;background:#0b0f14;display:flex;flex-direction:column}#pdfv .pvbar{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#1a2129}#pdfv .pvt{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start}#pdfv .pvx,#pdfv .pvd{background:#2b3646;color:#eee;border:1px solid #3a4654;border-radius:8px;padding:6px 12px;text-decoration:none;cursor:pointer;font-size:14px}#pdfv .pvbody{flex:1;overflow:auto;padding:4px}#pdfv .pvpage{display:block;margin:6px auto;background:#fff;max-width:100%}button.booklink{font:inherit;cursor:pointer;text-align:start}'; document.head.appendChild(pvc); }
 
-const vSeries=()=>S.p.id?import('./learning-series-detail.js?v=2').then(m=>m.seriesDetail(S.p.id,esc)):import('./learning-series.js?v=1').then(m=>m.seriesList(esc));
-const vEpisode=()=>import('./learning-episode.js?v=1').then(m=>m.episodeView(S.p.id,S.p.lid,esc,offlineFor()));
+const vSeries=()=>S.p.id?import('./learning-series-detail.js?v=maple-e03-1').then(m=>m.seriesDetail(S.p.id,esc)):import('./learning-series.js?v=maple-e03-1').then(m=>m.seriesList(esc));
+const vEpisode=()=>import('./learning-episode.js?v=maple-e03-1').then(m=>m.episodeView(S.p.id,S.p.lid,esc,offlineFor()));
 const offlineNotice=t=>`<p class="card mut" role="status" data-offline-section>${esc(t)}</p>`;
 async function offlineView(){
   if(S.view==='course')return offlineCourseView(await coursePacks.read(S.p.id).catch(()=>null),esc);

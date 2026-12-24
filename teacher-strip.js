@@ -1,3 +1,4 @@
+import {facultyPortraitItems} from './home-faculty-row.js?v=3';
 const safeId=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(id);
 function cleanName(x){const n=typeof x==='string'?x.trim():'';return n&&n.length<=65&&!n.includes('@')&&!/[0-9٠-٩۰-۹][0-9٠-٩۰-۹\s()+.\-]{5,}/u.test(n)?n:'';}
 const palette=[['#d8e6ff','#365892','#714649','#f0bb8e','#392c3a'],['#c2f1e0','#176d72','#70499a','#ad6b49','#222535'],['#f8ddac','#9b4844','#3c687c','#ce875e','#382c35'],['#e7d7ff','#624b97','#ae5563','#efbe97','#373058'],['#f9d9ec','#944769','#3b5d90','#9c6046','#211d35'],['#c3eaf9','#226582','#8b4f65','#d69a78','#2b3745']];
@@ -15,7 +16,7 @@ export function groupTeachers(courses){
 }
 export function teacherAvatar(t){return `<span class="teacher-rail-avatar">${fallback(t.id)}</span>`;}
 function teacherRail(teachers,esc){
- return `<ul class="teacher-rail-track" aria-label="صفحات المدرسين">${teachers.map(t=>`<li><button type="button" class="teacher-rail-person" data-act="teacherRailOpen" data-id="${esc(t.id)}" aria-label="افتح صفحة ${esc(t.name)}">${teacherAvatar(t)}<bdi>${esc(t.name)}</bdi></button></li>`).join('')}</ul>`;
+ return `<ul class="teacher-rail-track" aria-label="صفحات المدرسين والشخصيات الافتراضية">${teachers.map(t=>`<li><button type="button" class="teacher-rail-person" data-act="teacherRailOpen" data-id="${esc(t.id)}" aria-label="افتح صفحة ${esc(t.name)}">${teacherAvatar(t)}<bdi>${esc(t.name)}</bdi></button></li>`).join('')}${facultyPortraitItems()}</ul>`;
 }
 export function mountTeacherRail(root){
  const track=root.querySelector('.teacher-rail-track'),hint=root.querySelector('[data-teacher-hint]');if(track&&hint){const update=()=>{hint.hidden=track.scrollWidth<=track.clientWidth+2;};update();if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(()=>{if(!track.isConnected)return observer.disconnect();update();});observer.observe(track);root.teacherRailObserver?.disconnect();root.teacherRailObserver=observer;}}
@@ -47,7 +48,7 @@ export function hydrateTeacherRail(root,esc,uid,role,loadFollowed){
    rows=choices.filter(c=>followed.has(c.id));
    if(!rows.length)message=followed.size?'مفيش كورسات متاحة حاليًا للمدرسين اللي بتتابعهم.':role==='student'?'لسه مش بتتابع مدرسين. اختار «كل المدرسين»، أو افتح كورس واضغط «متابعة المدرس».':'مفيش مدرسين بتتابعهم بالحساب ده. تقدر تختار «كل المدرسين».';
   } else message=status==='error'?'مش قادرين نحمّل المدرسين اللي بتتابعهم دلوقتي. اختار «كل المدرسين» أو جرّب تاني.':'جاري تحميل المدرسين اللي بتتابعهم…';
-  hint.hidden=true;content.innerHTML=rows.length?teacherRail(rows,esc):`<div class="card mut" role="status">${message}</div>`;
+  hint.hidden=true;content.innerHTML=teacherRail(rows,esc)+(rows.length?'':`<p class="bbb-account-teacher-note mut" role="status">${message}</p>`);
   mountTeacherRail(root);
  }
  function refresh(){

@@ -1,4 +1,4 @@
-import { SERIES } from './series.js';
+import { SERIES } from './series.js?v=maple-e03-1';
 export function seriesDetail(id,esc){
   const sr=SERIES.find(x=>x.id===id);
   if(!sr)return '<div class="card">المسلسل مش موجود.</div><button class="sec back-nav" data-act="nav" data-v="series">كل المسلسلات</button>';
