@@ -1,4 +1,4 @@
-import {groupTeachers,teacherAvatar} from './teacher-strip.js?v=teacher-filter-menu-2';
+import {groupTeachers,teacherAvatar} from './teacher-strip.js?v=home-merge-1';
 export async function sharedTeacher({S,uid,validId,unavail,allPublished,schoolAllowed,publicName,esc,returnHome}) {
     const userId=uid(),tid=S.p.id;
     if(!userId || !validId(tid)) return unavail();

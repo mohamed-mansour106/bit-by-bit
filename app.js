@@ -1,8 +1,8 @@
-import {facultyDirectoryButton,homeFacultyFallback} from './home-faculty-row.js?v=3';
+import {facultyDirectoryButton,homeFacultyFallback} from './home-faculty-row.js?v=4';
 import {localPdfs} from './learning-offline-pdf.js?v=1';
 import { localLessons } from './offline.js?v=maple-e02-1';
 import { localCourses, offlineCourseView } from './learning-offline-course.js?v=1';
-import {teacherRailSlot,hydrateTeacherRail,mountTeacherRail} from './teacher-strip.js?v=home-adjacent-1';
+import {teacherRailSlot,hydrateTeacherRail,mountTeacherRail} from './teacher-strip.js?v=home-merge-1';
 import {readerRecap, mountReaderRecap} from './reader-recap.js?v=1';
 import { lessonSampler, watchAndFollow, resourceCard, mobilePdfLabel } from './growth-pilot.js?v=20261218a';
 import { makeSharing, readShareAddress, shareAddress, updateShareAddress } from './sharing.js?v=learning-pilot-4';
@@ -61,7 +61,20 @@ const cachedOffline=new Set(['grades','list','books','sums']);
 const availableOffline=v=>staticOffline.has(v)||cachedOffline.has(v)&&!!readHomeCopy(S.user?.uid)?.school||v==='mine'&&!!readMineCopy(S.user?.uid);
 const offlineDestination=t=>{if(t?.view==='offline')return t;const saved=readSavedTarget();if(saved)return saved;if(t&&availableOffline(t.view))return t;const stage=readGradeAddress();return stage&&availableOffline('grades')?{view:'grades',stage}:null;};
 const offlineLanding=(target,shared)=>offlineDestination(target)||{view:(target||shared||readGradeAddress())?'offline':'home'};
-function clearHomeCopy(){try{localStorage.removeItem(HOME_CACHE);}catch{}clearMineCopy();}
+function clearHomeCopy(){try{localStorage.removeItem(HOME_CACHE);localStorage.removeItem(FOLLOWS_CACHE);}catch{}clearMineCopy();}
+const FOLLOWS_CACHE='bbb_readonly_student_follows_v1';
+function readFollowsCopy(uid){
+  if(!uid||S.cached||auth.currentUser?.uid!==uid)return null;
+  try{
+    const x=JSON.parse(localStorage.getItem(FOLLOWS_CACHE)||'null');
+    if(x?.uid!==uid||!Number.isSafeInteger(x.at)||x.at>Date.now()||x.at<=Date.now()-HOME_TTL||!Array.isArray(x.ids))return null;
+    return new Set(x.ids.filter(id=>typeof id==='string'&&id.length>0&&id.length<=128).slice(0,200));
+  }catch{return null}
+}
+function saveFollowsCopy(uid,ids){
+  if(!uid||S.cached||S.user?.uid!==uid||auth.currentUser?.uid!==uid||offlineFor()||!navigator.onLine)return;
+  try{localStorage.setItem(FOLLOWS_CACHE,JSON.stringify({uid,at:Date.now(),ids:[...ids].filter(id=>typeof id==='string'&&id.length>0&&id.length<=128).slice(0,200)}));}catch{}
+}
 function readHomeCopy(uid){
   if(!uid||S.cached||auth.currentUser?.uid!==uid)return null;
   try{
@@ -74,7 +87,8 @@ function saveHomeCopy(uid,visible,school){
   if(!uid||S.cached||S.admin||S.user?.uid!==uid||auth.currentUser?.uid!==uid||!canCopyCatalog()||offlineFor()||!navigator.onLine)return;
   const counts=Object.fromEntries(stageKeys.map(k=>[k,visible.filter(c=>c.section===k).length]));
   const courses=visible.slice(0,300).map(c=>({section:c.section,grade:c.grade,title:String(c.title||'').slice(0,120)}));
-  try{localStorage.setItem(HOME_CACHE,JSON.stringify({uid,at:Date.now(),counts,partial:visible.length>300,school:typeof school==='string'&&Object.hasOwn(ST,school)?school:'unset',courses}));}catch{}
+  const teachers=visible.filter(c=>c&&c.published===true&&typeof c.teacherUid==='string'&&c.teacherUid.length>0&&c.teacherUid.length<=128&&typeof c.teacherName==='string'&&c.teacherName.trim()).slice(0,300).map(c=>({published:true,teacherUid:c.teacherUid,teacherName:String(c.teacherName).trim().slice(0,80)}));
+  try{localStorage.setItem(HOME_CACHE,JSON.stringify({uid,at:Date.now(),counts,partial:visible.length>300,school:typeof school==='string'&&Object.hasOwn(ST,school)?school:'unset',courses,teachers}));}catch{}
 }
 function offlineCard(){return `<div class="card"><button type="button" class="sec" data-act="nav" data-v="offline">دروسي أوفلاين</button><div class="mut">راجع الدروس اللي فتحتها على الجهاز ده.</div></div>`;}
 async function refreshCurrentLesson(){
@@ -421,10 +435,11 @@ function redesignedHome(n, next, support, rail) {
 
 function offlineHome(copy) {
   const action=(v,t)=>`<button class="sec" type="button" data-act="nav" data-v="${v}">${t}</button>`;
+  const cachedFaculty=(()=>{const rows=Array.isArray(copy?.teachers)?copy.teachers.filter(t=>t&&t.published===true&&typeof t.teacherUid==='string'&&typeof t.teacherName==='string'&&t.teacherName.trim()):[];return S.user?.uid&&rows.length?teacherRailSlot(rows,esc):'';})();
   const stamp=copy?new Intl.DateTimeFormat('ar-EG',{dateStyle:'medium'}).format(copy.at):'';
   const note=copy?'تقدر تتصفح اللي اتحفظ من آخر اتصال. فتح كورس أو درس جديد محتاج نت.':'تقدر تفتح الدروس اللي حفظتها والأدوات المتاحة من غير نت. الكورسات هتظهر لما النت يرجع.';
   return `<main class="bbb-home" ${copy?'data-home-saved':'data-home-offline-shell'}><section class="bbb-subject-banner" aria-labelledby="bbb-home-title"><div><p class="bbb-home-tag">الصفحة الرئيسية</p><h1 id="bbb-home-title">كل مادة، خطوة بخطوة</h1><p class="bbb-banner-caption">${copy?'نسخة محفوظة · '+esc(stamp):'الرئيسية أوفلاين'}</p></div><img src="subject-banner-mentor.webp" alt="" width="164" height="200"></section>
-    <section class="card bbb-home-teachers" aria-label="المدرسين">${homeFacultyFallback()}${facultyDirectoryButton()}</section>
+    <section class="card bbb-home-teachers" aria-label="المدرسين">${cachedFaculty||homeFacultyFallback()}${facultyDirectoryButton()}</section>
     <div class="card" role="status"><b>${copy?'بتشوف آخر نسخة محفوظة':'النت مش متصل'}</b><div class="mut">${note}</div><button class="bbb-home-next" type="button" data-act="offlineHomeShelf"><span>${homeIcon('download')}</span><span><b>دروسي أوفلاين</b><small>افتح الدروس اللي اتحفظت على الجهاز</small></span></button>${navigator.onLine?'<button class="sec sm" type="button" data-act="homeRetry">حاول تحدّث الصفحة</button>':''}</div>
     <section aria-labelledby="bbb-home-stages"><div class="bbb-home-heading"><h2 id="bbb-home-stages">المراحل التعليمية</h2></div><div class="bbb-home-stages">${homeStages.map(([id,title,sub],i)=>copy?.school?`<button class="bbb-home-stage" type="button" data-act="openGrades" data-v="${id}"><b>${title}</b><small>${sub} · ${copy.counts[id]} كورس</small>${homeArt(i)}</button>`:`<div class="bbb-home-stage"><b>${title}</b><small>${sub}</small>${homeArt(i)}</div>`).join('')}</div></section>
     <div class="row" style="margin-top:12px">${action('games','الألعاب')}${action('series','المسلسلات')}${action('exam','اختبار تحديد المستوى')}${copy?.school?action('books','الكتب')+action('sums','الملخصات'):''}${readMineCopy(S.user?.uid)?action('mine','كورساتي'):''}</div></main>`;
@@ -689,11 +704,17 @@ async function render() {
     colSnap(F.collection(db,'courses',cid,'lessons',lid,'comments')).then(rows=>draw(rows.map(x=>({...x,ms:x.ts?.toMillis?.()||Date.now()})).sort((p,q)=>q.ms-p.ms).slice(0,60),false),()=>draw([],true));
   }
   hydrateTeacherRail($app,esc,guardedUid,S.profile?.role,async()=>{
+    if(offlineFor()||S.cached)return readFollowsCopy(guardedUid)||new Set();
     const current=()=>!S.cached && S.view==='home' && S.section==='all' && !!S.profile && guardedUid===auth.currentUser?.uid && guardedUid===S.user?.uid && ticket===renderTicket;
     if(!current())return null;
     const snap=await F.getDocsFromServer(F.collection(db,'studentTeacherFollows',guardedUid,'teachers'));
-    return current()?new Set(snap.docs.map(row=>row.id)):null;
+    if(!current())return null;
+    const followed=new Set(snap.docs.map(row=>row.id));
+    saveFollowsCopy(guardedUid,followed);
+    return followed;
   });
+  const railSlot=$app.querySelector('[data-teacher-filter-choices]');
+  if(railSlot&&!railSlot.children.length)railSlot.outerHTML=homeFacultyFallback();
   window.scrollTo(0, 0);
   dashboard.onRendered();
   if(popupBody!==null){const d=mountPopup($app,flow.key,popupBody,closeTeacherPopup);if(S.msg){const status=document.createElement('p');status.setAttribute('role','status');status.textContent=S.msg;d.children[1].prepend(status);}}
