@@ -1,4 +1,4 @@
-import {classroomGrade} from './classroom-school-grades.js?v=1';
+import {classroomGrade} from './classroom-school-grades.js?v=2';
 // Private prototype. Every read is server-only; Firestore rules decide access.
 const id=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{12,40}$/.test(x);
 const key=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(x);
@@ -49,6 +49,11 @@ export function classroomMembership({F,db,session,online}){
   }
   check(u);return {id:ref.id,title:payload.title,schoolGrade,open:true};
  }
+ async function setGrade(r,schoolGrade){
+  const u=actor(),ref=room(r);if(!classroomGrade(schoolGrade))throw invalid();
+  await F.runTransaction(db,async tx=>{const prior=await tx.get(ref);check(u);if(!prior.exists()||prior.data()?.owner!==u)throw invalid();if(prior.data().schoolGrade!==schoolGrade)tx.update(ref,{schoolGrade});},{maxAttempts:2});
+  const persisted=await F.getDocFromServer(ref);check(u);if(persisted.data()?.owner!==u||persisted.data()?.schoolGrade!==schoolGrade)throw new Error('الصف ما اتأكدش.');return roomData(persisted);
+ }
  async function add(r,s,c){
   const u=actor();if(!key(c)||s===u)throw invalid();const m=member(r,s),p=index(r,s);const b=F.writeBatch(db);
   b.set(m,{studentUid:s,roomId:r,anchorCourse:c,at:F.serverTimestamp()});b.set(p,{roomId:r,at:F.serverTimestamp()});check(u);await b.commit();check(u);
@@ -58,5 +63,5 @@ export function classroomMembership({F,db,session,online}){
   const u=actor(),m=member(r,s),p=index(r,s),b=F.writeBatch(db);b.delete(m);b.delete(p);check(u);await b.commit();check(u);
   const persisted=await F.getDocFromServer(m);check(u);if(persisted.exists())throw new Error('لسه ما تأكدناش من خروج الطالب.');return true;
  }
- return Object.freeze({list,get,eligible,create,add,remove});
+ return Object.freeze({list,get,eligible,create,setGrade,add,remove});
 }

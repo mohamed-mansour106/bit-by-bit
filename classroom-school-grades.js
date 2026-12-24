@@ -7,4 +7,4 @@ const groups=[
 ];
 const grades=new Map(groups.flatMap(([,values])=>values));
 export const classroomGrade=x=>grades.get(x)||'';
-export const classroomGradeOptions=()=>'<option value="">اختار الصف الدراسي</option>'+groups.map(([label,values])=>`<optgroup label="${label}">${values.map(([code,title])=>`<option value="${code}">${title}</option>`).join('')}</optgroup>`).join('');
+export const classroomGradeOptions=(current=null)=>'<option value="">اختار الصف الدراسي</option>'+groups.map(([label,values])=>`<optgroup label="${label}">${values.map(([code,title])=>`<option value="${code}"${code===current?' selected':''}>${title}</option>`).join('')}</optgroup>`).join('');
