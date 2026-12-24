@@ -11,7 +11,7 @@ import { makeSharing, readShareAddress, shareAddress, updateShareAddress } from 
 import { walkthroughCard } from './home-walkthrough.js';
 import * as F from './fb.js?v=school-plus-directory-1';
 import { LOGO } from './logo.js';
-import {independentEntry} from './independent-entry.js';
+import {independentEntry} from './independent-entry.js?v=2';
 const examModule=()=>import('./exam.js?v=learning-pilot-7');
 const gamesModule=()=>import('./games.js?v=learning-pilot-3');
 import { buildTeacherDashboard, safeStudentName, wallTime } from './teacher-dashboard.js?v=real-teachers-1';
@@ -845,7 +845,7 @@ const ACT = {
     S.section=d.stage;S.grade=d.v;S.filter='all';S.subject='all';S.teacher='all';S.fo={};S.q='';S.hist=[];
     go('subjects');
   },
-  openCourseSubject: d => {if(S.view==='subjects'&&stageKeys.includes(S.section)&&S.grade!=='all'&&validGrade(S.section,S.grade)&&(!offlineFor()||availableOffline('list'))){if(!knownSubject(d.subject))return;S.subject=d.subject;S.filter='all';S.teacher='all';S.q='';S.fo={};go('list');}},
+  openCourseSubject: d => {if(S.view==='subjects'&&stageKeys.includes(S.section)&&S.grade!=='all'&&validGrade(S.section,S.grade)&&(!offlineFor()||availableOffline('list'))){if(!knownSubject(d.subject))return;S.subject=d.subject;S.filter='all';S.teacher='all';S.q='';S.fo={};if(!openIndependent('list'))go('list');}},
   returnSubjectsGrade: () => {if(S.view==='subjects')learningParent();},
   gact: async d => (await gamesModule()).gAct(d, { S, go, render, markStudyDay }),
   examstart: async () => {const m=await examModule();if(S.view!=='exam'||(offlineFor()&&!await m.offlineExamReady()))return;S.ex=m.examNew();render();},
