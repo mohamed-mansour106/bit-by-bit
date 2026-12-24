@@ -18,5 +18,6 @@ export function booksView({S,GR,mySt,soon,stBar,linkRow,offline,libraryRow}) {
     const content = '<div class="card"><div class="mut">إنجليزي</div>' + (bs.length ? bs.map(b => linkRow(b[1], b[0], 'b:' + b[1], 'b', gm[g] + ' - ' + b[0])).join('') : '<div class="mut" style="margin-top:6px">لسه مفيش لينك رسمي متأكد منه للصف ده.</div>') + (S.bk === 'secondary' && g === 'g2' ? (offline?'<p class="mut">قصة الترم الأول · فتح القصة يحتاج إنترنت.</p>':readerS2Html()) : '') + '</div>';
     return libraryRow('books', S.bk, g, gm[g], i, bs.length, content);
   }).join('');
+  if(S.libGrade&&S.libGrade!=='all')return rows;
   return `<h2>الكتب المدرسية</h2>${stBar()}<p class="mut">اللينكات من موقع وزارة التربية والتعليم الرسمي، والكتاب بيتفتح من مصدره.</p><div class="bbb-grade-list">${rows}</div>`;
 }
