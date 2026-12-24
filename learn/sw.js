@@ -1,5 +1,5 @@
 // Scoped to /learn/. Never cache account, document, API, or media responses.
-const VERSION='bbb-learn-static-branded-load-1',scope=new URL(self.registration.scope),app=new URL('../',scope),u=x=>new URL(x,app).href;
+const VERSION='bbb-learn-static-standalone-services-1',scope=new URL(self.registration.scope),app=new URL('../',scope),u=x=>new URL(x,app).href;
 const pages=new Set(['home.html','mine.html','courses.html'].map(f=>u('learn/'+f)));
 const staticAssets=[
  'learn/home.js?v=branded-load-1','services-cards.js?v=1','learn/mine.js?v=branded-load-1','learn/today.js?v=1','learn/today.css?v=1','learn/catalog.js?v=branded-load-1','learn/start.js?v=branded-load-1','learn/shared.js?v=independent-1','learn/visual.css?v=independent-1','manifest.webmanifest','learning-motion.js?v=1',
