@@ -6,7 +6,8 @@ function studentProfileControls({S,esc}){
  const p=S.profile,school=Object.hasOwn(schoolNames,p.schoolType)?schoolNames[p.schoolType]:'';
  const schools=(!school||S.stEdit)?`<section class="card" data-profile-school><b>إنت في مدرسة إيه؟</b><div class="mut">اختار نوع مدرستك عشان نظهرلك المنهج المناسب</div><div class="row" style="margin-top:6px">${Object.keys(schoolNames).map(k=>`<button type="button" class="${p.schoolType===k?'ok':'sec'}" data-act="schooltype" data-v="${k}">${schoolNames[k]}</button>`).join('')}</div></section>`:`<section class="card" data-profile-school><div class="row"><span class="mut">مدرستك: <b>${esc(school)}</b></span><button type="button" class="sec sm" data-act="stedit">غيّر</button></div></section>`;
  const activation=p.wantsTeacher?'<section class="card" data-profile-activation><b>⏳ طلب تفعيل المدرس قيد المراجعة</b><div class="mut">طلبك وصل للإدارة ومستني الموافقة. لحد ما يتفعل، تقدر تستخدم التطبيق كطالب عادي.</div></section>':'<section class="card" data-profile-activation><div class="row"><span class="mut">لو إنت مدرس وعايز تضيف كورساتك:</span><button type="button" class="sec sm" data-act="askteacher">اطلب تفعيل مدرس</button></div></section>';
- return schools+activation;
+ const study=`<section class="card" data-study-entry><h3>تقويم المذاكرة</h3><p class="mut">رتّب الدروس والمراجعة قبل الامتحان.</p><a class="sec" href="${esc(new URL('./learn/study.html',import.meta.url).href)}">افتح التقويم</a></section>`;
+ return schools+activation+study;
 }
 export function accountProfileCard({S,esc}){
  const p=S.profile||{};if(!S.user?.uid||S.cached||!['teacher','student'].includes(p.role))return '';
