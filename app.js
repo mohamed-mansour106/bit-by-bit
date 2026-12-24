@@ -714,7 +714,7 @@ const directory=realTeachers({F,db,auth,S,esc,offline:offlineFor,go,render,say})
 let appointmentsModule;
 const appointments=()=>appointmentsModule||=(import('./live-appointments.js?v=1').then(m=>m.liveAppointments({F,db,S,auth,esc,go,render})).catch(e=>{appointmentsModule=null;throw e;}));
 let classroomsView;
-const classrooms=()=>classroomsView||=(import('./learning-classrooms.js?v=1').then(m=>m.learningClassrooms({F,db,auth,S,esc,go,render,offline:offlineFor,schoolAllowed:sharing.schoolAllowed,wallTime})).catch(e=>{classroomsView=null;throw e;}));
+const classrooms=()=>classroomsView||=(import('./learning-classrooms.js?v=school-grade-1').then(m=>m.learningClassrooms({F,db,auth,S,esc,go,render,offline:offlineFor,schoolAllowed:sharing.schoolAllowed,wallTime})).catch(e=>{classroomsView=null;throw e;}));
 const classHistory=()=>{const uid=auth.currentUser?.uid,params=S.p;const current=()=>!S.cached&&!offlineFor()&&S.view==='classhistory'&&uid===S.user?.uid&&S.p===params;return import('./classroom-history.js?v=1').then(m=>m.classroomHistory({F,db,auth,uid,current,esc}));};
 
 async function facultyCourses(staff){
@@ -1093,9 +1093,11 @@ document.addEventListener('submit', async e => {
   const f = e.target.closest('form[data-form]');
   if (!f) return;
   e.preventDefault();
-  const btn = f.querySelector('button[type=submit]'); if (btn) btn.disabled = true;
+  const btn = f.querySelector('button[type=submit]');
+  if(f.dataset.form==='makeClassroom'&&btn?.disabled)return;
+  if(btn)btn.disabled=true;
   try { await FORMS[f.dataset.form](f); } catch (er) { console.error(er); if(f.closest('dialog.bbb-teach-popup'))keepError(f,errText(er));else{say(errText(er));await render();} }
-  if (btn) btn.disabled = false;
+  if(btn&&!f.dataset.roomCreateUnconfirmed)btn.disabled=false;
 });
 
 const CK = 'bbb_last_user';
