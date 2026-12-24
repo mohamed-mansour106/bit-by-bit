@@ -1,3 +1,4 @@
+import {classroomDigest} from './classroom-digest.js?v=1';
 import {classroomGradeClient} from './classroom-grade-client.js';
 const DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const ZONES={'Africa/Cairo':'مصر (القاهرة)','Asia/Dubai':'الإمارات (دبي)'};
@@ -67,14 +68,31 @@ export function classroomContent({F,db,esc,S,session,online,role,stay,store,go,r
   const questions=q.prompts.map((prompt,i)=>`<fieldset><legend>${esc(prompt)}</legend>${[q.a[i],q.b[i],q.c[i]].map((choice,j)=>`<label class="chk"><input type="radio" name="pick${i}" value="${j}" required> ${esc(choice)}</label>`).join('')}</fieldset>`);
   return back+wrap(esc(x.title),note('بعد التسليم، الإجابات ما بتتغيرش.')+submitForm('examSubmit',questions.join('')+button('سلّم الإجابات')));
  }
+ async function digest(room,p,names){
+  const u=session();if(role()!=='teacher'||!stay(u,p)||!room.open)return '';
+  const [slots,examDocs]=await Promise.all([rows(room.id,'classSessions',20),rows(room.id,'exams',30)]);
+  if(role()!=='teacher'||!stay(u,p))return '';
+  const exams=examDocs.map(doc=>{const {title,due}=doc.data();return {id:doc.id,title,due};});
+  const selected=exams.some(x=>x.id===p.exam)?p.exam:'';
+  let receiptIds=[];
+  if(selected){
+   try{const snap=await F.getDocsFromServer(F.query(col(room.id,'exams',selected,'receipts'),F.limit(50)));receiptIds=snap.docs.map(doc=>doc.id);}
+   catch(_){receiptIds=null;}
+  }
+  if(role()!=='teacher'||!stay(u,p))return '';
+  const roster=(room.members||[]).map(x=>({uid:x.uid,name:names.get(x.uid)}));
+  return classroomDigest({esc,tool,sessions:slots.map(doc=>{const {title,zone,day,time}=doc.data();return {title,zone,day,time};}),exams,selected,roster,receiptIds,date,days:DAYS,zones:ZONES});
+ }
  async function view(room,r,p,names){
+  if(p.tool==='digest')return r==='teacher'?digest(room,p,names):ret+note('الملخص ده لصاحب الفصل بس.');
   if(p.tool==='schedule')return schedule(p,r);
   if(p.tool==='courses')return courses(p,r);
   if(p.tool==='exams')return exams(p,r,names);
-  return wrap('داخل الفصل',`<div class="row">${tool('schedule','الحصص')}${tool('courses','الكورسات')}${tool('exams','الاختبارات')}</div>`);
+  return wrap('داخل الفصل',`<div class="row">${tool('schedule','الحصص')}${tool('courses','الكورسات')}${tool('exams','الاختبارات')}${r==='teacher'?tool('digest','ملخص فصلي'):''}</div>`);
  }
  async function action(d,el){
   const u=session(),p=S.p,r=role();if(!u||!roomId(p.id)||!stay(u,p)||el.disabled)return;
+  if(d.mode==='digest'&&r==='teacher'){go('classrooms',{id:p.id,tool:'digest'},true);return;}
   if(d.mode==='home'||['schedule','courses','exams'].includes(d.mode)){go('classrooms',{id:p.id,...(d.mode==='home'?{}:{tool:d.mode})},true);return;}
   if(d.mode==='exam'&&p.tool==='exams'&&roomId(d.item)){go('classrooms',{id:p.id,tool:'exams',exam:d.item},true);return;}
   el.disabled=true;
@@ -98,7 +116,9 @@ export function classroomContent({F,db,esc,S,session,online,role,stay,store,go,r
  }
  async function submit(f){
   const u=session(),p=S.p,r=role(),mode=f.dataset.mode; if(!u||!stay(u,p)||!roomId(p.id)||!f.isConnected)return;
-  const v=new FormData(f);status(f,'جاري الحفظ…');
+  const v=new FormData(f);
+  if(mode==='digestExam'){const exam=String(v.get('exam')||'');if(r==='teacher'&&p.tool==='digest'&&roomId(exam))go('classrooms',{id:p.id,tool:'digest',exam},true);return;}
+  status(f,'جاري الحفظ…');
   try{
    if(mode==='schedule'&&r==='teacher'&&p.tool==='schedule'){
     const data={title:clean(v.get('title')),day:Number(v.get('day')),time:clean(v.get('time')),zone:clean(v.get('zone')),meeting:clean(v.get('meeting')),at:F.serverTimestamp()};

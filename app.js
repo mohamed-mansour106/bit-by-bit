@@ -546,7 +546,7 @@ async function vHome() {
   return (await import('./learning-list.js?v=staff-courses-1')).courseListView({S,vis,SEC,GR,LV,SUBJ,esc,top,q,card,byline});
 }
 
-const vCourse=(shared=false)=>import('./learning-course.js?v=staff-courses-1').then(m=>m.courseView(shared,{S,F,db,eid,lessonsOf,syncEnroll,esc,LV,ST,dashboard,sharing,resourceCard,mySt,readerRecap,auth,lessonRows,courseSaveCard}));
+const vCourse=(shared=false)=>import('./learning-course.js?v=unit-map-1').then(m=>m.courseView(shared,{S,F,db,eid,lessonsOf,syncEnroll,esc,LV,ST,dashboard,sharing,resourceCard,mySt,readerRecap,auth,lessonRows,courseSaveCard}));
 
 // Lesson comments (shared markup). Used by app.js; mock page uses the same function.
 function cmTime(ms) { const d = new Date(ms); const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; }
@@ -723,7 +723,7 @@ const directory=realTeachers({F,db,auth,S,esc,offline:offlineFor,go,render,say})
 let appointmentsModule;
 const appointments=()=>appointmentsModule||=(import('./live-appointments.js?v=1').then(m=>m.liveAppointments({F,db,S,auth,esc,go,render})).catch(e=>{appointmentsModule=null;throw e;}));
 let classroomsView;
-const classrooms=()=>classroomsView||=(import('./learning-classrooms.js?v=owner-grade-picker-1').then(m=>m.learningClassrooms({F,db,auth,S,esc,go,render,offline:offlineFor,schoolAllowed:sharing.schoolAllowed,wallTime})).catch(e=>{classroomsView=null;throw e;}));
+const classrooms=()=>classroomsView||=(import('./learning-classrooms.js?v=digest-1').then(m=>m.learningClassrooms({F,db,auth,S,esc,go,render,offline:offlineFor,schoolAllowed:sharing.schoolAllowed,wallTime})).catch(e=>{classroomsView=null;throw e;}));
 const classHistory=()=>{const uid=auth.currentUser?.uid,params=S.p;const current=()=>!S.cached&&!offlineFor()&&S.view==='classhistory'&&uid===S.user?.uid&&S.p===params;return import('./classroom-history.js?v=1').then(m=>m.classroomHistory({F,db,auth,uid,current,esc}));};
 
 async function facultyCourses(staff){

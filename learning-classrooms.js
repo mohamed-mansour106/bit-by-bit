@@ -1,7 +1,7 @@
 import {studentPicker} from './classroom-student-picker.js?v=1';
 import {classroomMembership} from './classroom-membership.js?v=owner-grade-1';
 import {classroomGrade,classroomGradeOptions} from './classroom-school-grades.js?v=2';
-import {classroomContent} from './classroom-content.js';
+import {classroomContent} from './classroom-content.js?v=digest-1';
 const roomId=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{12,40}$/.test(x);
 const uid=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(x);
 export function learningClassrooms({F,db,auth,S,esc,go,render,offline,schoolAllowed,wallTime}){
@@ -24,7 +24,7 @@ export function learningClassrooms({F,db,auth,S,esc,go,render,offline,schoolAllo
   try{
    if(p.part==='create'&&r==='teacher')return homeBtn+head('إنشاء فصل دراسي','اختار اسم الفصل والصف الدراسي. بعد الحفظ تقدر تضيف طلاب من كورساتك المنشورة.')+`<form class="card" data-form="makeClassroom"><label for="classroom-title">اسم الفصل</label><input id="classroom-title" name="title" required minlength="2" maxlength="72" autocomplete="off"><label for="classroom-school-grade">الصف الدراسي</label><select id="classroom-school-grade" name="schoolGrade" required>${classroomGradeOptions()}</select><p><button type="submit">إنشاء الفصل</button></p><output aria-live="polite"></output></form>`;
    if(roomId(p.id)){
-    const needsRoster=!p.tool||p.tool==='exams'&&roomId(p.exam);
+    const needsRoster=!p.tool||(['exams','digest'].includes(p.tool)&&roomId(p.exam));
     const details=await store.get(p.id,r,needsRoster);if(!stay(u,p))return '';
     if(r==='student')return homeBtn+head(details.title,gradeLine(details,'فصل خاص. المدرس ضافك للفصل.'))+await content.view(details,r,p,[]);
     if(!details.open)return homeBtn+head(details.title,gradeLine(details,'الفصل مغلق.'))+gradeForm(details);
