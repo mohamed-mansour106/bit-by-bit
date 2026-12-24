@@ -1,4 +1,4 @@
-import {realTeachers,teacherDirectoryName} from './real-teachers.js?v=unified-1';
+import {realTeachers,teacherDirectoryName} from './real-teachers.js?v=directory-3d-1';
 import {facultyDirectoryButton,homeFacultyFallback,facultyMatch} from './home-faculty-row.js?v=4';
 import {localPdfs} from './learning-offline-pdf.js?v=1';
 import { localLessons } from './offline.js?v=maple-e02-1';
@@ -6,7 +6,7 @@ import { localCourses, offlineCourseView } from './learning-offline-course.js?v=
 import {teacherRailSlot,hydrateTeacherRail,mountTeacherRail,teacherAvatar} from './teacher-strip.js?v=course-card-1';
 import {readerRecap, mountReaderRecap} from './reader-recap.js?v=1';
 import { lessonSampler, watchAndFollow, resourceCard, mobilePdfLabel } from './growth-pilot.js?v=20261218a';
-import { makeSharing, readShareAddress, shareAddress, updateShareAddress } from './sharing.js?v=real-teachers-1';
+import { makeSharing, readShareAddress, shareAddress, updateShareAddress } from './sharing.js?v=directory-3d-1';
 import { walkthroughCard } from './home-walkthrough.js';
 import * as F from './fb.js?v=school-plus-directory-1';
 import { LOGO } from './logo.js';
@@ -367,7 +367,7 @@ async function syncEnroll(cid, doneIds) {
 
 /* ---------- views ---------- */
 function header() {
-  return `<header><img src="${LOGO}" alt="Bit by Bit"><div><b>Bit by Bit</b><span>${S.user ? esc(S.profile ? S.profile.name : '') : 'كورسات إنجليزي'}</span></div></header>`;
+  return `<header><img src="${LOGO}" alt="Bit by Bit"><div><b><bdi dir="ltr">Bit by Bit</bdi></b><span>${(S.user&&S.profile?.name)?esc(S.profile.name):'كورسات لمواد مختلفة'}</span></div></header>`;
 }
 function msgBox() { return S.msg ? `<div class="msg ${S.good ? 'good' : ''}">${esc(S.msg)}</div>` : ''; }
 const pendBanner = () => (S.profile && S.profile.wantsTeacher && S.profile.role !== 'teacher') ? `<div class="card"><b>⏳ طلب تفعيل المدرس قيد المراجعة</b><div class="mut">طلبك وصل للإدارة ومستني الموافقة. لحد ما يتفعل، تقدر تستخدم التطبيق كطالب عادي.</div></div>` : '';
@@ -416,7 +416,7 @@ function vAuth() {
     ${su ? '<label>الاسم</label><input name="name" required maxlength="60" autocomplete="name">' : ''}
     <label>الإيميل</label><input name="email" type="email" required autocomplete="email" dir="ltr">
     <label>الباسورد</label><input name="password" type="password" required minlength="6" autocomplete="${su ? 'new-password' : 'current-password'}" dir="ltr">
-    ${su ? '<label>نوع المدرسة</label>' + stRadios('stype', '') + '<label class="chk"><input type="checkbox" name="teacher"' + (S.preT ? ' checked' : '') + '> أنا مدرس. بعد الموافقة، اسمي الظاهر بيتضاف إلى دليل المدرّسين للطلاب.</label><p class="mut">الدراسة مجانية للطلاب.</p>' : ''}
+    ${su ? '<label>نوع المدرسة</label>' + stRadios('stype', '') + '<label class="chk"><input type="checkbox" name="teacher"' + (S.preT ? ' checked' : '') + '> أنا مدرس. بعد الموافقة، الدليل بيعرض اسمي وصورتي الرمزية ومواد كورساتي المنشورة للطلاب.</label><p class="mut">الدراسة مجانية للطلاب.</p>' : ''}
     <button type="submit" style="width:100%">${su ? 'إنشاء الحساب' : 'دخول'}</button>
   </form>
   ${su ? '' : '<button type="button" class="sec" style="width:100%;margin-top:12px;border:1px solid #7dd3fc;color:#7dd3fc" data-act="teachersignup">👩‍🏫 أنا مدرس - سجّل وانشر كورسك ببلاش</button>'}
@@ -566,8 +566,8 @@ async function ownedCourse(cid,view){
     return auth.currentUser?.uid===uid&&S.user?.uid===uid&&S.p===args&&S.view===view&&c.data()?.teacherUid===uid?c.data():null;
   }catch(e){if(e.code==='permission-denied'||e.code==='unauthenticated')return null;throw e;}
 }
-const vTeach=()=>import('./learning-teach.js?v=account-profile-2').then(async m=>(await m.vTeach({S,F,db,colSnap,dashboard,sharing,esc,LV,teacherRoute,schoolFeatures})));
-const vNewCourse=async()=>await teacherRoute('teachernewcourse')?(await import('./learning-teach.js?v=account-profile-2')).newCourseView({secOpts,grOpts,stChecks}):'';
+const vTeach=()=>import('./learning-teach.js?v=profile-3d-1').then(async m=>(await m.vTeach({S,F,db,colSnap,dashboard,sharing,esc,LV,teacherRoute,schoolFeatures})));
+const vNewCourse=async()=>await teacherRoute('teachernewcourse')?(await import('./learning-teach.js?v=profile-3d-1')).newCourseView({secOpts,grOpts,stChecks}):'';
 const vEdit=()=>import('./learning-edit-course.js?v=course-term-2').then(m=>m.vEdit({S,F,db,lessonsOf,sharing,esc,secOpts,grOpts,stChecks,ownedCourse,GR,SUBJ}));
 const vEditLesson=()=>import('./learning-edit-lesson.js?v=1').then(m=>m.vEditLesson({S,F,db,esc,ownedCourse}));
 const vAdmin=()=>import('./learning-admin.js?v=1').then(m=>m.vAdmin({S,F,db,auth,dashboard,esc}));
@@ -681,7 +681,7 @@ async function refreshCoursePacks(){
   const sync={uid:u};packSync=sync;sync.task=(async()=>{try{const rows=await coursePacks.list();for(const row of rows){if(!navigator.onLine||offlineUid()!==u)break;await fetchCoursePack(row.cid,{existing:true});}if(rows.length&&!offlineFor()&&offlineUid()===u&&['course','offline'].includes(S.view))await render();}finally{if(packSync===sync)packSync=null;}})().catch(()=>{});return sync.task;
 }
 
-const vMine=()=>import('./learning-mine.js?v=account-profile-2').then(m=>m.myCoursesView({S,F,db,auth,colSnap,lessonsOf,eid,savedHtml,dashboard,esc,sharing,saveMineCopy,maySnapshot:!offlineFor(),onlyMine:teacherFlow?.key==='mine',schoolFeatures}));
+const vMine=()=>import('./learning-mine.js?v=profile-3d-1').then(m=>m.myCoursesView({S,F,db,auth,colSnap,lessonsOf,eid,savedHtml,dashboard,esc,sharing,saveMineCopy,maySnapshot:!offlineFor(),onlyMine:teacherFlow?.key==='mine',schoolFeatures}));
 const libraryStage=()=>S.view==='books'?S.bk:S.sm;
 const libraryLanding=()=>`<main class="bbb-home" data-library-stages><section aria-labelledby="bbb-library-title"><div class="bbb-home-heading"><h2 id="bbb-library-title">الكتب والملخصات</h2><small>اختار المرحلة التعليمية</small></div><div class="bbb-home-stages">${homeStages.map(([id,title,sub],i)=>`<button type="button" class="bbb-home-stage" data-act="libraryStage" data-v="${id}"><b>${title}</b><small>${sub}</small>${homeArt(i)}</button>`).join('')}</div></section></main>`;
 const libraryCrumb=stage=>`<div class="bbb-grade-title" data-library-stage="${stage}"><button type="button" data-act="libraryLanding" aria-label="رجوع للمراحل التعليمية">→</button><strong>${SEC[stage]}</strong></div>`;
@@ -918,7 +918,7 @@ const ACT = {
   ioshide: () => { S.iosHintOff = true; render(); },
   askteacher: async () => {
     if (!S.user || !S.profile || isTeacher() || S.profile.wantsTeacher) return;
-    if(!confirm('إرسال طلب تفعيل مدرس؟ بعد الموافقة، اسمك الظاهر بيتضاف للدليل لو الاسم مناسب. تقدر تخفيه بعد الموافقة.'))return;
+    if(!confirm('إرسال طلب تفعيل مدرس؟ بعد الموافقة، اسمك وصورتك الرمزية بيتضافوا للدليل لو الاسم مناسب. الدليل بيعرض مواد كورساتك المنشورة كمان. تقدر تخفي حسابك من الدليل.'))return;
     try {
       await F.updateDoc(F.doc(db, 'users', S.user.uid), { wantsTeacher: true,...(teacherDirectoryName(S.profile.name)?{directoryConsent:true}:{}) });
       S.profile.wantsTeacher = true;
@@ -998,7 +998,7 @@ document.addEventListener('click', async e => {
 });
 
 const FORMS = {
-  accountProfile: f=>import('./teacher-account-profile.js?v=1').then(m=>m.saveAccountProfile(f,{F,auth,db,S,say,render})),
+  accountProfile: f=>import('./teacher-account-profile.js?v=2').then(m=>m.saveAccountProfile(f,{F,auth,db,S,say,render,syncDirectory:directory.syncOwnProfile})),
   ...dashboard.forms,
   classroomContent:f=>classrooms().then(m=>m.content.submit(f)),
   makeClassroom:f=>S.view==='classrooms'?classrooms().then(m=>m.submit(f,'create')):null,
@@ -1097,6 +1097,7 @@ F.onAuthStateChanged(auth, async u => {
     try {
       if(offlineFor()) { S.admin=false; S.profile=null; S.section='all'; const target=offlineLanding(readLearningAddress(),S.sharePending); applyLearningFilters(target); S.view=target.view; S.p={id:target.id,lid:target.lid,stage:target.stage}; await render(); booted=true;hideSplash();if(navigator.onLine)void refreshCurrentLesson().then(refreshCoursePacks);return; }
       await loadProfile();
+      if(S.profile?.role==='teacher'&&u.uid===auth.currentUser?.uid)void directory.syncOwnProfile();
       const target=useShareTarget()||readLearningAddress(),stage=readGradeAddress();
       if (target) { applyLearningFilters(target);S.view=target.view;S.p={id:target.id,lid:target.lid,course:target.course,lesson:target.lesson,staff:target.staff}; } else if(stage&&(S.view==='auth'||hadCache&&!booted)){S.view='grades';S.p={stage};} else if (S.view==='auth') S.view='home';
       try { localStorage.setItem(CK, JSON.stringify({ uid: u.uid, email: u.email, name: u.displayName, profile: S.profile, admin: S.admin })); } catch (e) {}

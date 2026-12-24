@@ -98,7 +98,7 @@ export function makeSharing({F,S,esc,go,dashboard}) {
   function enrollmentNeeded(cid){return `<div class="card mut">اشترك في الكورس مجانًا الأول عشان تفتح الدرس المتشارك معاك.</div><button class="sec" type="button" data-act="shareCourseView" data-id="${esc(cid)}">افتح الكورس</button>`;}
   const teacherCard=async id=>(await F.getDocFromServer(F.doc(db,'bbbTeacherDirectory',id))).data();
   const publishedBy=async id=>(await F.getDocsFromServer(F.query(F.collection(db,'courses'),F.where('published','==',true),F.where('teacherUid','==',id)))).docs.map(c=>({...c.data(),id:c.id}));
-  const profile=()=>import('./learning-shared-teacher.js?v=2').then(m=>m.sharedTeacher({S,uid,validId,unavail,publishedBy,teacherCard,schoolAllowed,publicName,esc,returnHome,follow:dashboard?.directoryFollowControl}));
+  const profile=()=>import('./learning-shared-teacher.js?v=3').then(m=>m.sharedTeacher({S,uid,validId,unavail,publishedBy,teacherCard,schoolAllowed,publicName,esc,returnHome,follow:dashboard?.directoryFollowControl}));
   function shareCourseView(d) { if(validId(d.id)) go('sharedcourse',{id:d.id}); }
   async function shareOpen(d) {
     if(d.kind==='sharedlesson')return;
