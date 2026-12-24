@@ -60,7 +60,12 @@ async function view(valid){
     const n=k=>vis.filter(c=>k==='none'?!Object.hasOwn(SEC,c.section):c.section===k).length;
     return redesignedHome(n,next,listScaffold(S),teacherRailSlot(vis,esc));
 }
+let jumpedToGrades=false;
 function mount(root,valid){
+ if(!jumpedToGrades&&location.hash==='#bbb-home-stages'){
+  const heading=root.querySelector('#bbb-home-stages');
+  if(heading){jumpedToGrades=true;heading.focus({preventScroll:true});heading.scrollIntoView({block:'start'});}
+ }
  const uid=S.user?.uid;mountTeacherRail(root);
 
  hydrateTeacherRail(root,esc,uid,S.profile?.role,async()=>{if(isOffline())return new Set(readCopy(S,'follows')?.ids||[]);if(!valid())return null;
