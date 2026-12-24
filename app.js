@@ -57,7 +57,7 @@ function saveMineCopy(uid,copy){
 }
 const stageKeys=['foundation','primary','prep','secondary'];
 const staticOffline=new Set(['games','game','series','episode','exam','course','quiz','faculty']);
-const cachedOffline=new Set(['grades','list','books','sums']);
+const cachedOffline=new Set(['grades','subjects','list','books','sums']);
 const availableOffline=v=>staticOffline.has(v)||cachedOffline.has(v)&&!!readHomeCopy(S.user?.uid)?.school||v==='mine'&&!!readMineCopy(S.user?.uid);
 const offlineDestination=t=>{if(t?.view==='offline')return t;const saved=readSavedTarget();if(saved)return saved;if(t&&availableOffline(t.view))return t;const stage=readGradeAddress();return stage&&availableOffline('grades')?{view:'grades',stage}:null;};
 const offlineLanding=(target,shared)=>offlineDestination(target)||{view:(target||shared||readGradeAddress())?'offline':'home'};
@@ -86,7 +86,7 @@ function readHomeCopy(uid){
 function saveHomeCopy(uid,visible,school){
   if(!uid||S.cached||S.admin||S.user?.uid!==uid||auth.currentUser?.uid!==uid||!canCopyCatalog()||offlineFor()||!navigator.onLine)return;
   const counts=Object.fromEntries(stageKeys.map(k=>[k,visible.filter(c=>c.section===k).length]));
-  const courses=visible.slice(0,300).map(c=>({section:c.section,grade:c.grade,title:String(c.title||'').slice(0,120)}));
+  const courses=visible.slice(0,300).map(c=>({section:c.section,grade:c.grade,title:String(c.title||'').slice(0,120),english:!c.subject||c.subject==='english'}));
   const teachers=visible.filter(c=>c&&c.published===true&&typeof c.teacherUid==='string'&&c.teacherUid.length>0&&c.teacherUid.length<=128&&typeof c.teacherName==='string'&&c.teacherName.trim()).slice(0,300).map(c=>({published:true,teacherUid:c.teacherUid,teacherName:String(c.teacherName).trim().slice(0,80)}));
   try{localStorage.setItem(HOME_CACHE,JSON.stringify({uid,at:Date.now(),counts,partial:visible.length>300,school:typeof school==='string'&&Object.hasOwn(ST,school)?school:'unset',courses,teachers}));}catch{}
 }
@@ -172,7 +172,7 @@ function updateGradeAddress(view,p,viaBack){
     u.searchParams.delete('stage');history.replaceState(history.state,'',u);
   }
 }
-const learningKeys=['open','c','l','level','grade','staff'];
+const learningKeys=['open','c','l','level','grade','staff','subject'];
 const detailViews=['course','lesson','quiz','offlineLesson','editcourse','editlesson','cert'];
 const simpleViews=['mine','offline','games','exam','teach','teacherlesson','teacherfollowers','teacherlive','teacherrequestreview','studentfollows','admin'];
 const singleCourseViews=['course','editcourse','cert'];
@@ -180,7 +180,7 @@ const selectCourseViews=['stats','teacherquiz'];
 const shareViews=['shareteacher','sharedcourse','sharedlesson'];
 const isSavedView=v=>v==='offline'||v==='offlineLesson';
 const readSavedTarget=()=>{const t=readLearningAddress();return t&&['lesson','offlineLesson'].includes(t.view)?{view:'offlineLesson',id:t.id,lid:t.lid}:t?.view==='offline'?t:null;};
-const learningViews=[...detailViews,...simpleViews,'faculty','list','books','sums','game','series','episode','stats','teacherquiz'];
+const learningViews=[...detailViews,...simpleViews,'faculty','subjects','list','books','sums','game','series','episode','stats','teacherquiz'];
 const bookStages=stageKeys;
 const validLearnId=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(id);
 const validSection=k=>k==='none'||Object.hasOwn(SEC,k);
@@ -190,7 +190,8 @@ function readLearningAddress(){
   const u=new URL(location.href),v=u.searchParams.getAll('open'),c=u.searchParams.getAll('c'),l=u.searchParams.getAll('l'),level=u.searchParams.getAll('level'),grade=u.searchParams.getAll('grade');
   if(['teacher','course','lesson','stage'].some(k=>u.searchParams.has(k))||v.length!==1||!learningViews.includes(v[0])||level.length>1||grade.length>1)return null;
   const [view]=v, [k]=level, g=grade[0]||'all';
-  const staff=u.searchParams.getAll('staff');
+  const staff=u.searchParams.getAll('staff'),subjects=u.searchParams.getAll('subject');
+  if(subjects.length&&(view!=='list'||subjects.length!==1||subjects[0]!=='english'||g==='all'||!stageKeys.includes(k)))return null;
   if(view==='faculty')return !c.length&&!l.length&&!level.length&&!grade.length&&staff.length<=1&&(!staff.length||/^[a-z]{2,20}$/.test(staff[0]))?{view,staff:staff[0]}:null;
   if(staff.length)return null;
   if(detailViews.includes(view)){
@@ -204,14 +205,15 @@ function readLearningAddress(){
   if(view==='series')return c.length<=1&&(!c.length||validLearnId(c[0]))&&!l.length&&!level.length&&!grade.length?{view,id:c[0]}:null;
   if(c.length||l.length)return null;
   if(simpleViews.includes(view))return !level.length&&!grade.length?{view}:null;
-  if(view==='list')return validSection(k)&&validGrade(k,g)?{view,level:k,grade:g}:null;
+  if(view==='subjects')return stageKeys.includes(k)&&g!=='all'&&validGrade(k,g)?{view,level:k,grade:g}:null;
+  if(view==='list')return validSection(k)&&validGrade(k,g)?{view,level:k,grade:g,subject:subjects[0]}:null;
   if(view==='books')return (!k||bookStages.includes(k))&&!grade.length?{view,level:k||null}:null;
   return (!k&&!grade.length||stageKeys.includes(k)&&validSumGrade(k,g))?{view,level:k||null,grade:g}:null;
 }
 function applyLearningFilters(target){
-  if(target.view==='list'){
+  if(['list','subjects'].includes(target.view)){
     if(S.section!==target.level){S.filter='all';S.subject='all';S.teacher='all';S.fo={};S.q='';}
-    S.section=target.level;S.grade=target.grade;
+    S.section=target.level;S.grade=target.grade;S.subject=target.subject||'all';
   }
   if(target.view==='books')S.bk=target.level;
   if(target.view==='sums'){if(S.sm!==target.level||S.sgr!==target.grade)S.stch='all';S.sm=target.level;S.sgr=target.grade;}
@@ -221,6 +223,7 @@ function learningURL(view,p,u){
   if(!learningViews.includes(view))return false;
   if(detailViews.includes(view)&&(!validLearnId(p.id)||(!singleCourseViews.includes(view)&&!validLearnId(p.lid))))return false;
   if(view==='list'&&!validSection(S.section))return false;
+  if(view==='subjects'&&(!stageKeys.includes(S.section)||S.grade==='all'||!validGrade(S.section,S.grade)))return false;
   if(view==='game'&&(!validLearnId(p.id)||!validLearnId(p.lid)))return false;
   if(view==='episode'&&(!validLearnId(p.id)||!/^[1-9][0-9]{0,2}$/.test(p.lid)))return false;
   if(view==='series'&&p.id&&!validLearnId(p.id))return false;
@@ -230,7 +233,7 @@ function learningURL(view,p,u){
   if(view==='game'||view==='episode'){u.searchParams.set('c',p.id);u.searchParams.set('l',p.lid);}
   if(view==='series'&&p.id)u.searchParams.set('c',p.id);
   if(selectCourseViews.includes(view)&&validLearnId(p.course)){u.searchParams.set('c',p.course);if(view==='teacherquiz'&&validLearnId(p.lesson))u.searchParams.set('l',p.lesson);}
-  if(view==='list'){u.searchParams.set('level',S.section);if(S.grade!=='all')u.searchParams.set('grade',S.grade);}
+  if(['list','subjects'].includes(view)){u.searchParams.set('level',S.section);if(S.grade!=='all')u.searchParams.set('grade',S.grade);if(view==='list'&&S.grade!=='all'&&S.subject==='english')u.searchParams.set('subject','english');}
   if(view==='books'&&S.bk)u.searchParams.set('level',S.bk);
   if(view==='sums'&&S.sm){u.searchParams.set('level',S.sm);if(S.sgr!=='all')u.searchParams.set('grade',S.sgr);}
   return true;
@@ -242,7 +245,9 @@ function updateLearningAddress(view,p,viaBack){
 }
 function learningParent(){
   if(history.state?.bbbLearn&&(readLearningAddress()||readShareAddress(location.href))){history.back();return;}
-  if(S.view==='quiz')go('lesson',{id:S.p.id,lid:S.p.lid},true);
+  if(S.view==='subjects')go('grades',{stage:S.section},true);
+  else if(S.view==='list'&&S.subject==='english')go('subjects',{},true);
+  else if(S.view==='quiz')go('lesson',{id:S.p.id,lid:S.p.lid},true);
   else if(S.view==='cert')go('course',{id:S.p.id},true);
   else if(S.view==='editlesson')go('editcourse',{id:S.p.id},true);
   else if(['stats','editcourse','teacherlesson','teacherquiz','teacherfollowers','teacherlive'].includes(S.view))go('teach',{},true);
@@ -385,7 +390,7 @@ const tabIcon=k=>`<svg class="bbb-nav-icon" viewBox="0 0 24 24" width="22" heigh
 function nav(offlineMode=false) {
   if(!S.user)return '';
   const tab=(v,label,icon,on=false)=>`<button type="button" data-act="${v==='logout'?'logout':'nav'}" data-v="${v}" ${v==='home'?'data-reset="1"':''} class="${on?'on':''}" ${on?'aria-current="page"':''}>${tabIcon(icon)}<span>${label}</span></button>`;
-  const base=tab('home','الرئيسية','home',['home','grades','list'].includes(S.view));
+  const base=tab('home','الرئيسية','home',['home','grades','subjects','list'].includes(S.view));
   let role=S.profile?.role;
   if(offlineMode&&!role&&!S.cached&&auth.currentUser?.uid===S.user.uid)try{const old=JSON.parse(localStorage.getItem('bbb_last_user')||'null');if(old?.uid===S.user.uid)role=old.profile?.role;}catch{}
   const games=role==='student'?tab('games','ألعاب','games',['games','game'].includes(S.view)):'';
@@ -458,6 +463,17 @@ async function vGrades(){
   const [{gradePicker},rows]=await Promise.all([import('./grade-picker.js?v=1'),colSnap(stageQuery)]);
   return gradePicker({stage,label,grades:GR[stage],courses:visibleCourses(rows,school),art:homeArt});
 }
+async function vSubjects(){
+ const stage=S.section,grade=S.grade,title=GR[stage]?.[grade];
+ if(!title||!stageKeys.includes(stage))return '';
+ const offline=offlineFor(),copy=offline?readHomeCopy(S.user?.uid):null;
+ const school=(!S.admin&&S.profile?.role!=='teacher')?S.profile?.schoolType:null;
+ const query=()=>F.query(F.collection(db,'courses'),F.where('published','==',true),F.where('section','==',stage));
+ const [{subjectGrid},rows]=await Promise.all([import('./subject-grid.js?v=1'),offline?(copy?.courses||[]):colSnap(query()).then(rows=>visibleCourses(rows,school))]);
+ const qualified=rows.filter(c=>c.section===stage&&c.grade===grade);
+ const count=qualified.filter(c=>offline?c.english===true:!c.subject||c.subject==='english').length;
+ return subjectGrid({title,stage,grade,count,esc,offline,partial:!!copy?.partial||qualified.some(c=>offline&&typeof c.english!=='boolean')});
+}
 async function vHome() {
   const sequence=renderTicket,uid=S.user?.uid, scoped=canCopyCatalog()&&!S.cached&&auth.currentUser?.uid===uid&&S.profile?.role==='student'&&!S.admin;
   // Existing destinations keep their fetch behavior. Only the student home saves a server-verified copy.
@@ -510,7 +526,7 @@ async function vHome() {
     const rail = !S.cached && auth.currentUser?.uid===S.user?.uid && S.profile ? teacherRailSlot(vis,esc) : '';
     return redesignedHome(n,next,top,rail);
   }
-  return (await import('./learning-list.js?v=course-card-1')).courseListView({S,vis,SEC,GR,LV,SUBJ,esc,top,q,card});
+  return (await import('./learning-list.js?v=subject-picker-1')).courseListView({S,vis,SEC,GR,LV,SUBJ,esc,top,q,card});
 }
 
 const vCourse=(shared=false)=>import('./learning-course.js?v=2').then(m=>m.courseView(shared,{S,F,db,eid,lessonsOf,syncEnroll,esc,LV,ST,dashboard,sharing,resourceCard,mySt,readerRecap,auth,lessonRows,courseSaveCard}));
@@ -622,7 +638,8 @@ async function offlineView(){
   if(S.view==='course')return offlineCourseView(await coursePacks.read(S.p.id).catch(()=>null),esc);
   if(S.view==='quiz')return offline.review(S.p.id,S.p.lid);
   if(S.view==='grades')return vGrades();
-  if(S.view==='list')return (await import('./learning-offline-catalog.js?v=1')).catalogView({S,SEC,GR,esc,copy:readHomeCopy(S.user.uid)});
+  if(S.view==='subjects')return vSubjects();
+  if(S.view==='list')return (await import('./learning-offline-catalog.js?v=2')).catalogView({S,SEC,GR,esc,copy:readHomeCopy(S.user.uid)});
   if(S.view==='mine')return (await import('./learning-offline-mine.js?v=1')).mineCopyView(readMineCopy(S.user.uid),esc);
   const note={games:'الألعاب بتشتغل على الجهاز. النجوم محفوظة هنا؛ تسجيل يوم المذاكرة محتاج نت.',game:'أوفلاين: اللعب والنجوم على الجهاز. صوت اللعبة حسب دعم الجهاز.',books:'قائمة الكتب محفوظة. فتح روابط الكتب أو حفظ اختيار جديد محتاج إنترنت.',sums:'قائمة الملخصات محفوظة. افتح النسخة اللي حفظتها هنا، وباقي الملفات محتاجة إنترنت.',series:'قائمة المسلسلات والحلقات محفوظة. مشاهدة الفيديو تحتاج إنترنت.'}[S.view];
   try{return (note?offlineNotice(note):'')+await VIEWS[S.view]();}
@@ -678,7 +695,7 @@ function newLessonEditor(){
   const trigger=$app.querySelector('[data-act=openLessonEditor]');
   mountPopup($app,'lessonEditor',template.firstElementChild.cloneNode(true),()=>{if(teacherFlow?.key==='teacherlesson'){closeTeacherPopup();return;}trigger?.focus();});
 }
-const VIEWS = { ...dashboard.views, teachernewcourse:vNewCourse, teachersaved:()=>savedHtml(), offline: offlineShelfView, offlineLesson: () => offlineFor()?offline.page(S.p.id,S.p.lid,dlgHtml):'<div class="card mut">بنتأكد إن الدرس متاح لحسابك…</div>', shareteacher: sharing.profile, sharedcourse: () => vCourse(true), sharedlesson: () => vLesson(true), exam: async () => (await examModule()).examView(S,esc,offlineFor()), games: async () => (await gamesModule()).vGames(S), game: async () => {const p=S.p;const [core,view]=await Promise.all([gamesModule(),import('./learning-game.js?v=1')]);if(S.view!=='game'||S.p!==p)return '';core.openGame(p,{S,go,render,markStudyDay});return view.vGame(S);}, series: vSeries, episode:vEpisode, sums: vSums, books: vBooks, stats: vStats, cert: vCert, home: vHome, list: vHome, grades: vGrades, faculty: async()=>{const staff=S.p.staff;const {facultyPage}=await import('./virtual-teachers.js?v=1');return facultyPage(staff);}, course: vCourse, lesson: vLesson, quiz: () => import('./learning-quiz.js?v=1').then(m=>m.quizView({S,F,db,eid,esc,parseQuiz,loadQuizAccess})), mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
+const VIEWS = { ...dashboard.views, teachernewcourse:vNewCourse, teachersaved:()=>savedHtml(), offline: offlineShelfView, offlineLesson: () => offlineFor()?offline.page(S.p.id,S.p.lid,dlgHtml):'<div class="card mut">بنتأكد إن الدرس متاح لحسابك…</div>', shareteacher: sharing.profile, sharedcourse: () => vCourse(true), sharedlesson: () => vLesson(true), exam: async () => (await examModule()).examView(S,esc,offlineFor()), games: async () => (await gamesModule()).vGames(S), game: async () => {const p=S.p;const [core,view]=await Promise.all([gamesModule(),import('./learning-game.js?v=1')]);if(S.view!=='game'||S.p!==p)return '';core.openGame(p,{S,go,render,markStudyDay});return view.vGame(S);}, series: vSeries, episode:vEpisode, sums: vSums, books: vBooks, stats: vStats, cert: vCert, home: vHome, list: vHome, grades: vGrades, subjects:vSubjects, faculty: async()=>{const staff=S.p.staff;const {facultyPage}=await import('./virtual-teachers.js?v=1');return facultyPage(staff);}, course: vCourse, lesson: vLesson, quiz: () => import('./learning-quiz.js?v=1').then(m=>m.quizView({S,F,db,eid,esc,parseQuiz,loadQuizAccess})), mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
 
 let renderTicket = 0;
 async function render() {
@@ -701,7 +718,7 @@ async function render() {
   if (!offlineFor() && S.admin && (!S.pendAt || Date.now() - S.pendAt > 60000)) { try { const pu = await colSnap(F.query(F.collection(db, 'users'), F.where('wantsTeacher', '==', true))); S.pend = pu.filter(u => u.role !== 'teacher').length; S.pendAt = Date.now(); } catch (e) { /* count unavailable */ } }
   if (ticket !== renderTicket || S.user?.uid !== guardedUid) return;
   if (renderingAdmin && auth.currentUser?.uid !== adminUid) return;
-  const bk = (S.user && S.view !== 'auth' && S.view !== 'grades' && S.hist && S.hist.length) ? '<button class="sec back-nav" data-act="goback" style="width:100%;margin-bottom:8px">→ رجوع</button>' : '';
+  const bk = (S.user && S.view !== 'auth' && !['grades','subjects'].includes(S.view) && S.hist && S.hist.length) ? '<button class="sec back-nav" data-act="goback" style="width:100%;margin-bottom:8px">→ رجوع</button>' : '';
   const flow=teacherFlow && !offlineFor() && !S.cached && isTeacher() && guardedUid===teacherFlow.uid ? teacherFlow : null;
   const promptLesson=S.view==='editcourse' && S.p.newLesson===true;
   const popupBody=flow&&!promptLesson?body:null;
@@ -763,8 +780,10 @@ const ACT = {
   pickStageGrade: d => {
     if((offlineFor()&&!availableOffline('list'))||S.view!=='grades'||S.p.stage!==d.stage||!stageKeys.includes(d.stage)||!Object.hasOwn(GR[d.stage],d.v))return;
     S.section=d.stage;S.grade=d.v;S.filter='all';S.subject='all';S.teacher='all';S.fo={};S.q='';S.hist=[];
-    go('list');
+    go('subjects');
   },
+  openEnglishSubject: () => {if(S.view==='subjects'&&stageKeys.includes(S.section)&&S.grade!=='all'&&validGrade(S.section,S.grade)&&(!offlineFor()||availableOffline('list'))){S.subject='english';S.filter='all';S.teacher='all';S.q='';S.fo={};go('list');}},
+  returnSubjectsGrade: () => {if(S.view==='subjects')learningParent();},
   gact: async d => (await gamesModule()).gAct(d, { S, go, render, markStudyDay }),
   examstart: async () => {const m=await examModule();if(S.view!=='exam'||(offlineFor()&&!await m.offlineExamReady()))return;S.ex=m.examNew();render();},
   exampick: async d => {const exam=S.ex,index=exam?.i,uid=S.user?.uid,m=await examModule();if(offlineFor()&&!await m.offlineExamReady())return;if(!exam||exam.done||S.view!=='exam'||S.user?.uid!==uid||S.ex!==exam||exam.i!==index)return;m.examPick(exam,Number(d.i));render();},

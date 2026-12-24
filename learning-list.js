@@ -12,6 +12,8 @@ export function courseListView({S,vis,SEC,GR,LV,SUBJ,esc,top,q,card}) {
   const filters = box('level', 'الصعوبة', S.filter, lbl(S.filter, LV), ch('filter', S.filter, 'all', 'الكل') + Object.keys(LV).map(k => ch('filter', S.filter, k, LV[k])).join('')) +
     box('teacher', 'المدرسين', S.teacher, lbl(S.teacher, {}), ch('teacher', S.teacher, 'all', 'كل المدرسين') + teachers.map(t => ch('teacher', S.teacher, t, t)).join(''));
   const secName = S.section === 'none' ? 'كورسات تانية' : SEC[S.section];
-  return top + `<div class="row"><button class="sec back-nav sm" data-act="section" data-v="all">رجوع للأقسام</button></div><h2>${secName}</h2><input id="q" type="search" placeholder="دور على كورس" value="${esc(S.q || '')}">` + filters +
+  const subjectEntry=S.subject==='english'&&S.grade!=='all';
+  const title=subjectEntry?`كورسات الإنجليزي · ${gm[S.grade]||secName}`:secName;
+  return top + `<div class="row"><button class="sec back-nav sm" data-act="${subjectEntry?'goback':'section'}" data-v="all">${subjectEntry?'رجوع للمواد':'رجوع للأقسام'}</button></div><h2>${esc(title)}</h2><input id="q" type="search" placeholder="دور على كورس" value="${esc(S.q || '')}">` + filters +
     (list.length ? '<div id="clist">' + list.map(card).join('') + '</div>' : '<div class="card mut">' + (q ? 'مفيش كورس بالاسم ده.' : 'مفيش كورسات بالفلاتر دي.') + '</div>');
 }
