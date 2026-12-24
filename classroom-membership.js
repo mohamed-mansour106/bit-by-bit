@@ -1,3 +1,4 @@
+import {classroomGrade} from './classroom-school-grades.js?v=1';
 // Private prototype. Every read is server-only; Firestore rules decide access.
 const id=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{12,40}$/.test(x);
 const key=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(x);
@@ -10,7 +11,7 @@ export function classroomMembership({F,db,session,online}){
  const member=(r,u)=>{if(!id(r)||!key(u))throw invalid();return F.doc(db,'bbbClassrooms',r,'bbbClassMembers',u);};
  const index=(r,u)=>{if(!id(r)||!key(u))throw invalid();return F.doc(db,'bbbClassroomIndex',u,'rooms',r);};
  const rows=async(u,c,...filters)=>{const q=await F.getDocsFromServer(F.query(c,...filters));check(u);return q.docs;};
- const roomData=s=>({id:s.id,title:s.data()?.title||'',open:s.data()?.open===true});
+ const roomData=s=>({id:s.id,title:s.data()?.title||'',open:s.data()?.open===true,schoolGrade:classroomGrade(s.data()?.schoolGrade)?s.data().schoolGrade:null});
  async function list(role){
   const u=actor();if(role!=='teacher'&&role!=='student')throw invalid();
   if(role==='teacher')return (await rows(u,F.collection(db,'bbbClassrooms'),F.where('owner','==',u),F.limit(30))).map(roomData);
@@ -34,9 +35,19 @@ export function classroomMembership({F,db,session,online}){
    if(!roster.has(d.uid))roster.set(d.uid,[]);roster.get(d.uid).push({uid:d.uid,course:d.courseId,courseTitle:courses.get(d.courseId),name:String(d.studentName||'طالب').slice(0,80)});}
   return {options:Array.from(roster.values()).flat(),mayBePartial:cs.length===100||es.length===100};
  }
- async function create(title){
-  const u=actor();if(!countText(title))throw invalid();const ref=F.doc(F.collection(db,'bbbClassrooms'));
-  await F.setDoc(ref,{owner:u,title:title.trim(),created:F.serverTimestamp(),open:true});check(u);const s=await F.getDocFromServer(ref);check(u);if(!s.exists())throw new Error('لسه ما تأكدناش من إنشاء الفصل.');return roomData(s);
+ async function create(title,schoolGrade){
+  const u=actor();if(!countText(title)||!classroomGrade(schoolGrade))throw invalid();const ref=F.doc(F.collection(db,'bbbClassrooms'));
+  const payload={owner:u,title:title.trim(),schoolGrade,created:F.serverTimestamp(),open:true};
+  // Use an online transaction so a create is never left in the offline write queue.
+  // Firebase retries use the same room ID. The view keeps one active create per owner.
+  try{await F.runTransaction(db,tx=>{check(u);tx.set(ref,payload);},{maxAttempts:2});}
+  catch(e){check(u);if(!['unavailable','deadline-exceeded','aborted','unknown'].includes(e?.code))throw e;
+   const result=await F.getDocFromServer(ref).catch(()=>null);check(u);
+   if(result?.exists()&&result.data()?.owner===u&&result.data()?.schoolGrade===schoolGrade)return roomData(result);
+   if(!result){const uncertain=new Error('Room creation could not be confirmed.');uncertain.code='classroom-unconfirmed';throw uncertain;}
+   throw e;
+  }
+  check(u);return {id:ref.id,title:payload.title,schoolGrade,open:true};
  }
  async function add(r,s,c){
   const u=actor();if(!key(c)||s===u)throw invalid();const m=member(r,s),p=index(r,s);const b=F.writeBatch(db);
