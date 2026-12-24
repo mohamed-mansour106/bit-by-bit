@@ -1,7 +1,8 @@
 // Keep one coherent offline shell per deployed app version. The worker fetches only static files.
-const VERSION = 'bbb-shell-full-page-loading-1';
+const VERSION = 'bbb-shell-standalone-services-1';
 const root = new URL(self.registration.scope);
 const url = path => new URL(path, root).href;
+const servicePages=new Set(['tutor','follow-up','help'].map(id=>url(`services/${id}.html`)));
 const shell = [
  './', './app.js?v=full-page-loading-1','./services-cards.js?v=1','./learning-motion.js?v=1','./independent-entry.js?v=3', './course-subjects.js?v=1', './teacher-account-profile.js?v=2', './profile-avatars-3d.js?v=1', './profile-avatars-3d.webp', './teacher-popups.js?v=1', './home-faculty-row.js?v=4','./real-teachers.js?v=directory-3d-1', './offline.js?v=maple-e02-1', './reader-recap.js?v=1',
  './growth-pilot.js?v=20261218a', './sharing.js?v=directory-3d-1', './home-walkthrough.js',
@@ -11,7 +12,7 @@ const shell = [
  'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js',
  'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js',
  'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js'
-].map(url);
+].map(url).concat([...servicePages]);
 // Static public app resources only. No authenticated responses, PDFs or media are cached here.
 const optional=['./learning-course.js?v=unit-map-1','./learning-unit-map.js?v=1','./subject-banner-mentor.webp','./virtual-teachers.js?v=staff-courses-1','./virtual-teachers.css?v=unified-1','./exam.js?v=learning-pilot-7','./placement-listening-1-f20c4d93.mp3','./placement-listening-2-5dd76022.mp3','./grade-picker.js?v=1','./subject-grid.js?v=3','./subject-icons.js?v=1','./learning-offline-catalog.js?v=3','./learning-offline-mine.js?v=1','./learning-books.js?v=library-subject-1','./learning-summaries.js?v=library-subject-1','./hosted-data.js','./games.js?v=learning-pilot-3','./learning-game.js?v=1','./series.js?v=maple-e03-1','./learning-series.js?v=maple-e03-1','./learning-series-detail.js?v=maple-e03-1','./learning-episode.js?v=maple-e03-1'].map(url);
 const shellUrls = new Set([...shell,...optional]);
@@ -39,6 +40,23 @@ self.addEventListener('fetch', event => {
  const r=event.request;
  if(r.method!=='GET'||r.headers.has('Range'))return;
  const u=new URL(r.url);
+ const serviceKey=u.origin+u.pathname;
+ if(r.mode==='navigate'&&servicePages.has(serviceKey)){
+  event.respondWith((async()=>{
+   const cache=await caches.open(VERSION), hit=await cache.match(serviceKey);
+   if(self.navigator.onLine!==false){
+    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),1600);
+    try{const fresh=await fetch(r,{cache:'no-cache',signal:controller.signal});if(fresh.ok||!hit)return fresh;}
+    catch(e){if(!hit)throw e;}
+    finally{clearTimeout(timeout);}
+   }
+   if(!hit)return fetch(r);
+   const headers=new Headers(hit.headers);
+   headers.set('X-BBB-Shell','services-offline');
+   return new Response(hit.body,{status:200,headers});
+  })());
+  return;
+ }
  const navigation=r.mode==='navigate'&&u.origin===root.origin&&(u.pathname===root.pathname||u.pathname===new URL('index.html',root).pathname);
  if(!navigation&&!shellUrls.has(u.href))return;
  event.respondWith((async()=>{
