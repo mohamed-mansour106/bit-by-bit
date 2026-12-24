@@ -8,16 +8,22 @@ export async function myCoursesView({S,F,db,auth,colSnap,lessonsOf,eid,savedHtml
   const readProfile=scoped?get(F.doc(db,'users',uid)).catch(()=>null):Promise.resolve(null);
   const ens=await docs(F.query(F.collection(db,'enrollments'),F.where('uid','==',uid)));
   const rows=[],courses=[];
-  for(const e of ens){
-    if(!current())return '';
+  async function enrolledCourse(e){
+    if(!current())return null;
     const cs=await get(F.doc(db,'courses',e.courseId));
-    if(!cs.exists())continue;
+    if(!current()||!cs.exists())return null;
     const c=cs.data();
     const [ls,pr]=await Promise.all([scoped?docs(F.collection(db,'courses',e.courseId,'lessons')):lessonsOf(e.courseId),get(F.doc(db,'progress',eid(e.courseId)))]);
     const done=(pr.exists()?(pr.data().done||[]):[]).filter(d=>ls.some(l=>l.id===d)).length;
     const pct=ls.length?Math.round(100*done/ls.length):0;
-    if(scoped&&c.published&&sharing.schoolAllowed(c))courses.push({name:String(c.title||'').slice(0,120),done,total:ls.length});
-    rows.push(`<div class="card click" data-act="course" data-id="${esc(e.courseId)}"><b>${esc(c.title)}</b><div class="bar"><i style="width:${pct}%"></i></div><div class="mut">${done} من ${ls.length} (${pct}%)</div></div>`);
+    return {copy:scoped&&c.published&&sharing.schoolAllowed(c)?{name:String(c.title||'').slice(0,120),done,total:ls.length}:null,row:`<div class="card click" data-act="course" data-id="${esc(e.courseId)}"><b>${esc(c.title)}</b><div class="bar"><i style="width:${pct}%"></i></div><div class="mut">${done} من ${ls.length} (${pct}%)</div></div>`};
+  }
+  // Limit concurrent fan-out without making each enrolled course wait on the previous one.
+  for(let i=0;i<ens.length;i+=4){
+    if(!current())return '';
+    const group=await Promise.all(ens.slice(i,i+4).map(enrolledCourse));
+    if(!current())return '';
+    for(const item of group){if(!item)continue;rows.push(item.row);if(item.copy)courses.push(item.copy);}
   }
   const self=(await readProfile)?.data();
   if(scoped&&current()&&self?.role==='student'&&self.schoolType===S.profile?.schoolType){
