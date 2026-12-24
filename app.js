@@ -1,3 +1,4 @@
+import {localPdfs} from './learning-offline-pdf.js?v=1';
 import { localLessons } from './offline.js?v=maple-e02-1';
 import { localCourses, offlineCourseView } from './learning-offline-course.js?v=1';
 import {teacherRailSlot,hydrateTeacherRail,mountTeacherRail} from './teacher-strip.js?v=teacher-filter-menu-2';
@@ -34,6 +35,7 @@ const S = { user: null, profile: null, admin: false, view: 'auth', p: {}, msg: '
 
 const offlineUid=()=>!S.cached&&S.user?.uid===auth.currentUser?.uid?S.user?.uid:null;
 const coursePacks=localCourses({uid:offlineUid});
+const localPdf=localPdfs({uid:offlineUid});
 const offline = localLessons({uid:offlineUid,esc,fallback:coursePacks.lesson});
 const offlineLaunch=document.querySelector('meta[name=bbb-offline-launch]')?.content==='1';
 let linkStatus = !navigator.onLine || offlineLaunch ? 'offline' : 'online';
@@ -579,7 +581,7 @@ async function offlineView(){
   if(S.view==='grades')return vGrades();
   if(S.view==='list')return (await import('./learning-offline-catalog.js?v=1')).catalogView({S,SEC,GR,esc,copy:readHomeCopy(S.user.uid)});
   if(S.view==='mine')return (await import('./learning-offline-mine.js?v=1')).mineCopyView(readMineCopy(S.user.uid),esc);
-  const note={games:'الألعاب بتشتغل على الجهاز. النجوم محفوظة هنا؛ تسجيل يوم المذاكرة محتاج نت.',game:'أوفلاين: اللعب والنجوم على الجهاز. صوت اللعبة حسب دعم الجهاز.',books:'قائمة الكتب محفوظة. فتح روابط الكتب أو حفظ اختيار جديد محتاج إنترنت.',sums:'قائمة الملخصات محفوظة. فتح الملفات أو حفظ اختيار جديد محتاج إنترنت.',series:'قائمة المسلسلات والحلقات محفوظة. مشاهدة الفيديو تحتاج إنترنت.'}[S.view];
+  const note={games:'الألعاب بتشتغل على الجهاز. النجوم محفوظة هنا؛ تسجيل يوم المذاكرة محتاج نت.',game:'أوفلاين: اللعب والنجوم على الجهاز. صوت اللعبة حسب دعم الجهاز.',books:'قائمة الكتب محفوظة. فتح روابط الكتب أو حفظ اختيار جديد محتاج إنترنت.',sums:'قائمة الملخصات محفوظة. افتح النسخة اللي حفظتها هنا، وباقي الملفات محتاجة إنترنت.',series:'قائمة المسلسلات والحلقات محفوظة. مشاهدة الفيديو تحتاج إنترنت.'}[S.view];
   try{return (note?offlineNotice(note):'')+await VIEWS[S.view]();}
   catch(e){if(offlineFor())return offlineNotice('القسم ده لسه ما اتحفظش على الجهاز. افتحه بالنت الأول.')+await offline.shelf(await coursePacks.list().catch(()=>[]));throw e;}
 }
@@ -613,11 +615,13 @@ async function refreshCoursePacks(){
 
 const vMine=()=>import('./learning-mine.js?v=1').then(m=>m.myCoursesView({S,F,db,auth,colSnap,lessonsOf,eid,savedHtml,dashboard,esc,sharing,saveMineCopy,maySnapshot:!offlineFor()}));
 const vBooks=()=>import('./learning-books.js?v=1').then(m=>m.booksView({S,SEC,GR,mySt,soon,stBar,linkRow,offline:offlineFor()}));
-const vSums=()=>import('./learning-summaries.js?v=1').then(m=>m.summariesView({S,SEC,GR,mySt,soon,stBar,linkRow,esc,safeUrl,mobilePdfLabel,starBtn,offline:offlineFor()}));
-const VIEWS = { ...dashboard.views, offline: async () => offline.shelf(await coursePacks.list().catch(()=>[])), offlineLesson: () => offlineFor()?offline.page(S.p.id,S.p.lid,dlgHtml):'<div class="card mut">بنتأكد إن الدرس متاح لحسابك…</div>', shareteacher: sharing.profile, sharedcourse: () => vCourse(true), sharedlesson: () => vLesson(true), exam: async () => (await examModule()).examView(S,esc,offlineFor()), games: async () => (await gamesModule()).vGames(S), game: async () => {const p=S.p;const [core,view]=await Promise.all([gamesModule(),import('./learning-game.js?v=1')]);if(S.view!=='game'||S.p!==p)return '';core.openGame(p,{S,go,render,markStudyDay});return view.vGame(S);}, series: vSeries, episode:vEpisode, sums: vSums, books: vBooks, stats: vStats, cert: vCert, home: vHome, list: vHome, grades: vGrades, faculty: async()=>{const staff=S.p.staff;const {facultyPage}=await import('./virtual-teachers.js?v=1');return facultyPage(staff);}, course: vCourse, lesson: vLesson, quiz: () => import('./learning-quiz.js?v=1').then(m=>m.quizView({S,F,db,eid,esc,parseQuiz,loadQuizAccess})), mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
+const vSums=async()=>{const m=await import('./learning-summaries.js?v=maple-pdf-1');return m.summariesView({S,SEC,GR,mySt,soon,stBar,linkRow,esc,safeUrl,mobilePdfLabel,starBtn,offline:offlineFor(),localPdfCard:await localPdf.card({offline:offlineFor()})});};
+const offlineShelfView=async()=>(await localPdf.card({offline:offlineFor(),shelf:true}))+await offline.shelf(await coursePacks.list().catch(()=>[]));
+const VIEWS = { ...dashboard.views, offline: offlineShelfView, offlineLesson: () => offlineFor()?offline.page(S.p.id,S.p.lid,dlgHtml):'<div class="card mut">بنتأكد إن الدرس متاح لحسابك…</div>', shareteacher: sharing.profile, sharedcourse: () => vCourse(true), sharedlesson: () => vLesson(true), exam: async () => (await examModule()).examView(S,esc,offlineFor()), games: async () => (await gamesModule()).vGames(S), game: async () => {const p=S.p;const [core,view]=await Promise.all([gamesModule(),import('./learning-game.js?v=1')]);if(S.view!=='game'||S.p!==p)return '';core.openGame(p,{S,go,render,markStudyDay});return view.vGame(S);}, series: vSeries, episode:vEpisode, sums: vSums, books: vBooks, stats: vStats, cert: vCert, home: vHome, list: vHome, grades: vGrades, faculty: async()=>{const staff=S.p.staff;const {facultyPage}=await import('./virtual-teachers.js?v=1');return facultyPage(staff);}, course: vCourse, lesson: vLesson, quiz: () => import('./learning-quiz.js?v=1').then(m=>m.quizView({S,F,db,eid,esc,parseQuiz,loadQuizAccess})), mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
 
 let renderTicket = 0;
 async function render() {
+  localPdf.close();
   const ticket = ++renderTicket;
   offline.release();
   const guardedUid = S.user?.uid;
@@ -628,7 +632,7 @@ async function render() {
     if (!S.user || S.view === 'auth') body = offlineFor()?'<section class="card" data-offline-guest><h2>إنت أوفلاين</h2><p>التطبيق فتح من غير نت. محتاج اتصال عشان تسجّل الدخول لأول مرة أو تفتح كورسات جديدة.</p><button type="button" data-act="retryOnline">جرّب تاني</button></section>':vAuth();
     else if (offlineFor() && homeRoot() && readHomeCopy(guardedUid)) body=offlineHome(readHomeCopy(guardedUid));
     else if (offlineFor() && availableOffline(S.view)) body=await offlineView();
-    else if (offlineFor() && S.view!=='offlineLesson' && S.view!=='lesson') body = await offline.shelf(await coursePacks.list().catch(()=>[]));
+    else if (offlineFor() && S.view!=='offlineLesson' && S.view!=='lesson') body = await offlineShelfView();
     else if (dashboard.teacherOnly(S.view) && !isTeacher()) body = '<div class="card">القسم ده للمدرسين بس.</div>';
     else if (renderingAdmin && !S.admin) body = '<div class="card">القسم ده للإدارة بس.</div>';
     else body = await VIEWS[S.view]();
@@ -705,6 +709,9 @@ const ACT = {
       else { const on = !has; el.classList.toggle('on', on); el.textContent = on ? '★ محفوظ' : '☆ حفظ'; }
     } catch (e) { console.error(e); S.msg = errText(e); S.good = false; render(); }
   },
+  localPdfSave:async (d,el)=>{const u=offlineUid(),active=()=>!!u&&offlineUid()===u&&S.view==='sums'&&el.isConnected&&!offlineFor()&&navigator.onLine;if(!active())return;el.disabled=true;const line=el.closest('[data-local-pdf]')?.querySelector('[data-local-pdf-status]');if(line)line.textContent='جاري حفظ الملف وتجهيز القارئ…';let ok=false;try{ok=await localPdf.save(active);}catch(e){}if(!el.isConnected)return;if(ok)return render();if(line)line.textContent='الملف ما اتحفظش. اتأكد من الاتصال والمساحة وحاول تاني.';el.disabled=false;},
+  localPdfOpen:async (d,el)=>{if(offlineUid()&&['sums','offline'].includes(S.view))await localPdf.open(el);},
+  localPdfRemove:async (d,el)=>{if(offlineUid()&&['sums','offline'].includes(S.view)){await localPdf.clear(offlineUid());return render();}},
   openpdf: d => openPdf(d.u, d.t),
   series: d => go('series', { id: d.id }),
   episode:d=>{if(validLearnId(d.id)&&/^[1-9][0-9]{0,2}$/.test(d.lid))go('episode',{id:d.id,lid:d.lid});},
@@ -845,7 +852,7 @@ const ACT = {
   },
   async approve(d) { await F.updateDoc(F.doc(db, 'users', d.id), { role: 'teacher' }); say('اتفعل كمدرس', true); render(); },
   async revoke(d) { await F.updateDoc(F.doc(db, 'users', d.id), { role: 'student' }); say('اتشال من المدرسين', true); render(); },
-  async logout() { const uid=auth.currentUser?.uid; refreshSerial++; try { localStorage.removeItem('bbb_last_user'); } catch (e) {} clearHomeCopy(); await Promise.all([offline.clear(uid).catch(()=>{}),coursePacks.clear(uid).catch(()=>{})]); await F.signOut(auth); }
+  async logout() { const uid=auth.currentUser?.uid; refreshSerial++; try { localStorage.removeItem('bbb_last_user'); } catch (e) {} clearHomeCopy(); await Promise.all([offline.clear(uid).catch(()=>{}),coursePacks.clear(uid).catch(()=>{}),localPdf.clear(uid).catch(()=>{})]); await F.signOut(auth); }
 };
 
 document.addEventListener('click', async e => {
@@ -919,7 +926,7 @@ setTimeout(() => { if (!booted && !S.cached) { S.view = 'auth'; render(); } hide
 F.onAuthStateChanged(auth, async u => {
   if (S.signingUp) { hideSplash(); return; }
   if (u) {
-    if(S.user?.uid&&S.user.uid!==u.uid){clearHomeCopy();await Promise.all([offline.clear(S.user.uid).catch(()=>{}),coursePacks.clear(S.user.uid).catch(()=>{})]);}
+    if(S.user?.uid&&S.user.uid!==u.uid){clearHomeCopy();await Promise.all([offline.clear(S.user.uid).catch(()=>{}),coursePacks.clear(S.user.uid).catch(()=>{}),localPdf.clear(S.user.uid).catch(()=>{})]);}
     const hadCache = S.cached, previousUid=S.user?.uid; S.user = u; S.cached = false;
     if(previousUid!==u.uid){S.profile=null;S.admin=false;S.ex=null;}
     try {
@@ -934,7 +941,7 @@ F.onAuthStateChanged(auth, async u => {
   } else {
     try { localStorage.removeItem(CK); } catch (e) {}
     clearHomeCopy();
-    if(S.user?.uid)await Promise.all([offline.clear(S.user.uid).catch(()=>{}),coursePacks.clear(S.user.uid).catch(()=>{})]);
+    if(S.user?.uid)await Promise.all([offline.clear(S.user.uid).catch(()=>{}),coursePacks.clear(S.user.uid).catch(()=>{}),localPdf.clear(S.user.uid).catch(()=>{})]);
     S.user = null; S.cached = false; S.profile = null; S.admin = false; S.ex=null; S.view = 'auth'; S.hist = []; S.p = {};
     if (!S.sharePending) S.sharePending = readShareAddress(location.href);
     await render();

@@ -60,7 +60,7 @@ function sharedCards(n,{S,mySt,esc,safeUrl,starBtn,offline}) {
   if(offline)return l.map(x=>`<div class="card"><b>${esc(x.t)}</b><div class="mut">${esc(x.a||'')} · الملف يحتاج إنترنت</div></div>`).join('');
   return l.map(x => `<div class="card"><b>${esc(x.t)}</b><div class="mut" dir="auto">${esc(x.a)} · رابط خارجي: ${esc(x.src)}</div><div class="brow"><a class="booklink" href="${esc(safeUrl(x.s) || '#')}" target="_blank" rel="noopener noreferrer">افتح من ${esc(x.src)} ↗</a>${starBtn('s:' + x.s, 's', x.t + ' (' + x.a + ')', x.s)}</div></div>`).join('');
 }
-export async function summariesView({S,SEC,GR,mySt,soon,stBar,linkRow,esc,safeUrl,mobilePdfLabel,starBtn,offline}) {
+export async function summariesView({S,SEC,GR,mySt,soon,stBar,linkRow,esc,safeUrl,mobilePdfLabel,starBtn,offline,localPdfCard=''}) {
   if(!HOSTED) HOSTED=[...(await import('./hosted-data.js')).HOSTED,...FOUNDATION_SUMMARIES];
   if (mySt() === 'international' && !S.sumAll) return soon('ملخصات ومراجعات', 'الملخصات');
   const st = Object.keys(SUMS_SLUG);
@@ -82,7 +82,7 @@ export async function summariesView({S,SEC,GR,mySt,soon,stBar,linkRow,esc,safeUr
     }
     return `<div class="card"><b>${gm[g]}</b><div class="mut">إنجليزي</div>${linkRow(SUMS_SRC + pre + (i + 1) + '/english', 'ملخصات الزتونة (مجانية، من غير تسجيل)', 's:' + SUMS_SRC + pre + (i + 1) + '/english', 's', 'ملخصات إنجليزي ' + gm[g])}</div>` + hostedCards(i + 1,{S,mySt,esc,safeUrl,mobilePdfLabel,starBtn,offline}) + sharedCards(i + 1,{S,mySt,esc,safeUrl,starBtn,offline});
   }).join('');
-  return `<h2>ملخصات ومراجعات</h2>${stBar()}<div class="mut">ملفات PDF مجانية من غير تعديل، وجنبها صفحة المصدر. اسم صاحب الملخص ظاهر لو متاح.</div>
+  return `<h2>ملخصات ومراجعات</h2>${stBar()}${localPdfCard}<div class="mut">ملفات PDF مجانية من غير تعديل، وجنبها صفحة المصدر. اسم صاحب الملخص ظاهر لو متاح.</div>
     <div class="card"><b>المصدر الرسمي</b><div class="mut">وزارة التربية والتعليم: منصة التعليم الإلكتروني</div>${linkRow('https://moe.gov.eg/ar/elearningenterypage/', 'منصة التعليم الإلكتروني (الوزارة)', 's:https://moe.gov.eg/ar/elearningenterypage/', 's', 'منصة التعليم الإلكتروني (الوزارة)')}</div>
     <div class="chips">${chips}</div>` + sfilters + (rows || '<div class="mut">مفيش ملخصات مطابقة للفلاتر دي.</div>');
 }
