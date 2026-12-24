@@ -1,9 +1,9 @@
 // Keep one coherent offline shell per deployed app version. The worker fetches only static files.
-const VERSION = 'bbb-shell-course-card-1';
+const VERSION = 'bbb-shell-library-stages-1';
 const root = new URL(self.registration.scope);
 const url = path => new URL(path, root).href;
 const shell = [
- './', './app.js?v=course-card-1', './teacher-popups.js?v=1', './home-faculty-row.js?v=4', './offline.js?v=maple-e02-1', './reader-recap.js?v=1',
+ './', './app.js?v=library-stages-1', './teacher-popups.js?v=1', './home-faculty-row.js?v=4', './offline.js?v=maple-e02-1', './reader-recap.js?v=1',
  './growth-pilot.js?v=20261218a', './sharing.js?v=learning-pilot-4', './home-walkthrough.js',
  './fb.js?v=teacher-dashboard-20261217', './firebase-config.js', './logo.js', './learning-offline-course.js?v=1', './learning-offline-pdf.js?v=1', './learning-offline-shelf.js?v=3', './learning-offline-lesson.js?v=2',
  './teacher-dashboard.js?v=teacher-popup-1', './teacher-strip.js?v=course-card-1',
@@ -13,7 +13,7 @@ const shell = [
  'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js'
 ].map(url);
 // Static public app resources only. No authenticated responses, PDFs or media are cached here.
-const optional=['./subject-banner-mentor.webp','./virtual-teachers.js?v=1','./virtual-teachers.css?v=1','./exam.js?v=learning-pilot-7','./placement-listening-1-f20c4d93.mp3','./placement-listening-2-5dd76022.mp3','./grade-picker.js?v=1','./learning-offline-catalog.js?v=1','./learning-offline-mine.js?v=1','./learning-books.js?v=1','./learning-summaries.js?v=maple-pdf-1','./hosted-data.js','./games.js?v=learning-pilot-3','./learning-game.js?v=1','./series.js?v=maple-e03-1','./learning-series.js?v=maple-e03-1','./learning-series-detail.js?v=maple-e03-1','./learning-episode.js?v=maple-e03-1'].map(url);
+const optional=['./subject-banner-mentor.webp','./virtual-teachers.js?v=1','./virtual-teachers.css?v=1','./exam.js?v=learning-pilot-7','./placement-listening-1-f20c4d93.mp3','./placement-listening-2-5dd76022.mp3','./grade-picker.js?v=1','./learning-offline-catalog.js?v=1','./learning-offline-mine.js?v=1','./learning-books.js?v=library-stages-1','./learning-summaries.js?v=library-stages-1','./hosted-data.js','./games.js?v=learning-pilot-3','./learning-game.js?v=1','./series.js?v=maple-e03-1','./learning-series.js?v=maple-e03-1','./learning-series-detail.js?v=maple-e03-1','./learning-episode.js?v=maple-e03-1'].map(url);
 const shellUrls = new Set([...shell,...optional]);
 self.addEventListener('install', event => {
  event.waitUntil((async()=>{

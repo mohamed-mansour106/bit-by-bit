@@ -63,8 +63,6 @@ function sharedCards(n,{S,mySt,esc,safeUrl,starBtn,offline}) {
 export async function summariesView({S,SEC,GR,mySt,soon,stBar,linkRow,esc,safeUrl,mobilePdfLabel,starBtn,offline,localPdfCard=''}) {
   if(!HOSTED) HOSTED=[...(await import('./hosted-data.js')).HOSTED,...FOUNDATION_SUMMARIES];
   if (mySt() === 'international' && !S.sumAll) return soon('ملخصات ومراجعات', 'الملخصات');
-  const st = Object.keys(SUMS_SLUG);
-  const chips = st.map(k => `<button class="${S.sm === k ? 'on' : ''}" data-act="sumstage" data-v="${k}">${SEC[k]}</button>`).join('');
   const foundation = S.sm === 'foundation';
   const gm = foundation ? { g1: GR.foundation.kg, g2: GR.foundation.fp } : (GR[S.sm] || {});
   const pre = SUMS_SLUG[S.sm][0];
@@ -84,5 +82,5 @@ export async function summariesView({S,SEC,GR,mySt,soon,stBar,linkRow,esc,safeUr
   }).join('');
   return `<h2>ملخصات ومراجعات</h2>${stBar()}${localPdfCard}<div class="mut">ملفات PDF مجانية من غير تعديل، وجنبها صفحة المصدر. اسم صاحب الملخص ظاهر لو متاح.</div>
     <div class="card"><b>المصدر الرسمي</b><div class="mut">وزارة التربية والتعليم: منصة التعليم الإلكتروني</div>${linkRow('https://moe.gov.eg/ar/elearningenterypage/', 'منصة التعليم الإلكتروني (الوزارة)', 's:https://moe.gov.eg/ar/elearningenterypage/', 's', 'منصة التعليم الإلكتروني (الوزارة)')}</div>
-    <div class="chips">${chips}</div>` + sfilters + (rows || '<div class="mut">مفيش ملخصات مطابقة للفلاتر دي.</div>');
+    ` + sfilters + (rows || '<div class="mut">مفيش ملخصات مطابقة للفلاتر دي.</div>');
 }

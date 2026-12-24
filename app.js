@@ -33,7 +33,7 @@ const ST = { gov: 'حكومي', private: 'خاص', international: 'انترنا�
 const stRadios = (name, cur) => Object.keys(ST).map(k => `<label class="chk"><input type="radio" name="${name}" value="${k}" ${cur === k ? 'checked' : ''}> ${ST[k]}</label>`).join('');
 const stChecks = cur => Object.keys(ST).map(k => `<label class="chk"><input type="checkbox" name="stypes" value="${k}" ${(cur || []).includes(k) ? 'checked' : ''}> ${ST[k]}</label>`).join('');
 
-const S = { user: null, profile: null, admin: false, view: 'auth', p: {}, msg: '', good: false, signingUp: false, authTab: 'login', filter: 'all', section: 'all', grade: 'all', subject: 'all', teacher: 'all', fo: {}, bk: 'primary', sm: 'primary', q: '', quizRes: null, sgr: 'all', stch: 'all' };
+const S = { user: null, profile: null, admin: false, view: 'auth', p: {}, msg: '', good: false, signingUp: false, authTab: 'login', filter: 'all', section: 'all', grade: 'all', subject: 'all', teacher: 'all', fo: {}, bk: null, sm: null, q: '', quizRes: null, sgr: 'all', stch: 'all' };
 
 const offlineUid=()=>!S.cached&&S.user?.uid===auth.currentUser?.uid?S.user?.uid:null;
 const coursePacks=localCourses({uid:offlineUid});
@@ -181,7 +181,7 @@ const shareViews=['shareteacher','sharedcourse','sharedlesson'];
 const isSavedView=v=>v==='offline'||v==='offlineLesson';
 const readSavedTarget=()=>{const t=readLearningAddress();return t&&['lesson','offlineLesson'].includes(t.view)?{view:'offlineLesson',id:t.id,lid:t.lid}:t?.view==='offline'?t:null;};
 const learningViews=[...detailViews,...simpleViews,'faculty','list','books','sums','game','series','episode','stats','teacherquiz'];
-const bookStages=['primary','prep','secondary'];
+const bookStages=stageKeys;
 const validLearnId=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(id);
 const validSection=k=>k==='none'||Object.hasOwn(SEC,k);
 const validGrade=(k,g)=>g==='all'||Object.hasOwn(GR[k]||{},g);
@@ -205,8 +205,8 @@ function readLearningAddress(){
   if(c.length||l.length)return null;
   if(simpleViews.includes(view))return !level.length&&!grade.length?{view}:null;
   if(view==='list')return validSection(k)&&validGrade(k,g)?{view,level:k,grade:g}:null;
-  if(view==='books')return (!k||bookStages.includes(k))&&!grade.length?{view,level:k||'primary'}:null;
-  return (!k||stageKeys.includes(k))&&validSumGrade(k||'primary',g)?{view,level:k||'primary',grade:g}:null;
+  if(view==='books')return (!k||bookStages.includes(k))&&!grade.length?{view,level:k||null}:null;
+  return (!k&&!grade.length||stageKeys.includes(k)&&validSumGrade(k,g))?{view,level:k||null,grade:g}:null;
 }
 function applyLearningFilters(target){
   if(target.view==='list'){
@@ -231,8 +231,8 @@ function learningURL(view,p,u){
   if(view==='series'&&p.id)u.searchParams.set('c',p.id);
   if(selectCourseViews.includes(view)&&validLearnId(p.course)){u.searchParams.set('c',p.course);if(view==='teacherquiz'&&validLearnId(p.lesson))u.searchParams.set('l',p.lesson);}
   if(view==='list'){u.searchParams.set('level',S.section);if(S.grade!=='all')u.searchParams.set('grade',S.grade);}
-  if(view==='books')u.searchParams.set('level',S.bk);
-  if(view==='sums'){u.searchParams.set('level',S.sm);if(S.sgr!=='all')u.searchParams.set('grade',S.sgr);}
+  if(view==='books'&&S.bk)u.searchParams.set('level',S.bk);
+  if(view==='sums'&&S.sm){u.searchParams.set('level',S.sm);if(S.sgr!=='all')u.searchParams.set('grade',S.sgr);}
   return true;
 }
 function updateLearningAddress(view,p,viaBack){
@@ -369,7 +369,7 @@ const installCard = () => {
   return '';
 };
 function librarySwitcher(){
-  const tab=(view,label)=>`<button type="button" class="sec" data-act="nav" data-v="${view}" ${S.view===view?'aria-current="page"':''}>${label}</button>`;
+  const tab=(view,label)=>`<button type="button" class="sec" data-act="libraryTab" data-v="${view}" ${S.view===view?'aria-current="page"':''}>${label}</button>`;
   return `<div class="bbb-library" role="group" aria-label="الكتب والملخصات">${tab('books','الكتب')}${tab('sums','الملخصات')}</div>`;
 }
 const navGlyphs={
@@ -477,8 +477,8 @@ async function vHome() {
   const myst = (!S.admin && S.profile && S.profile.role !== 'teacher') ? (S.profile.schoolType || null) : null;
   const vis = visibleCourses(all,myst);
   const q = (S.q || '').trim().toLowerCase();
-  const card = c => {const who=c.teacherName?facultyMatch(c.teacherName):null;const face=who?`<img src="${who.art}" alt="" width="64" height="64" loading="lazy" decoding="async">`:teacherAvatar({id:c.teacherUid||('t'+(c.teacherName||'')),name:c.teacherName||''});const grade=(GR[c.section]||{})[c.grade]||'';const term=c.term==='1'||c.term==='2'?`<small>الترم ${c.term==='1'?'الأول':'الثاني'}</small>`:'';
-    return `<div class="card click bbb-ccard" data-act="course" data-id="${esc(c.id)}" data-text="${esc((c.title + ' ' + (c.description||'')).toLowerCase())}"><div class="bbb-ccard-body"><b>${esc(c.title)}</b>${grade?`<small>${esc(grade)}</small>`:''}${term}${c.teacherName?`<small class="bbb-ccard-t">${esc(c.teacherName)}</small>`:''}</div>${starBtn('c:' + c.id, 'c', c.title, '')}<div class="bbb-ccard-art">${face}</div></div>`;};
+  const card = c => {const who=c.teacherName?facultyMatch(c.teacherName):null;const face=who?`<img src="${who.art}" alt="" width="64" height="64" loading="lazy" decoding="async">`:teacherAvatar({id:c.teacherUid||('t'+(c.teacherName||'')),name:c.teacherName||''});const grade=(GR[c.section]||{})[c.grade]||'';const term=String(c.term??'');const termLine=['1','2'].includes(term)?`<small data-course-term>الترم ${term==='1'?'الأول':'الثاني'}</small>`:'';
+    return `<div class="card click bbb-ccard" data-act="course" data-id="${esc(c.id)}" data-text="${esc((c.title + ' ' + (c.description||'')).toLowerCase())}"><div class="bbb-ccard-body"><b>${esc(c.title)}</b>${grade?`<small>${esc(grade)}</small>`:''}${termLine}${c.teacherName?`<small class="bbb-ccard-t">${esc(c.teacherName)}</small>`:''}</div>${starBtn('c:' + c.id, 'c', c.title, '')}<div class="bbb-ccard-art">${face}</div></div>`;};
   let top = '', next = null;
   top += installCard();
   const st = streakNow();
@@ -544,7 +544,7 @@ async function ownedCourse(cid,view){
 }
 const vTeach=()=>import('./learning-teach.js?v=teacher-popup-1').then(m=>m.vTeach({S,F,db,colSnap,dashboard,sharing,esc,LV,teacherRoute}));
 const vNewCourse=async()=>await teacherRoute('teachernewcourse')?(await import('./learning-teach.js?v=teacher-popup-1')).newCourseView({secOpts,grOpts,stChecks}):'';
-const vEdit=()=>import('./learning-edit-course.js?v=teacher-popup-1').then(m=>m.vEdit({S,F,db,lessonsOf,sharing,esc,secOpts,grOpts,stChecks,ownedCourse,GR,SUBJ}));
+const vEdit=()=>import('./learning-edit-course.js?v=course-term-1').then(m=>m.vEdit({S,F,db,lessonsOf,sharing,esc,secOpts,grOpts,stChecks,ownedCourse,GR,SUBJ}));
 const vEditLesson=()=>import('./learning-edit-lesson.js?v=1').then(m=>m.vEditLesson({S,F,db,esc,ownedCourse}));
 const vAdmin=()=>import('./learning-admin.js?v=1').then(m=>m.vAdmin({S,F,db,auth,dashboard,esc}));
 const vStats=()=>import('./learning-stats.js?v=1').then(m=>m.vStats({S,F,db,auth,esc,safeStudentName}));
@@ -656,8 +656,11 @@ async function refreshCoursePacks(){
 }
 
 const vMine=()=>import('./learning-mine.js?v=teacher-popup-1').then(m=>m.myCoursesView({S,F,db,auth,colSnap,lessonsOf,eid,savedHtml,dashboard,esc,sharing,saveMineCopy,maySnapshot:!offlineFor(),onlyMine:teacherFlow?.key==='mine'}));
-const vBooks=()=>import('./learning-books.js?v=1').then(m=>m.booksView({S,SEC,GR,mySt,soon,stBar,linkRow,offline:offlineFor()}));
-const vSums=async()=>{const m=await import('./learning-summaries.js?v=maple-pdf-1');return m.summariesView({S,SEC,GR,mySt,soon,stBar,linkRow,esc,safeUrl,mobilePdfLabel,starBtn,offline:offlineFor(),localPdfCard:await localPdf.card({offline:offlineFor()})});};
+const libraryStage=()=>S.view==='books'?S.bk:S.sm;
+const libraryLanding=()=>`<main class="bbb-home" data-library-stages><section aria-labelledby="bbb-library-title"><div class="bbb-home-heading"><h2 id="bbb-library-title">الكتب والملخصات</h2><small>اختار المرحلة التعليمية</small></div><div class="bbb-home-stages">${homeStages.map(([id,title,sub],i)=>`<button type="button" class="bbb-home-stage" data-act="libraryStage" data-v="${id}"><b>${title}</b><small>${sub}</small>${homeArt(i)}</button>`).join('')}</div></section></main>`;
+const libraryCrumb=stage=>`<div class="bbb-grade-title" data-library-stage="${stage}"><button type="button" data-act="libraryLanding" aria-label="رجوع للمراحل التعليمية">→</button><strong>${SEC[stage]}</strong></div>`;
+const vBooks=async()=>!S.bk?libraryLanding():libraryCrumb(S.bk)+(await import('./learning-books.js?v=library-stages-1')).booksView({S,SEC,GR,mySt,soon,stBar,linkRow,offline:offlineFor()});
+const vSums=async()=>!S.sm?libraryLanding():libraryCrumb(S.sm)+await (await import('./learning-summaries.js?v=library-stages-1')).summariesView({S,SEC,GR,mySt,soon,stBar,linkRow,esc,safeUrl,mobilePdfLabel,starBtn,offline:offlineFor(),localPdfCard:S.sm==='primary'?await localPdf.card({offline:offlineFor()}):''});
 const offlineShelfView=async()=>(await localPdf.card({offline:offlineFor(),shelf:true}))+await offline.shelf(await coursePacks.list().catch(()=>[]));
 let teacherFlow=null;
 function closeTeacherPopup(){const old=teacherFlow;teacherFlow=null;if(!old)return;S.hist=old.hist;S.view='teach';S.p={};S.msg='';void render().then(()=>{if(S.view==='teach')$app.querySelector(`[data-act=teacherPopup][data-key=${old.key}]`)?.focus();});}
@@ -694,7 +697,7 @@ async function render() {
   const promptLesson=S.view==='editcourse' && S.p.newLesson===true;
   const popupBody=flow&&!promptLesson?body:null;
   if(popupBody!==null)body=dashboard.dashboardTop();
-  $app.innerHTML = header() + bk + msgBox() + (offlineFor()?'':pendBanner()) + (S.user&&!S.cached&&!offlineFor()&&S.view==='home'&&!body.startsWith('<main class="bbb-home">')?offlineCard():'') + (S.user&&!S.cached&&['books','sums'].includes(S.view)&&(!offlineFor()||availableOffline(S.view))?librarySwitcher():'') + body + nav(offlineFor());
+  $app.innerHTML = header() + bk + msgBox() + (offlineFor()?'':pendBanner()) + (S.user&&!S.cached&&!offlineFor()&&S.view==='home'&&!body.startsWith('<main class="bbb-home">')?offlineCard():'') + (S.user&&!S.cached&&['books','sums'].includes(S.view)&&libraryStage()&&(!offlineFor()||availableOffline(S.view))?librarySwitcher():'') + body + nav(offlineFor());
   void sharing.prepareLessonShare($app.querySelector('[data-act=shareLessonNow]'));
   mountTeacherRail($app);
   mountReaderRecap($app);
@@ -757,8 +760,9 @@ const ACT = {
   examstart: async () => {const m=await examModule();if(S.view!=='exam'||(offlineFor()&&!await m.offlineExamReady()))return;S.ex=m.examNew();render();},
   exampick: async d => {const exam=S.ex,index=exam?.i,uid=S.user?.uid,m=await examModule();if(offlineFor()&&!await m.offlineExamReady())return;if(!exam||exam.done||S.view!=='exam'||S.user?.uid!==uid||S.ex!==exam||exam.i!==index)return;m.examPick(exam,Number(d.i));render();},
   examback: async () => { (await examModule()).examBack(S.ex); render(); },
-  bookstage: d => {if(S.view==='books'&&bookStages.includes(d.v)){S.bk=d.v;updateLearningAddress('books',S.p,true);render();}},
-  sumstage: d => {if(S.view==='sums'&&stageKeys.includes(d.v)){S.sm=d.v;S.sgr='all';S.stch='all';updateLearningAddress('sums',S.p,true);render();}},
+  libraryStage: d => {if(!['books','sums'].includes(S.view)||!stageKeys.includes(d.v)||(offlineFor()&&!availableOffline(S.view)))return;applyLearningFilters({view:S.view,level:d.v,grade:'all'});go(S.view);},
+  libraryTab: d => {if(!['books','sums'].includes(S.view)||!['books','sums'].includes(d.v)||!libraryStage()||S.view===d.v)return;applyLearningFilters({view:d.v,level:libraryStage(),grade:'all'});go(d.v);},
+  libraryLanding: () => {if(!['books','sums'].includes(S.view))return;applyLearningFilters({view:'books',level:null,grade:'all'});go('books');},
   sgrade: d => {if(S.view==='sums'&&validSumGrade(S.sm,d.v)){S.sgr=d.v;S.stch='all';updateLearningAddress('sums',S.p,true);render();}},
   steacher: d => { S.stch = d.v; render(); },
   save: async (d, el) => {
@@ -803,7 +807,7 @@ const ACT = {
   offlineCourseSave: async (d,el) => {if(offlineFor()||!['course'].includes(S.view)||S.p.id!==d.id)return;el.disabled=true;const card=el.closest('.card'), status=card?.querySelector('[data-course-save-status]');if(status)status.textContent='بنتأكد من الاشتراك ونحفظ الدروس…';const r=await fetchCoursePack(d.id);if(!el.isConnected)return;if(r==='saved')return render();if(status)status.textContent={full:'المساحة محدودة. امسح نسخة كورس من «دروسي أوفلاين» وجرب تاني.', limit:'الكورس أكبر من حد النسخة الحالية. تقدر تحفظ دروس منفردة.', empty:'الكورس لسه مفيهوش دروس.', denied:'لازم تكون مشترك والكورس متاح لنوع مدرستك.'}[r]||'الكورس ما اتحفظش. جرّب تاني بالنت.';el.disabled=false;},
   offlineCourseDelete: async d => {if(S.view!=='offline')return;await coursePacks.deleteCopy(d.id).catch(()=>{});return render();},
   offlineDelete: async d => {await offline.erase(d.id,d.lid).catch(()=>{});await render();},
-  nav: d => { if (d.reset) { S.section = 'all'; S.filter = 'all'; S.grade = 'all'; S.subject = 'all'; S.teacher = 'all'; S.fo = {}; S.q = ''; } S.hist = []; go(d.v, undefined, !learningViews.includes(d.v)); },
+  nav: d => { if(['books','sums'].includes(d.v))applyLearningFilters({view:d.v,level:null,grade:'all'}); if (d.reset) { S.section = 'all'; S.filter = 'all'; S.grade = 'all'; S.subject = 'all'; S.teacher = 'all'; S.fo = {}; S.q = ''; } S.hist = []; go(d.v, undefined, !learningViews.includes(d.v)); },
   google: async () => {
     const wantsTeacher = !!(document.querySelector('[name=teacher]') || {}).checked;
     const stEl = document.querySelector('[name=stype]:checked');
@@ -953,6 +957,19 @@ const FORMS = {
     const stypes = [...f.querySelectorAll('[name=stypes]:checked')].map(x => x.value);
     const ref = await F.addDoc(F.collection(db, 'courses'), { title: f.elements.title.value.trim(), description: f.elements.description.value.trim(), level: f.elements.level.value, section: f.elements.section.value, grade: f.elements.grade.value, subject: 'english', teacherUid: S.user.uid, teacherName: S.profile.name, published: false, schoolTypes: stypes, createdAt: F.serverTimestamp() });
     go('editcourse', { id: ref.id });
+  },
+  async saveCourseTerm(f) {
+    const id=f.dataset.id,term=f.elements.courseTerm.value,uid=auth.currentUser?.uid,params=S.p;
+    const current=()=>uid&&auth.currentUser?.uid===uid&&S.user?.uid===uid&&S.view==='editcourse'&&S.p===params&&params.id===id&&f.isConnected&&!offlineFor()&&navigator.onLine;
+    if(!validLearnId(id)||!['1','2'].includes(term)||!current()||!await teacherRoute('editcourse',params)||!current())throw Error('الترم ما اتحفظش. افتح الكورس بالنت وحاول تاني.');
+    const ref=F.doc(db,'courses',id);
+    await F.runTransaction(db,async tx=>{
+      const snap=await tx.get(ref),course=snap.data();
+      if(!current()||course?.teacherUid!==uid)throw Error('الكورس مش متاح للتعديل.');
+      if(String(course.term??'')!==f.dataset.term)throw Error('الترم اتغيّر في مكان تاني. افتح الكورس تاني قبل الحفظ.');
+      if(String(course.term??'')!==term)tx.update(ref,{term});
+    });
+    if(current()){say('الترم اتحفظ',true);render();}
   },
   async savecourse(f) {
     const stypes = [...f.querySelectorAll('[name=stypes]:checked')].map(x => x.value);
