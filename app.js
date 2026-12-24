@@ -1149,7 +1149,7 @@ F.onAuthStateChanged(auth, async u => {
     const hadCache = S.cached, previousUid=S.user?.uid; S.user = u; S.cached = false;
     if(previousUid!==u.uid){S.profile=null;S.admin=false;S.ex=null;}
     try {
-      if(offlineFor()) { S.admin=false; S.profile=null; S.section='all'; const target=offlineLanding(readLearningAddress(),S.sharePending); applyLearningFilters(target); S.view=target.view; S.p={id:target.id,lid:target.lid,stage:target.stage}; await render(); booted=true;hideSplash();if(navigator.onLine)void refreshCurrentLesson().then(refreshCoursePacks);return; }
+      if(offlineFor()) { S.admin=false; S.profile=null; S.section='all'; const route=readLearningAddress(),target=offlineDestination(route)||(S.sharePending?{view:'offline'}:{view:'home'}); applyLearningFilters(target); S.view=target.view; S.p={id:target.id,lid:target.lid,stage:target.stage}; await render(); booted=true;hideSplash();if(navigator.onLine)void refreshCurrentLesson().then(refreshCoursePacks);return; }
       const stopProfile=signedInMotion('profile',()=>u.uid===auth.currentUser?.uid&&u.uid===S.user?.uid);
       try{await loadProfile();}finally{stopProfile();}
       if(S.profile?.role==='teacher'&&u.uid===auth.currentUser?.uid)void directory.syncOwnProfile();
