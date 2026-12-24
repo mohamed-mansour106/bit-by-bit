@@ -65,7 +65,6 @@ export async function summariesView({S,SEC,GR,mySt,soon,stBar,linkRow,esc,safeUr
   const foundation = S.sm === 'foundation';
   const gm = foundation ? { g1: GR.foundation.kg, g2: GR.foundation.fp, g3: GR.foundation.fe, g4: GR.foundation.fs } : (GR[S.sm] || {});
   const pre = SUMS_SLUG[S.sm][0];
-  const sgv = Object.keys(gm).includes(S.sgr) ? S.sgr : 'all';
   const tl=[...new Set([...HOSTED,...SHARED].filter(x=>x.sec===S.sm&&(!mySt()||S.sumAll||x.tr.includes(mySt()))).map(x=>tk(x.a)).filter(Boolean))];
   const cb = (cur,v,l) => `<button class="${cur===v?'on':''}" data-act="steacher" data-v="${esc(v)}">${esc(l)}</button>`;
   const sfilters=tl.length?`<div class="fbox"><button type="button" class="fhead" data-act="fbox" data-v="stch"><span>المدرسين</span><span class="mut">${esc(S.stch==='all'?'الكل':S.stch)} ${S.fo.stch?'▲':'▼'}</span></button>${S.fo.stch?`<div class="chips">${cb(S.stch,'all','كل المدرسين')}${tl.map(t=>cb(S.stch,t,t)).join('')}</div>`:''}</div>`:'';
@@ -75,7 +74,8 @@ export async function summariesView({S,SEC,GR,mySt,soon,stBar,linkRow,esc,safeUr
     const general=!foundation&&S.stch==='all', url=SUMS_SRC+pre+n+'/english';
     const source=general?`<div class="card"><div class="mut">إنجليزي</div>${linkRow(url,'ملخصات الزتونة (مجانية، من غير تسجيل)','s:'+url,'s','ملخصات إنجليزي '+gm[g])}</div>`:'';
     const count=hosted.length+shared.length+Number(general);
-    return libraryRow('sums',S.sm,g,gm[g],i,count,source+hostedCards(hosted,params)+sharedCards(shared,params)||'<p class="card mut">مفيش ملخصات مطابقة للصف ده.</p>',sgv===g);
+    return libraryRow('sums',S.sm,g,gm[g],i,count,source+hostedCards(hosted,params)+sharedCards(shared,params)||'<p class="card mut">مفيش ملخصات مطابقة للصف ده.</p>');
   }).join('');
+  if(S.libGrade&&S.libGrade!=='all')return (S.libSubject==='english'?sfilters:'')+rows;
   return `<h2>ملخصات ومراجعات</h2>${stBar()}<p class="mut">اختار الصف عشان تفتح مصادر الملخصات.</p>${sfilters}<div class="bbb-grade-list">${rows}</div>${localPdfCard}<div class="card"><b>المصدر الرسمي</b><div class="mut">وزارة التربية والتعليم: منصة التعليم الإلكتروني</div>${linkRow('https://moe.gov.eg/ar/elearningenterypage/', 'منصة التعليم الإلكتروني (الوزارة)', 's:https://moe.gov.eg/ar/elearningenterypage/', 's', 'منصة التعليم الإلكتروني (الوزارة)')}</div>`;
 }
