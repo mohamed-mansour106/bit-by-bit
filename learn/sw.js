@@ -1,0 +1,27 @@
+// Scoped to /learn/. Never cache account, document, API, or media responses.
+const VERSION='bbb-learn-static-independent-1',scope=new URL(self.registration.scope),app=new URL('../',scope),u=x=>new URL(x,app).href;
+const pages=new Set(['home.html','mine.html','courses.html'].map(f=>u('learn/'+f)));
+const staticAssets=[
+ 'learn/home.js?v=independent-1','learn/mine.js?v=independent-1','learn/catalog.js?v=independent-1','learn/start.js?v=independent-1','learn/shared.js?v=independent-1','learn/visual.css?v=independent-1','manifest.webmanifest',
+ 'teacher-strip.css?v=teacher-filter-menu-2','icon.svg','subject-banner-mentor.webp','teacher-strip.js?v=home-saved-avatar-1','home-faculty-row.js?v=4','profile-avatars-3d.js?v=1','profile-avatars-3d.webp',
+ 'course-subjects.js?v=1','fb.js?v=school-plus-directory-1','firebase-config.js','logo.js','home-walkthrough.js','growth-pilot.js?v=20261218a',
+ 'learning-offline-catalog.js?v=3','learning-offline-mine.js?v=1','learning-mine.js?v=mine-batched-1','learning-list.js?v=staff-courses-1','teacher-account-profile.js?v=2',
+ 'offline.js?v=maple-e02-1','learning-offline-course.js?v=1','learning-offline-pdf.js?v=1',
+ 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js','https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js','https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js'
+].map(u);
+const allowed=new Set(staticAssets);
+self.addEventListener('install',ev=>ev.waitUntil((async()=>{const bucket=await caches.open(VERSION);try{await bucket.addAll([...pages,...staticAssets].map(href=>new Request(href,{cache:'reload',credentials:'omit'})));}catch(e){await caches.delete(VERSION);throw e;}})()));
+self.addEventListener('activate',ev=>ev.waitUntil((async()=>{await Promise.all((await caches.keys()).filter(k=>k.startsWith('bbb-learn-static-')&&k!==VERSION).map(k=>caches.delete(k)));await self.clients.claim();})()));
+self.addEventListener('fetch',ev=>{
+ const r=ev.request;if(r.method!=='GET'||r.headers.has('range'))return;
+ const url=new URL(r.url),page=r.mode==='navigate'&&pages.has(url.origin+url.pathname);
+ if(!page&&!allowed.has(url.href))return;
+ ev.respondWith((async()=>{
+  const cache=await caches.open(VERSION),hit=await cache.match(page?url.origin+url.pathname:url.href);
+  if(!page&&url.origin==='https://www.gstatic.com'&&hit)return hit;
+  try{const response=await fetch(r,{cache:page?'no-cache':'default'});if(response.ok||!hit)return response;}catch(e){if(!hit)throw e;}
+  if(!page)return hit;
+  const html=(await hit.text()).replace('<meta name="bbb-offline-launch" content="0">','<meta name="bbb-offline-launch" content="1">');
+  return new Response(html,{headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-store','X-BBB-Shell':'learn-offline'}});
+ })());
+});
