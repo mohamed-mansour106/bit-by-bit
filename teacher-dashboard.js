@@ -67,7 +67,7 @@ export function buildTeacherDashboard({F,S,esc,go,say,render}) {
     teacherlesson:()=>import('./learning-teacherlesson.js?v=1').then(m=>m.view({getTeacherPage,authorized,mine,heading,coursePicker,nav})),
     teacherquiz:()=>import('./learning-teacherquiz.js?v=1').then(m=>m.view({S,getTeacherPage,authorized,mine,list,col,liveSession,legacyRows,rememberQuiz,heading,coursePicker,option,quizQuestion,formNote,esc})),
     teacherfollowers:()=>import('./learning-teacherfollowers.js?v=1').then(m=>m.view({getTeacherPage,authorized,list,col,noContact,heading,esc})),
-    studentfollows:()=>import('./learning-studentfollows.js?v=1').then(m=>m.view({getSelf,authorized,list,col,get,doc,esc})),
+    studentfollows:()=>import('./learning-studentfollows.js?v=2').then(m=>m.view({getSelf,authorized,list,col,get,doc,esc})),
     teacherlive:()=>import('./learning-teacherlive.js?v=1').then(m=>m.view({getTeacherPage,authorized,mine,requestRows,heading,coursePicker,ZONES,option,formNote,formatLive})),
     teacherrequestreview:()=>import('./learning-teacherrequestreview.js?v=1').then(m=>m.view({getAdmin,authorized,requestRows,liveSession,get,doc,noContact,esc,heading,formatLive,SERVICES,statusChip}))
   };
@@ -76,10 +76,14 @@ export function buildTeacherDashboard({F,S,esc,go,say,render}) {
     if (!liveSession(uid) || S.profile?.role!=='student' || course.published!==true || !course.teacherUid || course.teacherUid===uid) return '';
     return `<button type="button" class="sec" data-act="followOpen" data-id="${esc(course.id)}" data-follow-teacher="${esc(course.teacherUid)}" data-follow-state="unknown">إدارة المتابعة</button>`;
   }
+  const directoryFollowControl=tid=>{
+    const uid=personSession();if(!liveSession(uid)||S.profile?.role!=='student'||uid===tid)return '';
+    return `<div class="card"><button type="button" class="sec" data-act="followDirectoryOpen" data-id="${esc(tid)}" data-follow-teacher="${esc(tid)}">إدارة المتابعة</button></div>`;
+  };
   async function hydrateFollow(el) {
     if (!el) return;
     const uid=S.user?.uid, cid=el.dataset.id, tid=el.dataset.followTeacher;
-    const current=()=>el.isConnected && liveSession(uid) && ['course','sharedcourse'].includes(S.view) && S.p.id===cid;
+    const current=()=>el.isConnected&&liveSession(uid)&&S.p.id===cid&&(['course','sharedcourse'].includes(S.view)||S.view==='shareteacher'&&cid===tid);
     const put=following=>{if(current()){el.dataset.followState=following?'following':'not-following';el.textContent=following?'✓ بتتابع المدرس':'متابعة المدرس';}};
     if (!current()) return;
     if (confirmedFollow?.uid===uid && confirmedFollow.tid===tid) put(confirmedFollow.following);
@@ -118,18 +122,30 @@ export function buildTeacherDashboard({F,S,esc,go,say,render}) {
   const note = (f,msg) => { const el=f.querySelector('.dash-form-note'); if(el) { el.textContent=msg; el.hidden=false; } };
   const keepForm = fn => async f => { try { await fn(f); } catch(e) { note(f,e.code ? 'التغيير ما اتحفظش. اتأكد من الاتصال والصلاحية وجرب تاني.' : e.message); } };
   const formNote = '<p class="dash-note dash-form-note" role="alert" hidden></p>';
+  async function openFollowDialog(uid,tid,cid,current){
+      const [cfg,profile]=await Promise.all([get(setting(uid,tid)),get(doc('users',uid))]);
+      if(!liveSession(uid)||!current())return;
+      const saved=cfg.data(), p=profile.data();
+      const nm=noContact(p?.name), canShare=nm && nm.length<=60 && nm===p?.name && nm!==p?.email;
+      shownFollow={uid,cid,tid,current};
+      dialog('متابعة المدرس',`<p>ممكن تتابع المدرس من غير ما تشارك اسمك. المتابعة مش اشتراك في الكورس.</p><form data-form="followSave"><label class="chk"><input type="checkbox" name="share" ${saved?.shareName && canShare?'checked':''} ${canShare?'':'disabled'}> شارك اسمي الظاهر مع المدرس ده</label>${canShare ? `<p class="mut">لو اخترت المشاركة، المدرس هيشوف: <bdi dir="auto">${esc(nm)}</bdi></p>` : '<p class="mut">الاسم الظاهر لحسابك مش متاح للمشاركة. تقدر تتابع من غير اسم.</p>'}${formNote}<div class="row"><button type="submit">${saved?'حفظ الاختيار':'متابعة'}</button>${saved?`<button type="button" class="del" data-act="followRemove" data-id="${esc(tid)}">إلغاء المتابعة</button>`:''}</div></form>`);
+  }
   const actions = {
     teacherCloseDialog() { activeDialog?.close(); },
     async followOpen(d) {
-      const uid=await getStudent(); if(!uid) return;
+      const uid=await getStudent();if(!uid)return;
+      const p=S.p,current=()=>S.p===p&&['course','sharedcourse'].includes(S.view)&&p.id===d.id;
+      if(!current())return;
       const course=(await get(doc('courses',d.id))).data();
-      if(!course?.published || !course.teacherUid || course.teacherUid===uid) return;
-      const [cfg,profile]=await Promise.all([get(setting(uid,course.teacherUid)),get(doc('users',uid))]);
-      if(!liveSession(uid) || !['course','sharedcourse'].includes(S.view) || S.p.id!==d.id) return;
-      const saved=cfg.data(), p=profile.data();
-      const nm=noContact(p?.name), canShare=nm && nm.length<=60 && nm===p?.name && nm!==p?.email;
-      shownFollow={uid,cid:d.id,tid:course.teacherUid};
-      dialog('متابعة المدرس',`<p>ممكن تتابع المدرس من غير ما تشارك اسمك. المتابعة مش اشتراك في الكورس.</p><form data-form="followSave"><label class="chk"><input type="checkbox" name="share" ${saved?.shareName && canShare?'checked':''} ${canShare?'':'disabled'}> شارك اسمي الظاهر مع المدرس ده</label>${canShare ? `<p class="mut">لو اخترت المشاركة، المدرس هيشوف: <bdi dir="auto">${esc(nm)}</bdi></p>` : '<p class="mut">الاسم الظاهر لحسابك مش متاح للمشاركة. تقدر تتابع من غير اسم.</p>'}${formNote}<div class="row"><button type="submit">${saved?'حفظ الاختيار':'متابعة'}</button>${saved?`<button type="button" class="del" data-act="followRemove" data-id="${esc(course.teacherUid)}">إلغاء المتابعة</button>`:''}</div></form>`);
+      if(!course?.published||!course.teacherUid||course.teacherUid===uid||!current())return;
+      await openFollowDialog(uid,course.teacherUid,d.id,current);
+    },
+    async followDirectoryOpen(d){
+      const uid=await getStudent(),p=S.p;
+      const current=()=>S.view==='shareteacher'&&S.p===p&&p.id===d.id;
+      if(!uid||uid===d.id||!current())return;
+      const confirmed=await get(doc('bbbTeacherDirectory',d.id));
+      if(confirmed.exists()&&current())await openFollowDialog(uid,d.id,'',current);
     },
     async followManage(d) { await changeFollow(d.id,'',false,'hide'); say('اسمك بقى مخفي عن المدرس.',true); render(); },
     async followRemove(d,el) { el.disabled=true; try { await changeFollow(d.id,'',false,'remove'); activeDialog?.close(); say('ألغيت متابعة المدرس.',true); render(); } finally { el.disabled=false; } },
@@ -169,7 +185,7 @@ export function buildTeacherDashboard({F,S,esc,go,say,render}) {
     }),
     followSave:keepForm(async f=>{
       const cfg=shownFollow;
-      if(!cfg || cfg.uid!==personSession()) return;
+      if(!cfg||cfg.uid!==personSession()||!cfg.current()||!f.isConnected)return;
       await changeFollow(cfg.tid,cfg.cid,f.elements.share.checked,'save');
       if(f.isConnected) { activeDialog?.close(); say('اتحفظت المتابعة واختيار مشاركة الاسم.',true); render(); }
     }),
@@ -203,5 +219,5 @@ export function buildTeacherDashboard({F,S,esc,go,say,render}) {
   function onRendered() {
     void hydrateFollow(document.querySelector('[data-follow-teacher]'));
   }
-  return {views,actions,forms,quizQuestion,adminLink,manageLink,followControl,dashboardTop,onChange,onRendered,teacherOnly:v=>TEACHER.has(v),formNote};
+  return {views,actions,forms,quizQuestion,adminLink,manageLink,followControl,directoryFollowControl,dashboardTop,onChange,onRendered,teacherOnly:v=>TEACHER.has(v),formNote};
 }
