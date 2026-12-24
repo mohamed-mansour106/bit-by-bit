@@ -56,7 +56,7 @@ function saveMineCopy(uid,copy){
   try{localStorage.setItem(MINE_CACHE,JSON.stringify({uid,at:Date.now(),...copy}));}catch{}
 }
 const stageKeys=['foundation','primary','prep','secondary'];
-const staticOffline=new Set(['games','game','series','episode','exam','course','quiz']);
+const staticOffline=new Set(['games','game','series','episode','exam','course','quiz','faculty']);
 const cachedOffline=new Set(['grades','list','books','sums']);
 const availableOffline=v=>staticOffline.has(v)||cachedOffline.has(v)&&!!readHomeCopy(S.user?.uid)?.school||v==='mine'&&!!readMineCopy(S.user?.uid);
 const offlineDestination=t=>{if(t?.view==='offline')return t;const saved=readSavedTarget();if(saved)return saved;if(t&&availableOffline(t.view))return t;const stage=readGradeAddress();return stage&&availableOffline('grades')?{view:'grades',stage}:null;};
@@ -424,6 +424,7 @@ function offlineHome(copy) {
   const stamp=copy?new Intl.DateTimeFormat('ar-EG',{dateStyle:'medium'}).format(copy.at):'';
   const note=copy?'تقدر تتصفح اللي اتحفظ من آخر اتصال. فتح كورس أو درس جديد محتاج نت.':'تقدر تفتح الدروس اللي حفظتها والأدوات المتاحة من غير نت. الكورسات هتظهر لما النت يرجع.';
   return `<main class="bbb-home" ${copy?'data-home-saved':'data-home-offline-shell'}><section class="bbb-subject-banner" aria-labelledby="bbb-home-title"><div><p class="bbb-home-tag">الصفحة الرئيسية</p><h1 id="bbb-home-title">كل مادة، خطوة بخطوة</h1><p class="bbb-banner-caption">${copy?'نسخة محفوظة · '+esc(stamp):'الرئيسية أوفلاين'}</p></div><img src="subject-banner-mentor.webp" alt="" width="164" height="200"></section>
+    <section class="card bbb-home-teachers" aria-label="المدرسين">${homeFacultyFallback()}${facultyDirectoryButton()}</section>
     <div class="card" role="status"><b>${copy?'بتشوف آخر نسخة محفوظة':'النت مش متصل'}</b><div class="mut">${note}</div><button class="bbb-home-next" type="button" data-act="offlineHomeShelf"><span>${homeIcon('download')}</span><span><b>دروسي أوفلاين</b><small>افتح الدروس اللي اتحفظت على الجهاز</small></span></button>${navigator.onLine?'<button class="sec sm" type="button" data-act="homeRetry">حاول تحدّث الصفحة</button>':''}</div>
     <section aria-labelledby="bbb-home-stages"><div class="bbb-home-heading"><h2 id="bbb-home-stages">المراحل التعليمية</h2></div><div class="bbb-home-stages">${homeStages.map(([id,title,sub],i)=>copy?.school?`<button class="bbb-home-stage" type="button" data-act="openGrades" data-v="${id}"><b>${title}</b><small>${sub} · ${copy.counts[id]} كورس</small>${homeArt(i)}</button>`:`<div class="bbb-home-stage"><b>${title}</b><small>${sub}</small>${homeArt(i)}</div>`).join('')}</div></section>
     <div class="row" style="margin-top:12px">${action('games','الألعاب')}${action('series','المسلسلات')}${action('exam','اختبار تحديد المستوى')}${copy?.school?action('books','الكتب')+action('sums','الملخصات'):''}${readMineCopy(S.user?.uid)?action('mine','كورساتي'):''}</div></main>`;
