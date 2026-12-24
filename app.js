@@ -1,3 +1,4 @@
+import {makeVirtualFollow,discardVirtualFollow} from './virtual-follow.js?v=1';
 import {servicesCards} from './services-cards.js?v=1';
 import {SUBJECTS as SUBJ,EDITORIAL_UID,knownSubject,cachedSubject,byline,courseStaff,subjectFields,refreshStaff,supportsStaff} from './course-subjects.js?v=1';
 import {realTeachers,teacherDirectoryName} from './real-teachers.js?v=directory-3d-1';
@@ -296,7 +297,7 @@ function afterSignIn() { const target=useShareTarget()||readLearningAddress(), s
 window.addEventListener('popstate',()=>{
   if(!S.user||S.cached)return;
   if(teacherFlow){closeTeacherPopup();return;}
-  if(offlineFor()){const target=offlineLanding(readLearningAddress(),readShareAddress(location.href));S.hist=[];if(target.view==='home')S.section='all';applyLearningFilters(target);go(target.view,{id:target.id,lid:target.lid,stage:target.stage},true);return;}
+  if(offlineFor()){const target=offlineLanding(readLearningAddress(),readShareAddress(location.href));S.hist=[];if(target.view==='home')S.section='all';applyLearningFilters(target);go(target.view,{id:target.id,lid:target.lid,stage:target.stage,staff:target.staff},true);return;}
   const learn=readLearningAddress()||readShareAddress(location.href); if(learn){applyLearningFilters(learn);S.hist=[];go(learn.view,{id:learn.id,lid:learn.lid,course:learn.course,lesson:learn.lesson,staff:learn.staff},true);return;}
   const prev=history.state?.bbbLearnFrom;if(prev&&['home','mine'].includes(prev.view)&&!readGradeAddress()){S.section=prev.section;S.grade=prev.grade;S.hist=[];go(prev.view,{},true);return;}
   const stage=readGradeAddress();
@@ -722,6 +723,7 @@ function newLessonEditor(){
   mountPopup($app,'lessonEditor',template.firstElementChild.cloneNode(true),()=>{if(teacherFlow?.key==='teacherlesson'){closeTeacherPopup();return;}trigger?.focus();});
 }
 let salmaMod;
+const virtualFollow=()=>import('./virtual-teachers.js?v=staff-courses-1').then(({isFaculty,facultyRows})=>makeVirtualFollow({auth,S,esc,offline:offlineFor,say,render,known:isFaculty,facultyRows}));
 const salmaProfile=()=>salmaMod||=(import('./faculty-salma.js?v=3').then(m=>m.salmaFaculty({F,db,auth,S,esc,offline:offlineFor,GR,sharing,say,render})).catch(e=>{salmaMod=null;throw e;}));
 const directory=realTeachers({F,db,auth,S,esc,offline:offlineFor,go,render,say});
 let appointmentsModule;
@@ -736,7 +738,7 @@ async function facultyCourses(staff){
  try{const q=await F.getDocsFromServer(F.query(availableCourses(),F.where('teacherUid','==',EDITORIAL_UID)));if(auth.currentUser?.uid!==uid||S.user?.uid!==uid||offlineFor())return null;return q.docs.map(d=>({id:d.id,...d.data()})).filter(c=>c.published===true&&validLearnId(c.id)&&sharing.schoolAllowed(c)&&courseStaff(c)?.id===staff);}
  catch{return null;}
 }
-const VIEWS = { ...dashboard.views, classrooms:()=>classrooms().then(m=>m.view()), appointments:()=>appointments().then(m=>m.student()), teacherappointments:()=>appointments().then(m=>m.teacherView(S.p)), classhistory:classHistory, teachernewcourse:vNewCourse, teachersaved:()=>savedHtml(), offline: offlineShelfView, offlineLesson: () => offlineFor()?offline.page(S.p.id,S.p.lid,dlgHtml):'<div class="card mut">بنتأكد إن الدرس متاح لحسابك…</div>', shareteacher: sharing.profile, sharedcourse: () => vCourse(true), sharedlesson: () => vLesson(true), exam: async () => (await examModule()).examView(S,esc,offlineFor()), games: async () => (await gamesModule()).vGames(S), game: async () => {const p=S.p;const [core,view]=await Promise.all([gamesModule(),import('./learning-game.js?v=1')]);if(S.view!=='game'||S.p!==p)return '';core.openGame(p,{S,go,render,markStudyDay});return view.vGame(S);}, series: vSeries, episode:vEpisode, sums: vSums, books: vBooks, stats: vStats, cert: vCert, home: vHome, list: vHome, grades: vGrades, subjects:vSubjects, faculty: async()=>{const staff=S.p.staff;const [{facultyPage},salma,real,assigned]=await Promise.all([import('./virtual-teachers.js?v=staff-courses-1'),staff==='salma'&&!offlineFor()?salmaProfile().then(m=>m.view()):null,!staff?directory.directory():null,staff?facultyCourses(staff):null]);return facultyPage(staff,salma||{},real||{},assigned,esc);}, studentfollows:async()=>{const [f,m]=await Promise.allSettled([dashboard.views.studentfollows(),salmaProfile().then(m=>m.manage())]);return (f.status==='fulfilled'?f.value:'<h2>المدرسون اللي بتتابعهم</h2><p class="card mut">متابعة حسابات المدرسين مش متاحة دلوقتي.</p>')+(m.status==='fulfilled'?m.value:'');}, course: vCourse, lesson: vLesson, quiz: () => import('./learning-quiz.js?v=1').then(m=>m.quizView({S,F,db,eid,esc,parseQuiz,loadQuizAccess})), mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
+const VIEWS = { ...dashboard.views, classrooms:()=>classrooms().then(m=>m.view()), appointments:()=>appointments().then(m=>m.student()), teacherappointments:()=>appointments().then(m=>m.teacherView(S.p)), classhistory:classHistory, teachernewcourse:vNewCourse, teachersaved:()=>savedHtml(), offline: offlineShelfView, offlineLesson: () => offlineFor()?offline.page(S.p.id,S.p.lid,dlgHtml):'<div class="card mut">بنتأكد إن الدرس متاح لحسابك…</div>', shareteacher: sharing.profile, sharedcourse: () => vCourse(true), sharedlesson: () => vLesson(true), exam: async () => (await examModule()).examView(S,esc,offlineFor()), games: async () => (await gamesModule()).vGames(S), game: async () => {const p=S.p;const [core,view]=await Promise.all([gamesModule(),import('./learning-game.js?v=1')]);if(S.view!=='game'||S.p!==p)return '';core.openGame(p,{S,go,render,markStudyDay});return view.vGame(S);}, series: vSeries, episode:vEpisode, sums: vSums, books: vBooks, stats: vStats, cert: vCert, home: vHome, list: vHome, grades: vGrades, subjects:vSubjects, faculty: async()=>{const staff=S.p.staff;const [{facultyPage},salma,real,assigned,follow]=await Promise.all([import('./virtual-teachers.js?v=staff-courses-1'),staff==='salma'&&!offlineFor()?salmaProfile().then(m=>m.view()):null,!staff?directory.directory():null,staff?facultyCourses(staff):null,staff?virtualFollow().then(m=>m.view(staff)):null]);return facultyPage(staff,salma||{},real||{},assigned,esc,staff==='salma'?salma?.follow:follow);}, studentfollows:async()=>{const [f,m,v]=await Promise.allSettled([dashboard.views.studentfollows(),salmaProfile().then(m=>m.manage()),virtualFollow().then(m=>m.manage())]);return (f.status==='fulfilled'?f.value:'<h2>المدرسون اللي بتتابعهم</h2><p class="card mut">متابعة حسابات المدرسين مش متاحة دلوقتي.</p>')+(m.status==='fulfilled'?m.value:'')+(v.status==='fulfilled'?v.value:'');}, course: vCourse, lesson: vLesson, quiz: () => import('./learning-quiz.js?v=1').then(m=>m.quizView({S,F,db,eid,esc,parseQuiz,loadQuizAccess})), mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
 
 let renderTicket = 0, displayedView, displayedPageKey, transitionStop;
 const pageWaitText={classrooms:'بنحمّل الفصول…',classhistory:'بنحمّل سجل الفصل…',course:'بنحمّل الكورس…',sharedcourse:'بنحمّل الكورس…',lesson:'بنفتح الدرس…',sharedlesson:'بنفتح الدرس…',quiz:'بنتأكد إن الاختبار متاح…',books:'بنحمّل الكتب…',sums:'بنحمّل الملخصات…',faculty:'بنحمّل دليل المدرّسين…',list:'بنحمّل الكورسات…',teach:'بنجهّز صفحة المدرّس…',admin:'بنجهّز صفحة الإدارة…'};
@@ -866,6 +868,7 @@ async function loadQuizAccess(id,lid){
 const ACT = {
   teacherDirectoryToggle:async(d,el)=>{if(el.disabled)return;el.disabled=true;try{await directory.toggle(d.v);}finally{if(el.isConnected)el.disabled=false;}},
   teacherDirectoryPage:d=>directory.page(d.id),
+  virtualFacultyFollow:(d,el)=>!offlineFor()?virtualFollow().then(m=>m.toggle(d,el)):null,
   salmaShowLessons:(d,el)=>salmaProfile().then(m=>m.showLessons(d.id,el)),
   ...dashboard.actions,
   ...sharing.actions,
@@ -1220,12 +1223,12 @@ F.onAuthStateChanged(auth, async u => {
   if (S.signingUp) { restoringSession=false;hideSplash();return; }
   if (u) {
     const previousUid=S.user?.uid||previousLocalUid;
-    if(previousUid&&previousUid!==u.uid){clearHomeCopy();await Promise.all([offline.clear(previousUid).catch(()=>{}),coursePacks.clear(previousUid).catch(()=>{}),localPdf.clear(previousUid).catch(()=>{})]);}
+    if(previousUid&&previousUid!==u.uid){discardVirtualFollow();clearHomeCopy();await Promise.all([offline.clear(previousUid).catch(()=>{}),coursePacks.clear(previousUid).catch(()=>{}),localPdf.clear(previousUid).catch(()=>{})]);}
     if(!current())return;
     previousLocalUid=u.uid;S.user=u;S.cached=false;
     if(previousUid!==u.uid){S.profile=null;S.admin=false;S.ex=null;}
     try {
-      if(offlineFor()) { S.admin=false; S.profile=null; S.section='all'; const route=readLearningAddress(),target=offlineDestination(route)||(S.sharePending?{view:'offline'}:{view:'home'}); applyLearningFilters(target); S.view=target.view; S.p={id:target.id,lid:target.lid,stage:target.stage}; await render({finishRestore:true}); hideSplash();if(navigator.onLine)void refreshCurrentLesson().then(refreshCoursePacks);return; }
+      if(offlineFor()) { S.admin=false; S.profile=null; S.section='all'; const route=readLearningAddress(),target=offlineDestination(route)||(S.sharePending?{view:'offline'}:{view:'home'}); applyLearningFilters(target); S.view=target.view; S.p={id:target.id,lid:target.lid,stage:target.stage,staff:target.staff}; await render({finishRestore:true}); hideSplash();if(navigator.onLine)void refreshCurrentLesson().then(refreshCoursePacks);return; }
       if(restoringSession||!S.profile){restoringSession=true;showRestoreHome();}
       await loadProfile(current);
       if(!current())return;
@@ -1245,6 +1248,7 @@ F.onAuthStateChanged(auth, async u => {
   } else {
     if(motionModule)void motionModule.then(m=>m?.stop());
     const previousUid=S.user?.uid||(!offlineFor()?previousLocalUid:null);previousLocalUid=null;
+    discardVirtualFollow();
     try { localStorage.removeItem(CK); } catch (e) {}
     clearHomeCopy();
     if(previousUid)await Promise.all([offline.clear(previousUid).catch(()=>{}),coursePacks.clear(previousUid).catch(()=>{}),localPdf.clear(previousUid).catch(()=>{})]);
