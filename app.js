@@ -5,7 +5,7 @@ import { localCourses, offlineCourseView } from './learning-offline-course.js?v=
 import {teacherRailSlot,hydrateTeacherRail,mountTeacherRail,teacherAvatar} from './teacher-strip.js?v=course-card-1';
 import {readerRecap, mountReaderRecap} from './reader-recap.js?v=1';
 import { lessonSampler, watchAndFollow, resourceCard, mobilePdfLabel } from './growth-pilot.js?v=20261218a';
-import { makeSharing, readShareAddress, shareAddress, updateShareAddress } from './sharing.js?v=learning-pilot-4';
+import { makeSharing, readShareAddress, shareAddress, updateShareAddress } from './sharing.js?v=lesson-share-1';
 import { walkthroughCard } from './home-walkthrough.js';
 import * as F from './fb.js?v=teacher-dashboard-20261217';
 import { LOGO } from './logo.js';
@@ -546,7 +546,7 @@ function cmHtml(list, cid, lid, me, ownerUid, isAdmin, err) {
   return `<div class="card"><h3 style="margin-top:0">💬 اسأل أو علّق على الدرس</h3><div class="mut" style="margin-bottom:6px">لو حاجة وقفت قدامك في الدرس اكتب سؤالك هنا والمدرس أو زميل يرد عليك.</div><form data-form="addcomment" data-id="${esc(cid)}" data-lid="${esc(lid)}"><textarea name="text" maxlength="500" dir="auto" style="min-height:70px" placeholder="اكتب سؤالك أو تعليقك (لحد 500 حرف)" required></textarea><button type="submit">إرسال</button></form><div style="margin-top:10px">${rows}</div></div>`;
 }
 
-const vLesson=(shared=false)=>import('./learning-lesson.js?v=maple-e02-1').then(m=>m.lessonView(shared,{S,F,db,eid,lessonsOf,auth,sharing,offline,offlineFor,dlgHtml,ytId,safeUrl,parseQuiz,esc}));
+const vLesson=(shared=false)=>import('./learning-lesson.js?v=lesson-share-1').then(m=>m.lessonView(shared,{S,F,db,eid,lessonsOf,auth,sharing,offline,offlineFor,dlgHtml,ytId,safeUrl,parseQuiz,esc}));
 
 async function teacherRoute(view,p=S.p){
   const uid=auth.currentUser?.uid;
@@ -705,8 +705,8 @@ function newLessonEditor(){
   mountPopup($app,'lessonEditor',template.firstElementChild.cloneNode(true),()=>{if(teacherFlow?.key==='teacherlesson'){closeTeacherPopup();return;}trigger?.focus();});
 }
 let salmaMod;
-const salmaProfile=()=>salmaMod||=(import('./faculty-salma.js?v=1').then(m=>m.salmaFaculty({F,db,auth,S,esc,offline:offlineFor,GR,sharing,say,render})).catch(e=>{salmaMod=null;throw e;}));
-const VIEWS = { ...dashboard.views, teachernewcourse:vNewCourse, teachersaved:()=>savedHtml(), offline: offlineShelfView, offlineLesson: () => offlineFor()?offline.page(S.p.id,S.p.lid,dlgHtml):'<div class="card mut">بنتأكد إن الدرس متاح لحسابك…</div>', shareteacher: sharing.profile, sharedcourse: () => vCourse(true), sharedlesson: () => vLesson(true), exam: async () => (await examModule()).examView(S,esc,offlineFor()), games: async () => (await gamesModule()).vGames(S), game: async () => {const p=S.p;const [core,view]=await Promise.all([gamesModule(),import('./learning-game.js?v=1')]);if(S.view!=='game'||S.p!==p)return '';core.openGame(p,{S,go,render,markStudyDay});return view.vGame(S);}, series: vSeries, episode:vEpisode, sums: vSums, books: vBooks, stats: vStats, cert: vCert, home: vHome, list: vHome, grades: vGrades, subjects:vSubjects, faculty: async()=>{const staff=S.p.staff;const [{facultyPage},salma]=await Promise.all([import('./virtual-teachers.js?v=salma-1'),staff==='salma'&&!offlineFor()?salmaProfile().then(m=>m.view()):null]);return facultyPage(staff,salma||{});}, studentfollows:async()=>{const [f,m]=await Promise.allSettled([dashboard.views.studentfollows(),salmaProfile().then(m=>m.manage())]);return (f.status==='fulfilled'?f.value:'<h2>المدرسون اللي بتتابعهم</h2><p class="card mut">متابعة حسابات المدرسين مش متاحة دلوقتي.</p>')+(m.status==='fulfilled'?m.value:'');}, course: vCourse, lesson: vLesson, quiz: () => import('./learning-quiz.js?v=1').then(m=>m.quizView({S,F,db,eid,esc,parseQuiz,loadQuizAccess})), mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
+const salmaProfile=()=>salmaMod||=(import('./faculty-salma.js?v=2').then(m=>m.salmaFaculty({F,db,auth,S,esc,offline:offlineFor,GR,sharing,say,render})).catch(e=>{salmaMod=null;throw e;}));
+const VIEWS = { ...dashboard.views, teachernewcourse:vNewCourse, teachersaved:()=>savedHtml(), offline: offlineShelfView, offlineLesson: () => offlineFor()?offline.page(S.p.id,S.p.lid,dlgHtml):'<div class="card mut">بنتأكد إن الدرس متاح لحسابك…</div>', shareteacher: sharing.profile, sharedcourse: () => vCourse(true), sharedlesson: () => vLesson(true), exam: async () => (await examModule()).examView(S,esc,offlineFor()), games: async () => (await gamesModule()).vGames(S), game: async () => {const p=S.p;const [core,view]=await Promise.all([gamesModule(),import('./learning-game.js?v=1')]);if(S.view!=='game'||S.p!==p)return '';core.openGame(p,{S,go,render,markStudyDay});return view.vGame(S);}, series: vSeries, episode:vEpisode, sums: vSums, books: vBooks, stats: vStats, cert: vCert, home: vHome, list: vHome, grades: vGrades, subjects:vSubjects, faculty: async()=>{const staff=S.p.staff;const [{facultyPage},salma]=await Promise.all([import('./virtual-teachers.js?v=salma-credits-1'),staff==='salma'&&!offlineFor()?salmaProfile().then(m=>m.view()):null]);return facultyPage(staff,salma||{});}, studentfollows:async()=>{const [f,m]=await Promise.allSettled([dashboard.views.studentfollows(),salmaProfile().then(m=>m.manage())]);return (f.status==='fulfilled'?f.value:'<h2>المدرسون اللي بتتابعهم</h2><p class="card mut">متابعة حسابات المدرسين مش متاحة دلوقتي.</p>')+(m.status==='fulfilled'?m.value:'');}, course: vCourse, lesson: vLesson, quiz: () => import('./learning-quiz.js?v=1').then(m=>m.quizView({S,F,db,eid,esc,parseQuiz,loadQuizAccess})), mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
 
 let renderTicket = 0;
 async function render() {
@@ -775,6 +775,7 @@ async function loadQuizAccess(id,lid){
 }
 /* ---------- actions ---------- */
 const ACT = {
+  salmaShowLessons:(d,el)=>salmaProfile().then(m=>m.showLessons(d.id,el)),
   ...dashboard.actions,
   ...sharing.actions,
   teacherPopup:async(d,el)=>{const key=d.key;if(!Object.hasOwn(shortcuts,key)||key==='services'||S.view!=='teach'||!el.isConnected)return;const uid=await teacherRoute('teach');if(!uid)return;teacherFlow={key,uid,hist:Array.isArray(S.hist)?[...S.hist]:[]};go(shortcuts[key][1],{},true);},
