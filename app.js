@@ -708,7 +708,7 @@ function newLessonEditor(){
   mountPopup($app,'lessonEditor',template.firstElementChild.cloneNode(true),()=>{if(teacherFlow?.key==='teacherlesson'){closeTeacherPopup();return;}trigger?.focus();});
 }
 let salmaMod;
-const salmaProfile=()=>salmaMod||=(import('./faculty-salma.js?v=2').then(m=>m.salmaFaculty({F,db,auth,S,esc,offline:offlineFor,GR,sharing,say,render})).catch(e=>{salmaMod=null;throw e;}));
+const salmaProfile=()=>salmaMod||=(import('./faculty-salma.js?v=3').then(m=>m.salmaFaculty({F,db,auth,S,esc,offline:offlineFor,GR,sharing,say,render})).catch(e=>{salmaMod=null;throw e;}));
 const directory=realTeachers({F,db,auth,S,esc,offline:offlineFor,go,render,say});
 let appointmentsModule;
 const appointments=()=>appointmentsModule||=(import('./live-appointments.js?v=1').then(m=>m.liveAppointments({F,db,S,auth,esc,go,render})).catch(e=>{appointmentsModule=null;throw e;}));

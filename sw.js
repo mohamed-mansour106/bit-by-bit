@@ -1,9 +1,9 @@
 // Keep one coherent offline shell per deployed app version. The worker fetches only static files.
-const VERSION = 'bbb-shell-account-profile-2';
+const VERSION = 'bbb-shell-salma-p1-final-1';
 const root = new URL(self.registration.scope);
 const url = path => new URL(path, root).href;
 const shell = [
- './', './app.js?v=account-profile-2', './teacher-account-profile.js?v=1', './teacher-popups.js?v=1', './home-faculty-row.js?v=4','./real-teachers.js?v=unified-1', './offline.js?v=maple-e02-1', './reader-recap.js?v=1',
+ './', './app.js?v=salma-p1-final-1', './teacher-account-profile.js?v=1', './teacher-popups.js?v=1', './home-faculty-row.js?v=4','./real-teachers.js?v=unified-1', './offline.js?v=maple-e02-1', './reader-recap.js?v=1',
  './growth-pilot.js?v=20261218a', './sharing.js?v=real-teachers-1', './home-walkthrough.js',
  './fb.js?v=school-plus-directory-1', './firebase-config.js', './logo.js', './learning-offline-course.js?v=1', './learning-offline-pdf.js?v=1', './learning-offline-shelf.js?v=3', './learning-offline-lesson.js?v=2',
  './teacher-dashboard.js?v=real-teachers-1', './teacher-strip.js?v=course-card-1',
