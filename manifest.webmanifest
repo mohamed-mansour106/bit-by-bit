@@ -1,7 +1,7 @@
 {
   "name": "Bit by Bit",
   "short_name": "Bit by Bit",
-  "description": "كورسات إنجليزي مجانية",
+  "description": "كورسات لمواد مختلفة",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

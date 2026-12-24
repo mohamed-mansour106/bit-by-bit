@@ -1,5 +1,4 @@
-import {teacherAvatar} from './teacher-strip.js?v=course-card-1';
-const choices=Array.from({length:6},(_,i)=>`avatar-${i+1}`);
+import {profileAvatarChoices as choices,presetAvatar,automaticAvatar} from './profile-avatars-3d.js?v=1';
 const validName=n=>typeof n==='string'&&n.length>=2&&n.length<=60&&!/[@0-9٠-٩۰-۹<>\u0000-\u001f\u007f]/u.test(n);
 export function accountProfileCard({S,esc}){
  const p=S.profile||{};if(!S.user?.uid||S.cached||!['teacher','student'].includes(p.role))return '';
@@ -8,10 +7,10 @@ export function accountProfileCard({S,esc}){
  const role=roles[p.role],school=Object.hasOwn(schools,p.schoolType)?schools[p.schoolType]:'';
  const email=typeof p.email==='string'&&p.email===S.user.email?p.email:'';
  const details=`<dl class="bbb-account-data"><div><dt>نوع الحساب</dt><dd>${role}</dd></div>${email?`<div><dt>البريد الإلكتروني</dt><dd><bdi dir="ltr">${esc(email)}</bdi></dd></div>`:''}${school?`<div><dt>نوع المدرسة</dt><dd>${school}</dd></div>`:''}</dl>`;
- const face=id=>teacherAvatar({id:id?'bbb-account-'+id:S.user.uid});
- return `<section class="card bbb-account-profile"><h2>ملفي الشخصي</h2><div class="bbb-account-current">${face(chosen)}<bdi>${esc(name||'الاسم الظاهر')}</bdi></div>${details}<details><summary>تعديل الاسم والصورة</summary><form data-form="accountProfile"><label for="bbb-account-name">الاسم الظاهر في حسابك</label><input id="bbb-account-name" name="displayName" dir="auto" maxlength="60" minlength="2" required value="${esc(name)}"><fieldset><legend>اختار صورة رمزية</legend><div class="bbb-account-avatars">${['',...choices].map((id,i)=>`<label class="bbb-account-avatar"><input type="radio" name="avatar" value="${id}" aria-label="${i?'الصورة '+i:'الصورة التلقائية'}" ${id===chosen?'checked':''}>${face(id)}</label>`).join('')}</div></fieldset><p class="mut">${p.role==='teacher'?'التغيير في ملفك الشخصي. الاسم والصورة على الكورسات المنشورة مش بيتغيروا تلقائيًا.':'البريد الإلكتروني خاص بحسابك ومش بيتغير من هنا.'}</p><output class="mut" aria-live="polite"></output><button type="submit">حفظ التغييرات</button></form></details></section>`;
+ const face=id=>presetAvatar(id)||automaticAvatar('bbb-account-'+S.user.uid);
+ return `<section class="card bbb-account-profile"><h2>ملفي الشخصي</h2><div class="bbb-account-current">${face(chosen)}<bdi>${esc(name||'الاسم الظاهر')}</bdi></div>${details}<details><summary>تعديل الاسم والصورة</summary><form data-form="accountProfile"><label for="bbb-account-name">الاسم الظاهر في حسابك</label><input id="bbb-account-name" name="displayName" dir="auto" maxlength="60" minlength="2" required value="${esc(name)}"><fieldset><legend>اختار صورة رمزية</legend><div class="bbb-account-avatars">${['',...choices].map((id,i)=>`<label class="bbb-account-avatar"><input type="radio" name="avatar" value="${id}" aria-label="${i?'الصورة '+i:'الصورة التلقائية'}" ${id===chosen?'checked':''}>${face(id)}</label>`).join('')}</div></fieldset><p class="mut">${p.role==='teacher'?'لو حسابك ظاهر في دليل المدرسين، الصورة الرمزية اللي بتختارها هنا هتظهر فيه تلقائيًا. بيانات الكورسات المنشورة مش بتتغير من هنا.':'البريد الإلكتروني خاص بحسابك ومش بيتغير من هنا.'}</p><output class="mut" aria-live="polite"></output><button type="submit">حفظ التغييرات</button></form></details></section>`;
 }
-export async function saveAccountProfile(f,{F,auth,db,S,say,render}){
+export async function saveAccountProfile(f,{F,auth,db,S,say,render,syncDirectory}){
  const uid=S.user?.uid,role=S.profile?.role,view=role==='teacher'?'teach':role==='student'?'mine':null;
  const current=()=>!!uid&&!!view&&!S.cached&&S.view===view&&S.profile?.role===role&&auth.currentUser?.uid===uid&&S.user?.uid===uid&&navigator.onLine;
  if(!current()||!f.isConnected)return;
@@ -26,7 +25,9 @@ export async function saveAccountProfile(f,{F,auth,db,S,say,render}){
   const verified=await F.getDocFromServer(ref);
   if(!current()||!f.isConnected)return;
   if(verified.data()?.name!==name||verified.data()?.profileAvatar!==profileAvatar)throw new Error('profile not saved');
-  S.profile=verified.data();say('الاسم والصورة اتحفظوا.',true);await render();
+  S.profile=verified.data();if(role==='teacher')await syncDirectory?.();
+  if(!current()||!f.isConnected)return;
+  say('الاسم والصورة اتحفظوا.',true);await render();
  }catch{if(current()&&f.isConnected)note.textContent='مقدرناش نتأكد من الحفظ. اتأكد من الاتصال وحاول تاني.';}
  finally{if(f.isConnected)submit.disabled=false;}
 }

@@ -1,4 +1,4 @@
-import {accountProfileCard} from './teacher-account-profile.js?v=1';
+import {accountProfileCard} from './teacher-account-profile.js?v=2';
 export async function vTeach({S,F,db,colSnap,dashboard,sharing,esc,LV,teacherRoute,schoolFeatures}) {
   if(!await teacherRoute('teach'))return '<div class="card mut">القسم ده للمدرسين بس.</div>';
   const mine = await colSnap(F.query(F.collection(db, 'courses'), F.where('teacherUid', '==', S.user.uid)));
