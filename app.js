@@ -714,7 +714,7 @@ const directory=realTeachers({F,db,auth,S,esc,offline:offlineFor,go,render,say})
 let appointmentsModule;
 const appointments=()=>appointmentsModule||=(import('./live-appointments.js?v=1').then(m=>m.liveAppointments({F,db,S,auth,esc,go,render})).catch(e=>{appointmentsModule=null;throw e;}));
 let classroomsView;
-const classrooms=()=>classroomsView||=(import('./learning-classrooms.js?v=school-grade-1').then(m=>m.learningClassrooms({F,db,auth,S,esc,go,render,offline:offlineFor,schoolAllowed:sharing.schoolAllowed,wallTime})).catch(e=>{classroomsView=null;throw e;}));
+const classrooms=()=>classroomsView||=(import('./learning-classrooms.js?v=owner-grade-picker-1').then(m=>m.learningClassrooms({F,db,auth,S,esc,go,render,offline:offlineFor,schoolAllowed:sharing.schoolAllowed,wallTime})).catch(e=>{classroomsView=null;throw e;}));
 const classHistory=()=>{const uid=auth.currentUser?.uid,params=S.p;const current=()=>!S.cached&&!offlineFor()&&S.view==='classhistory'&&uid===S.user?.uid&&S.p===params;return import('./classroom-history.js?v=1').then(m=>m.classroomHistory({F,db,auth,uid,current,esc}));};
 
 async function facultyCourses(staff){
@@ -1023,6 +1023,7 @@ const FORMS = {
   classroomContent:f=>classrooms().then(m=>m.content.submit(f)),
   makeClassroom:f=>S.view==='classrooms'?classrooms().then(m=>m.submit(f,'create')):null,
   addClassroomMember:f=>S.view==='classrooms'?classrooms().then(m=>m.submit(f,'add')):null,
+  updateClassroomGrade:f=>S.view==='classrooms'?classrooms().then(m=>m.submit(f,'grade')):null,
   liveScheduleSave:f=>S.view==='teacherappointments'&&isTeacher()&&!offlineFor()?appointments().then(m=>m.save(f)):null,
   async login(f) {
     await F.signInWithEmailAndPassword(auth, f.elements.email.value.trim(), f.elements.password.value);
