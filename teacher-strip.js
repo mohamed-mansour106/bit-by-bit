@@ -49,7 +49,7 @@ export function hydrateTeacherRail(root,esc,uid,role,loadFollowed){
   if(all){rows=choices;if(!rows.length)message='مفيش مدرسين عندهم كورسات متاحة دلوقتي.';}
   else if(status==='ready'){
    rows=choices.filter(c=>followed.has(c.id));
-   if(!rows.length)message=followed.size?'مفيش كورسات متاحة حاليًا للمدرسين اللي بتتابعهم.':role==='student'?'لسه مش بتتابع مدرسين. اختار «كل المدرسين»، أو افتح كورس واضغط «متابعة المدرس».':'مفيش مدرسين بتتابعهم بالحساب ده. تقدر تختار «كل المدرسين».';
+   if(!rows.length)message=followed.size?'مفيش كورسات متاحة حاليًا للمدرسين اللي بتتابعهم.':'';
   } else message=status==='error'?'مش قادرين نحمّل المدرسين اللي بتتابعهم دلوقتي. اختار «كل المدرسين» أو جرّب تاني.':'جاري تحميل المدرسين اللي بتتابعهم…';
   hint.hidden=true;content.innerHTML=teacherRail(rows,esc)+(rows.length?'':`<p class="bbb-account-teacher-note mut" role="status">${message}</p>`);
   mountTeacherRail(root);

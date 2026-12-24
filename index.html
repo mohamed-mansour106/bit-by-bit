@@ -115,6 +115,15 @@ button.back-nav:focus-visible{outline:2px solid #ffd2ca;outline-offset:2px}
 .bbb-grade-title{display:flex;align-items:center;gap:7px;min-height:56px;padding:3px 5px;margin-bottom:9px;background:#0e1730;border:1px solid var(--line);border-radius:12px}.bbb-grade-title button{display:grid;place-items:center;min-width:44px;min-height:44px;padding:0;background:transparent;color:var(--tx)}.bbb-home[data-home-saved] .bbb-home-next{margin-block:8px 0}.bbb-grade-screen h1{font-size:21px;line-height:1.3;margin:5px 0}.bbb-grade-screen p{margin:0 0 10px}.bbb-grade-list{display:grid;gap:10px}.bbb-grade-row{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:center;gap:4px;min-height:111px;width:100%;padding:6px 12px 0 4px;text-align:start;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:15px;overflow:hidden}.bbb-grade-row[data-available="true"]{border-inline-start:3px solid var(--blue)}.bbb-grade-row strong{font-size:16px}.bbb-grade-row small{display:block;color:var(--mut);font-size:12px}.bbb-grade-row .bbb-home-art{align-self:end;width:133px;margin:0 auto}.bbb-grade-row:focus-visible{outline:2px solid var(--blue);outline-offset:2px}.bbb-home[data-home-saved] .card{margin:0}.bbb-home[data-home-saved] .bbb-home-stage{display:grid;justify-items:center}
 .bbb-entry{max-width:420px;margin:8px auto;padding:10px 0}.bbb-entry h1{font-size:clamp(26px,7vw,36px);line-height:1.36;margin:12px 0}.bbb-entry p{font-size:15px;margin:9px 0;color:var(--mut)}.bbb-entry [data-boot-fallback]{background:#15243f;border-inline-start:3px solid #75d8c2;border-radius:9px;padding:9px 12px;color:var(--tx)}.bbb-entry-art{display:block;width:100%;height:auto}.bbb-auth-art{display:grid;grid-template-columns:minmax(0,1fr) minmax(82px,33%);align-items:center;gap:12px;padding:8px 12px;background:#14223e}.bbb-auth-art svg{display:block;width:100%;height:auto}.bbb-auth-art b{line-height:1.3}.bbb-auth-art .mut{margin-top:3px}
 .bbb-library{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 14px;padding:5px;border:1px solid #2a4168;background:#111f39;border-radius:13px}.bbb-library button{min-height:44px;border-radius:9px;font-size:14px}.bbb-library button[aria-current=page]{color:#edf4ff;background:#27477e;font-weight:750;box-shadow:inset 0 0 0 1px #699de7}.bbb-library button:focus-visible{outline:2px solid #99cfff;outline-offset:1px}
+.bbb-ccard{display:grid;grid-template-columns:minmax(0,1fr) auto 72px;align-items:center;gap:10px;padding:10px 12px}
+.bbb-ccard-body{min-width:0;display:grid;gap:2px;text-align:start}
+.bbb-ccard-body b{font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.bbb-ccard-body small{color:var(--mut);font-size:12px;line-height:1.3}
+.bbb-ccard-art{width:72px;height:72px;border-radius:14px;overflow:hidden;background:#1b2a4d;display:grid;place-items:center;flex:none}
+.bbb-ccard-art img{width:100%;height:100%;object-fit:cover;display:block}
+.bbb-ccard-art .teacher-rail-avatar{width:72px;height:72px;border-radius:14px}
+.bbb-ccard .star{align-self:center}
+@media(max-width:350px){.bbb-ccard{grid-template-columns:minmax(0,1fr) auto 62px;gap:8px}.bbb-ccard-art,.bbb-ccard-art .teacher-rail-avatar{width:62px;height:62px}}
 .bbb-subject-banner{isolation:isolate;position:relative;overflow:hidden;border:1px solid #805baf;background:linear-gradient(130deg,#3b236f 5%,#6d297c 95%);color:#fff;display:grid;grid-template-columns:minmax(0,1fr) 31%;align-items:center;border-radius:22px;padding:13px 14px;gap:4px 8px;box-shadow:inset 0 0 42px #4f2a8a}
 .bbb-subject-banner::before{position:absolute;inset:0;content:'';z-index:-1;background:radial-gradient(circle at 14% 42%,#e3cff373,#986fca00 42%)}
 .bbb-subject-banner img{display:block;width:100%;height:auto;max-height:172px;object-fit:contain;object-position:center bottom;align-self:end;justify-self:center;margin:0 auto}
@@ -141,5 +150,5 @@ for (const type of ['copy','cut']) document.addEventListener(type, e => {
 if ('serviceWorker' in navigator) addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});},{once:true});
 setTimeout(()=>{const splash=document.getElementById('splash');if(splash&&!splash.classList.contains('hide')){splash.remove(); const fs=document.querySelector('[data-boot-fallback]');if(fs)fs.hidden=false;}},3500);
 </script>
-<script type="module" src="app.js?v=home-banner-1"></script>
+<script type="module" src="app.js?v=course-card-1"></script>
 </body></html>

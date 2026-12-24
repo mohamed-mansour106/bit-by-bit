@@ -1,8 +1,8 @@
-import {facultyDirectoryButton,homeFacultyFallback} from './home-faculty-row.js?v=4';
+import {facultyDirectoryButton,homeFacultyFallback,facultyMatch} from './home-faculty-row.js?v=4';
 import {localPdfs} from './learning-offline-pdf.js?v=1';
 import { localLessons } from './offline.js?v=maple-e02-1';
 import { localCourses, offlineCourseView } from './learning-offline-course.js?v=1';
-import {teacherRailSlot,hydrateTeacherRail,mountTeacherRail} from './teacher-strip.js?v=home-merge-1';
+import {teacherRailSlot,hydrateTeacherRail,mountTeacherRail,teacherAvatar} from './teacher-strip.js?v=course-card-1';
 import {readerRecap, mountReaderRecap} from './reader-recap.js?v=1';
 import { lessonSampler, watchAndFollow, resourceCard, mobilePdfLabel } from './growth-pilot.js?v=20261218a';
 import { makeSharing, readShareAddress, shareAddress, updateShareAddress } from './sharing.js?v=learning-pilot-4';
@@ -477,7 +477,8 @@ async function vHome() {
   const myst = (!S.admin && S.profile && S.profile.role !== 'teacher') ? (S.profile.schoolType || null) : null;
   const vis = visibleCourses(all,myst);
   const q = (S.q || '').trim().toLowerCase();
-  const card = c => `<div class="card click" data-act="course" data-id="${esc(c.id)}" data-text="${esc((c.title + ' ' + c.description).toLowerCase())}"><b>${esc(c.title)}</b>${SEC[c.section] ? `<span class="tag">${SEC[c.section]}</span>` : ''}<span class="tag">${LV[c.level] || ''}</span>${c.schoolTypes && c.schoolTypes.length ? `<span class="tag">${c.schoolTypes.map(k => ST[k] || k).join(' / ')}</span>` : ''}<div class="mut">${esc(c.description)}</div><div class="mut">المدرس: ${esc(c.teacherName)}</div>${starBtn('c:' + c.id, 'c', c.title, '')}</div>`;
+  const card = c => {const who=c.teacherName?facultyMatch(c.teacherName):null;const face=who?`<img src="${who.art}" alt="" width="64" height="64" loading="lazy" decoding="async">`:teacherAvatar({id:c.teacherUid||('t'+(c.teacherName||'')),name:c.teacherName||''});const grade=(GR[c.section]||{})[c.grade]||'';const term=c.term==='1'||c.term==='2'?`<small>الترم ${c.term==='1'?'الأول':'الثاني'}</small>`:'';
+    return `<div class="card click bbb-ccard" data-act="course" data-id="${esc(c.id)}" data-text="${esc((c.title + ' ' + (c.description||'')).toLowerCase())}"><div class="bbb-ccard-body"><b>${esc(c.title)}</b>${grade?`<small>${esc(grade)}</small>`:''}${term}${c.teacherName?`<small class="bbb-ccard-t">${esc(c.teacherName)}</small>`:''}</div>${starBtn('c:' + c.id, 'c', c.title, '')}<div class="bbb-ccard-art">${face}</div></div>`;};
   let top = '', next = null;
   top += installCard();
   const st = streakNow();
@@ -508,7 +509,7 @@ async function vHome() {
     const rail = !S.cached && auth.currentUser?.uid===S.user?.uid && S.profile ? teacherRailSlot(vis,esc) : '';
     return redesignedHome(n,next,top,rail);
   }
-  return (await import('./learning-list.js?v=1')).courseListView({S,vis,SEC,GR,LV,SUBJ,esc,top,q,card});
+  return (await import('./learning-list.js?v=course-card-1')).courseListView({S,vis,SEC,GR,LV,SUBJ,esc,top,q,card});
 }
 
 const vCourse=(shared=false)=>import('./learning-course.js?v=2').then(m=>m.courseView(shared,{S,F,db,eid,lessonsOf,syncEnroll,esc,LV,ST,dashboard,sharing,resourceCard,mySt,readerRecap,auth,lessonRows,courseSaveCard}));
