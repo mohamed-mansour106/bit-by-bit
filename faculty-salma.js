@@ -1,4 +1,4 @@
-import {SALMA_NARRATION} from './salma-lesson-credits.js?v=1';
+import {SALMA_NARRATION} from './salma-lesson-credits.js?v=2';
 // The virtual profile separates her own storytelling course and narration in Dina courses.
 // Its private follow preference does not follow the course owner's real account.
 const SALMA_COURSE='4CXViNK0uf3vdyBiR9TT';

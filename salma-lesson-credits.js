@@ -16,6 +16,11 @@ export const SALMA_NARRATION=Object.freeze({
     "7InPN5SLrAPqwfVC2Fl9": "12-foundation-zero-u4-dina-l13-salma-arabic-v1.mp4"
   },
   "HowPAkUKup0d5ytKEaJT": {
+    "5sLn2cCzmJQvO2nUwsEn": "p1t1u1-dina-l2-salma-arabic-v1.mp4",
+    "dYRVCryFL2CnCAYgoYKd": "p1t1u1-dina-l4-salma-arabic-v1-short-i-fix.mp4",
+    "u3uQDKtvEaxZk72W6xdY": "p1t1u4-dina-l2-salma-arabic-v1.mp4",
+    "lO2FaGkCrMTWxMpOOZsS": "p1t1u5-dina-l4-salma-arabic-v1.mp4",
+    "rHWsvdABoaOdgm0zcnRB": "p1t1u6-dina-l4-salma-arabic-v1.mp4",
     "5fn8lz9ZEhFNe1SGQODo": "1-p1t1u1-dina-l1-salma-arabic-v1.mp4",
     "O6Mw5ErKm7i6xdOZWk4r": "1-p1t1u1-dina-l3-salma-arabic-v1.mp4",
     "M8jxId4LbHq4rCWTsBvv": "1-p1t1u2-dina-l1-salma-arabic-v1.mp4",
