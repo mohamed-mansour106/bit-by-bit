@@ -1,0 +1,51 @@
+// Private prototype. Every read is server-only; Firestore rules decide access.
+const id=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{12,40}$/.test(x);
+const key=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(x);
+const countText=x=>typeof x==='string'&&x.trim().length>=2&&x.trim().length<=72;
+const invalid=()=>new Error('راجع البيانات وحاول تاني.');
+export function classroomMembership({F,db,session,online}){
+ const actor=()=>{const u=session();if(!key(u)||!online())throw new Error('افتح حسابك واتصل بالنت.');return u;};
+ const check=u=>{if(actor()!==u)throw new Error('الحساب اتغير. افتح الفصول من جديد.');};
+ const room=idValue=>{if(!id(idValue))throw invalid();return F.doc(db,'bbbClassrooms',idValue);};
+ const member=(r,u)=>{if(!id(r)||!key(u))throw invalid();return F.doc(db,'bbbClassrooms',r,'bbbClassMembers',u);};
+ const index=(r,u)=>{if(!id(r)||!key(u))throw invalid();return F.doc(db,'bbbClassroomIndex',u,'rooms',r);};
+ const rows=async(u,c,...filters)=>{const q=await F.getDocsFromServer(F.query(c,...filters));check(u);return q.docs;};
+ const roomData=s=>({id:s.id,title:s.data()?.title||'',open:s.data()?.open===true});
+ async function list(role){
+  const u=actor();if(role!=='teacher'&&role!=='student')throw invalid();
+  if(role==='teacher')return (await rows(u,F.collection(db,'bbbClassrooms'),F.where('owner','==',u),F.limit(30))).map(roomData);
+  const ids=await rows(u,F.collection(db,'bbbClassroomIndex',u,'rooms'),F.limit(30));
+  const rooms=[];for(const pointer of ids){try{const s=await F.getDocFromServer(room(pointer.id));check(u);if(s.exists())rooms.push(roomData(s));}catch(e){check(u);if(e.code!=='permission-denied')throw e;}}
+  return rooms;
+ }
+ async function get(r,role,includeMembers=true){
+  const u=actor(), ref=room(r), s=await F.getDocFromServer(ref);check(u);if(!s.exists())throw new Error('الفصل مش متاح لحسابك.');
+  if(role!=='teacher')return roomData(s);
+  if(s.data()?.owner!==u)throw new Error('الفصل مش متاح لحسابك.');
+  if(!includeMembers)return {...roomData(s),members:[]};
+  const m=await rows(u,F.collection(db,'bbbClassrooms',r,'bbbClassMembers'),F.limit(50));
+  return {...roomData(s),members:m.map(x=>({uid:x.id,course:x.data()?.anchorCourse}))};
+ }
+ async function eligible(){
+  const u=actor();
+  const [cs,es]=await Promise.all([rows(u,F.collection(db,'courses'),F.where('teacherUid','==',u),F.limit(100)),rows(u,F.collection(db,'enrollments'),F.where('teacherUid','==',u),F.limit(100))]);
+  const courses=new Map(cs.filter(x=>x.data()?.published===true).map(x=>[x.id,x.data()?.title]));
+  const roster=new Map(); for(const e of es){const d=e.data();if(!key(d.uid)||d.uid===u||!courses.has(d.courseId)||e.id!==d.uid+'_'+d.courseId)continue;
+   if(!roster.has(d.uid))roster.set(d.uid,[]);roster.get(d.uid).push({uid:d.uid,course:d.courseId,courseTitle:courses.get(d.courseId),name:String(d.studentName||'طالب').slice(0,80)});}
+  return {options:Array.from(roster.values()).flat(),mayBePartial:cs.length===100||es.length===100};
+ }
+ async function create(title){
+  const u=actor();if(!countText(title))throw invalid();const ref=F.doc(F.collection(db,'bbbClassrooms'));
+  await F.setDoc(ref,{owner:u,title:title.trim(),created:F.serverTimestamp(),open:true});check(u);const s=await F.getDocFromServer(ref);check(u);if(!s.exists())throw new Error('لسه ما تأكدناش من إنشاء الفصل.');return roomData(s);
+ }
+ async function add(r,s,c){
+  const u=actor();if(!key(c)||s===u)throw invalid();const m=member(r,s),p=index(r,s);const b=F.writeBatch(db);
+  b.set(m,{studentUid:s,roomId:r,anchorCourse:c,at:F.serverTimestamp()});b.set(p,{roomId:r,at:F.serverTimestamp()});check(u);await b.commit();check(u);
+  const persisted=await F.getDocFromServer(m);check(u);if(persisted.data()?.anchorCourse!==c)throw new Error('لسه ما تأكدناش من إضافة الطالب.');return true;
+ }
+ async function remove(r,s){
+  const u=actor(),m=member(r,s),p=index(r,s),b=F.writeBatch(db);b.delete(m);b.delete(p);check(u);await b.commit();check(u);
+  const persisted=await F.getDocFromServer(m);check(u);if(persisted.exists())throw new Error('لسه ما تأكدناش من خروج الطالب.');return true;
+ }
+ return Object.freeze({list,get,eligible,create,add,remove});
+}
