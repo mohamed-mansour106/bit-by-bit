@@ -737,7 +737,25 @@ async function facultyCourses(staff){
 }
 const VIEWS = { ...dashboard.views, classrooms:()=>classrooms().then(m=>m.view()), appointments:()=>appointments().then(m=>m.student()), teacherappointments:()=>appointments().then(m=>m.teacherView(S.p)), classhistory:classHistory, teachernewcourse:vNewCourse, teachersaved:()=>savedHtml(), offline: offlineShelfView, offlineLesson: () => offlineFor()?offline.page(S.p.id,S.p.lid,dlgHtml):'<div class="card mut">بنتأكد إن الدرس متاح لحسابك…</div>', shareteacher: sharing.profile, sharedcourse: () => vCourse(true), sharedlesson: () => vLesson(true), exam: async () => (await examModule()).examView(S,esc,offlineFor()), games: async () => (await gamesModule()).vGames(S), game: async () => {const p=S.p;const [core,view]=await Promise.all([gamesModule(),import('./learning-game.js?v=1')]);if(S.view!=='game'||S.p!==p)return '';core.openGame(p,{S,go,render,markStudyDay});return view.vGame(S);}, series: vSeries, episode:vEpisode, sums: vSums, books: vBooks, stats: vStats, cert: vCert, home: vHome, list: vHome, grades: vGrades, subjects:vSubjects, faculty: async()=>{const staff=S.p.staff;const [{facultyPage},salma,real,assigned]=await Promise.all([import('./virtual-teachers.js?v=staff-courses-1'),staff==='salma'&&!offlineFor()?salmaProfile().then(m=>m.view()):null,!staff?directory.directory():null,staff?facultyCourses(staff):null]);return facultyPage(staff,salma||{},real||{},assigned,esc);}, studentfollows:async()=>{const [f,m]=await Promise.allSettled([dashboard.views.studentfollows(),salmaProfile().then(m=>m.manage())]);return (f.status==='fulfilled'?f.value:'<h2>المدرسون اللي بتتابعهم</h2><p class="card mut">متابعة حسابات المدرسين مش متاحة دلوقتي.</p>')+(m.status==='fulfilled'?m.value:'');}, course: vCourse, lesson: vLesson, quiz: () => import('./learning-quiz.js?v=1').then(m=>m.quizView({S,F,db,eid,esc,parseQuiz,loadQuizAccess})), mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
 
-let renderTicket = 0, displayedView;
+let renderTicket = 0, displayedView, displayedPageKey, transitionStop;
+const pageWaitText={classrooms:'بنحمّل الفصول…',classhistory:'بنحمّل سجل الفصل…',course:'بنحمّل الكورس…',sharedcourse:'بنحمّل الكورس…',lesson:'بنفتح الدرس…',sharedlesson:'بنفتح الدرس…',quiz:'بنتأكد إن الاختبار متاح…',books:'بنحمّل الكتب…',sums:'بنحمّل الملخصات…',faculty:'بنحمّل دليل المدرّسين…',list:'بنحمّل الكورسات…',teach:'بنجهّز صفحة المدرّس…',admin:'بنجهّز صفحة الإدارة…'};
+const waitText=view=>Object.hasOwn(pageWaitText,view)?pageWaitText[view]:'بنجهّز الصفحة…';
+function fullPageWait(view,current,retry){
+  let page;
+  const reveal=setTimeout(()=>{
+    if(!current()||offlineFor())return;
+    page=document.getElementById('bbb-classes-loading').content.firstElementChild.cloneNode(true);
+    delete page.dataset.classesLoading;page.dataset.fullPageLoading='';
+    page.querySelector('h1').id='bbb-transition-title';page.setAttribute('aria-labelledby','bbb-transition-title');
+    page.querySelector('[data-class-load-status]').textContent=waitText(view);
+    page.querySelector('[data-class-load-retry]').addEventListener('click',e=>{e.preventDefault();if(current())retry();});
+    $app.inert=true;document.body.append(page);
+  },160);
+  const recover=setTimeout(()=>{if(current()&&page?.isConnected){page.querySelector('[data-class-load-status]').textContent='التحميل واخد وقت أطول من المعتاد.';page.querySelector('[data-class-load-retry]').hidden=false;}},12000);
+  const stop=()=>{clearTimeout(reveal);clearTimeout(recover);if(page?.isConnected){page.remove();$app.inert=false;}if(transitionStop===stop)transitionStop=null;};
+  transitionStop=stop;return stop;
+}
+
 let motionModule;
 const motion=()=>motionModule??=import('./learning-motion.js?v=1').catch(()=>null);
 function signedInMotion(view,current){
@@ -747,10 +765,11 @@ function signedInMotion(view,current){
   void motion().then(m=>{if(m&&alive&&current())stop=m.begin(offline?'cache':view,{offline,current});});
   return()=>{alive=false;stop();};
 }
-async function render({finishRestore=false} = {}) {
+async function render({finishRestore=false,retryPage=false} = {}) {
   if (restoringSession&&!finishRestore) return;
   localPdf.close();
   const ticket = ++renderTicket;
+  transitionStop?.();
   offline.release();
   const guardedUid = S.user?.uid;
   const renderingAdmin = S.view === 'admin' || S.view === 'teacherrequestreview';
@@ -760,7 +779,10 @@ async function render({finishRestore=false} = {}) {
   const view=S.view, viewKey=JSON.stringify([view,S.p?.id||null,S.p?.lid||null,S.p?.staff||null,S.section,S.grade,S.subject]);
   const classEntry=view==='classrooms'&&!offlineFor()&&S.user&&stillCurrent()&&(finishRestore||displayedView!=='classrooms');
   const classWait=classEntry?setTimeout(()=>{if(stillCurrent())showClassesLoading();},120):null;
-  const stopMotion=classEntry?()=>clearTimeout(classWait):signedInMotion(view,stillCurrent);
+  const pageKey=JSON.stringify([view,S.p?.id||null,S.p?.lid||null,S.p?.staff||null,S.p?.part||null,S.p?.course||null,S.p?.lesson||null]);
+  const fullBoot=!!$app.querySelector('[data-full-boot]');
+  const fullWait=!classEntry&&!offlineFor()&&!S.cached&&!teacherFlow&&stillCurrent()&&view!=='auth'&&view!=='offline'&&view!=='offlineLesson'&&!fullBoot&&(retryPage||!!displayedPageKey&&pageKey!==displayedPageKey);
+  const stopMotion=classEntry?()=>clearTimeout(classWait):fullWait?fullPageWait(view,stillCurrent,()=>render({finishRestore,retryPage:true})):fullBoot?()=>{}:signedInMotion(view,stillCurrent);
   try {
     if (!S.user) body = offlineFor()?'<section class="card" data-offline-guest><h2>إنت أوفلاين</h2><p>التطبيق فتح من غير نت. محتاج اتصال عشان تسجّل الدخول لأول مرة أو تفتح كورسات جديدة.</p><button type="button" data-act="retryOnline">جرّب تاني</button></section>':vAuth();
     else if (offlineFor() && S.view==='home') body=offlineHome(readHomeCopy(guardedUid));
@@ -784,7 +806,8 @@ async function render({finishRestore=false} = {}) {
   const promptLesson=S.view==='editcourse' && S.p.newLesson===true;
   const popupBody=flow&&!promptLesson?body:null;
   if(popupBody!==null)body=dashboard.dashboardTop();
-  displayedView=view;
+  displayedView=view;displayedPageKey=pageKey;
+  if(fullWait&&renderFailed)body='<button type="button" class="sec" data-act="retryFullPage">حاول تاني</button>';
   $app.innerHTML = header() + bk + msgBox() + (offlineFor()?'':pendBanner()) + (S.user&&!S.cached&&!offlineFor()&&S.view==='home'&&!body.startsWith('<main class="bbb-home">')?offlineCard():'') + (S.user&&!S.cached&&['books','sums'].includes(S.view)&&libraryStage()&&(!offlineFor()||availableOffline(S.view))?librarySwitcher():'') + body + nav(offlineFor());
   if(stillCurrent()&&!S.cached&&!flow&&!promptLesson)void motion().then(m=>{if(m&&stillCurrent())m.settle($app,viewKey,{error:renderFailed});});
   const liveForm=$app.querySelector('[data-live-editor]');if(S.view==='teacherappointments'&&liveForm&&!teacherFlow)installPickers(liveForm);
@@ -928,6 +951,7 @@ const ACT = {
   offlineCourseSave: async (d,el) => {if(offlineFor()||!['course'].includes(S.view)||S.p.id!==d.id)return;el.disabled=true;const card=el.closest('.card'), status=card?.querySelector('[data-course-save-status]');if(status)status.textContent='بنتأكد من الاشتراك ونحفظ الدروس…';const r=await fetchCoursePack(d.id);if(!el.isConnected)return;if(r==='saved')return render();if(status)status.textContent={full:'المساحة محدودة. امسح نسخة كورس من «دروسي أوفلاين» وجرب تاني.', limit:'الكورس أكبر من حد النسخة الحالية. تقدر تحفظ دروس منفردة.', empty:'الكورس لسه مفيهوش دروس.', denied:'لازم تكون مشترك والكورس متاح لنوع مدرستك.'}[r]||'الكورس ما اتحفظش. جرّب تاني بالنت.';el.disabled=false;},
   offlineCourseDelete: async d => {if(S.view!=='offline')return;await coursePacks.deleteCopy(d.id).catch(()=>{});return render();},
   offlineDelete: async d => {await offline.erase(d.id,d.lid).catch(()=>{});await render();},
+  retryFullPage:()=>render({retryPage:true}),
   nav: d => { if(['books','sums'].includes(d.v))applyLearningFilters({view:d.v,level:null,grade:'all'}); if (d.reset) { S.section = 'all'; S.filter = 'all'; S.grade = 'all'; S.subject = 'all'; S.teacher = 'all'; S.fo = {}; S.q = ''; } S.hist = []; if(!openIndependent(d.v))go(d.v, undefined, !learningViews.includes(d.v)); },
   google: async () => {
     const wantsTeacher = !!(document.querySelector('[name=teacher]') || {}).checked;
@@ -1170,7 +1194,15 @@ function showClassesLoading(state='pending'){
   hideSplash();
 }
 function showRestoreHome(state='pending'){
-  if(!offlineFor()&&readLearningAddress()?.view==='classrooms'){showClassesLoading(state);return;}
+  if(!offlineFor()){
+    const target=readLearningAddress(),destination=target?.view||(S.sharePending||readShareAddress(location.href))?.view||(readGradeAddress()?'grades':null);
+    if(target?.view==='classrooms'){showClassesLoading(state);return;}
+    if(S.user?.uid&&S.user.uid===auth.currentUser?.uid&&destination&&!['home','offline','offlineLesson'].includes(destination)){
+      showClassesLoading(state);const page=$app.querySelector('[data-classes-loading]');
+      if(page){page.dataset.fullBoot='';if(state!=='error')page.querySelector('[data-class-load-status]').textContent=waitText(destination);else page.querySelector('[data-class-load-status]').textContent='الصفحة ما اتحمّلتش. جرّب تاني.';}
+      return;
+    }
+  }
   const template=document.getElementById('bbb-restore-home');
   if(!template)return;
   if(!$app.querySelector('[data-restore-home]'))$app.replaceChildren(template.content.cloneNode(true));
