@@ -1,6 +1,8 @@
+import {everyOneHasADream} from './p4-ar-each-dream.mjs?v=1';
+import {boxOfDreams} from './p4-ar-box-dreams.mjs?v=1';
 const p=(method,goal,materials,steps,support,check,home)=>({method,goal,materials,steps,support,check,home});
 const ros='https://www.aft.org/sites/default/files/Rosenshine.pdf', eef='https://educationendowmentfoundation.org.uk/education-evidence/guidance-reports/supporting-high-quality-teaching-for-pupils-with-send', cast='https://udlguidelines.cast.org/', bscs='https://bscs.org/reports/the-bscs-5e-instructional-model-origins-and-effectiveness/';
-export const catalog=[{
+export const catalog=[everyOneHasADream,boxOfDreams,{
  id:'p4-ar-man-ana',platform:{course:'sA2BnOjJIAFZlBzfnm9a',lesson:'oOZSqR7VWZGF6unwdTQd'},title:'مَن أنا؟',grade:'الصف الرابع الابتدائي',subject:'اللغة العربية',term:'الفصل الدراسي الأول',unit:'الوحدة الأولى: أنا وحلمي · الدرس الثالث',status:'درس موجود على Bit by Bit',ref:'https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Primary/Primary4/Term1/StudentBook/Arabic_language_prim4_t1.pdf',methods:[ros,eef,cast],
  plans:[
  p('قراءة موجهة: ابحث عن الدليل','يذكر المتعلم فكرتين من النص ويحدد لكل فكرة كلمة أو تفصيلًا يؤيدها.','كتاب المدرسة، سبورة، أقلام تظليل.',[[5,'تمهيد','اسأل: ما الفرق بين أمنية أحلم بها وخطوة أعملها اليوم؟'],[8,'نموذج المدرس','اقرأ فقرة من الكتاب وبيّن كيف تستخرج فعلًا يدل على مواجهة الصعوبات.'],[12,'تطبيق ثنائي','يحدد كل ثنائي حلم المتحدث وعقبة أو خطوة، ثم يربطهما بتفصيل من القراءة.'],[10,'تطبيق فردي','يكتب كل طالب جملة عن فكرة النص وأخرى تذكر الدليل.'],[5,'غلق','اعرض جوابين وقارن الدليل الأقرب لكل فكرة.']],'أعطِ بداية جملة: أرى أن … لأن النص ذكر …. للتحدي: اطلب دليلًا بديلًا.','تذكرة خروج: فكرة صحيحة من النص + تفصيل يؤيدها؛ نقطة لكل منهما.','اكتب حلمًا لشخصية خيالية وخطوتين صغيرتين تجاهه.'),
