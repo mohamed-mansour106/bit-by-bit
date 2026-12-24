@@ -12,12 +12,10 @@ function readerS2Html() {
 }
 export function booksView({S,SEC,GR,mySt,soon,stBar,linkRow,offline}) {
   if (mySt() === 'international' && !S.sumAll) return soon('الكتب المدرسية', 'الكتب');
-  const st = Object.keys(SEC).filter(k => BOOKS[k]);
-  const chips = st.map(k => `<button class="${S.bk === k ? 'on' : ''}" data-act="bookstage" data-v="${k}">${SEC[k]}</button>`).join('');
   const gm = GR[S.bk] || {};
   const rows = Object.keys(gm).map(g => {
     const bs = (BOOKS[S.bk] || {})[g] || [];
     return `<div class="card"><b>${gm[g]}</b><div class="mut">إنجليزي</div>` + (bs.length ? bs.map(b => linkRow(b[1], b[0], 'b:' + b[1], 'b', gm[g] + ' - ' + b[0])).join('') : '<div class="mut" style="margin-top:6px">لسه مفيش لينك رسمي متأكد منه للصف ده.</div>') + (S.bk === 'secondary' && g === 'g2' ? (offline?'<p class="mut">قصة الترم الأول · فتح القصة يحتاج إنترنت.</p>':readerS2Html()) : '') + '</div>';
   }).join('');
-  return `<h2>الكتب المدرسية</h2>${stBar()}<div class="mut">اللينكات من موقع وزارة التربية والتعليم الرسمي، والكتاب بيتفتح من مصدره.</div><div class="chips">${chips}</div>` + rows;
+  return `<h2>الكتب المدرسية</h2>${stBar()}<div class="mut">اللينكات من موقع وزارة التربية والتعليم الرسمي، والكتاب بيتفتح من مصدره.</div>` + rows;
 }
