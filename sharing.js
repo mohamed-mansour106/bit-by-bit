@@ -45,7 +45,11 @@ export function makeSharing({F,S,esc,go}) {
   const profileButton = (teacherId,published) => published ? button('shareteacher',teacherId,'شارك صفحتي') : '<span class="mut">مشاركة الصفحة متاحة بعد نشر أول كورس.</span>';
   const courseButton = c => c?.published===true && c.teacherUid===S.user?.uid && S.profile?.role==='teacher' ? button('sharedcourse',c.id,'شارك الكورس') : '';
   const lessonPayloads=new WeakMap();
-  const lessonButton=(c,l,enrolled)=>c?.published===true && (enrolled||c.teacherUid===uid()) && uid() && schoolAllowed(c) && validId(c.id) && validId(l.id)?`<button type="button" class="sec" style="min-height:44px" data-act="shareLessonNow" data-id="${esc(c.id)}" data-lid="${esc(l.id)}" hidden>شارك الدرس</button>`:'';
+  const lessonButton=(c,l,enrolled)=>{
+    const viewer=uid();if(!viewer||!((enrolled||c.teacherUid===viewer)&&schoolAllowed(c)&&validId(c.id)&&validId(l.id)))return '';
+    if(c.published!==true)return c.teacherUid===viewer?'<button type="button" class="sec" disabled>شارك الدرس</button><span class="mut">الكورس لسه مسودة. المشاركة بتتاح بعد نشر الكورس.</span>':'';
+    return `<button type="button" class="sec" style="min-height:44px" data-act="shareLessonNow" data-id="${esc(c.id)}" data-lid="${esc(l.id)}" disabled>شارك الدرس</button><span class="mut" data-lesson-share-check role="status">بنتأكد إن الدرس متاح للمشاركة…</span>`;
+  };
   async function prepareLessonShare(el){
     if(!el)return;
     const viewer=uid(),params=S.p,{id,lid}=el.dataset;
@@ -53,10 +57,11 @@ export function makeSharing({F,S,esc,go}) {
     if(!current())return;
     try{
       const result=await validateLesson(id,lid,current),url=shareAddress('sharedlesson',id,location.href,lid);
-      if(!current()||!result?.l||!url)return;
+      if(!current())return;
+      if(!result?.l||!url){el.parentElement.querySelector('[data-lesson-share-check]').textContent='المشاركة مش متاحة حاليًا. اتأكد إن الكورس منشور وحاول تاني.';return;}
       lessonPayloads.set(el,{viewer,params,payload:{title:String(result.l.title||'درس على Bit by Bit'),url:url.href}});
-      el.hidden=false;
-    }catch(_){ /* An unavailable verification cannot grant sharing. */ }
+      el.disabled=false;el.parentElement.querySelector('[data-lesson-share-check]').hidden=true;
+    }catch(_){if(current())el.parentElement.querySelector('[data-lesson-share-check]').textContent='المشاركة مش متاحة دلوقتي. اتأكد من النت وجرب تاني.';}
   }
   async function shareLessonNow(_,el){
     const state=lessonPayloads.get(el);
@@ -69,7 +74,11 @@ export function makeSharing({F,S,esc,go}) {
       return;
     }
     try{await navigator.clipboard.writeText(payload.url);notice('اتنسخ اللينك');}
-    catch(_){notice('المشاركة والنسخ مش متاحين في المتصفح ده.');}
+    catch(_){
+      if(!el.isConnected||uid()!==state.viewer||S.p!==state.params)return;
+      const box=document.createElement('input');box.readOnly=true;box.dir='ltr';box.value=payload.url;box.setAttribute('aria-label','رابط مشاركة الدرس');
+      feedback?.after(box);box.focus();box.select();notice('حددنا الرابط. انسخه من قائمة الموبايل.');
+    }
   }
   const fromServer=(...key)=>F.getDocFromServer(F.doc(db,...key));
   async function validateLesson(cid,lid,stillHere){
