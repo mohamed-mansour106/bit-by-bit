@@ -28,8 +28,7 @@ export function pagesFor(v){
  activities(isWarm?v.parsed.slice(1):v.parsed,num(scope?5:6),L('المحتوى وخطوات التنفيذ','Presentation, practice and assessment'));
  if(!scope)section(num(7),L('معالجة القضية والدعم','Values, support and challenge'),[v.issue,v.support].filter(Boolean).join('\n'));
  section(num(scope?6:8),L('التقويم والمتابعة','Evaluation and homework'),[L('التقويم: ','Evaluation: ')+v.check,v.home?L('الواجب أو المتابعة: ','Homework: ')+v.home:'',v.reflection?L('تقييم المدرس لنفسه: ','Teacher self-evaluation: ')+v.reflection:''].filter(Boolean).join('\n'));
- if(v.reference){space(20);txt(L('مرجع الدرس الكامل في مكتبة Bit by Bit','See the Bit by Bit preparation library for the lesson source.'),M,y+2,B,{size:12,ink:colors.muted});}
- pages.forEach((page,i)=>{x=page.getContext('2d');box(M,H-47,B,1,colors.line,null);txt(L(`صفحة ${i+1} من ${pages.length}`,`Page ${i+1} of ${pages.length}`),M,H-38,B,{size:12,ink:colors.muted});txt('Bit by Bit',en?W-M-85:M,H-38,85,{size:12,ink:colors.muted,dir:'ltr'});});return pages;
+ pages.forEach((page,i)=>{x=page.getContext('2d');box(M,H-47,B,1,colors.line,null);txt(L(`صفحة ${i+1} من ${pages.length}`,`Page ${i+1} of ${pages.length}`),M,H-38,B,{size:12,ink:colors.muted});txt('Bit by Bit',en?W-M-85:M,H-38,85,{size:12,ink:colors.muted,dir:'ltr'});if(v.reference&&i===pages.length-1){const label=L('مرجع الدرس في مكتبة Bit by Bit','Lesson source: Bit by Bit preparation library.');style(en?'ltr':'rtl',11,400,colors.muted);const width=x.measureText(label).width;txt(label,(W-width)/2,H-38,width,{dir:en?'ltr':'rtl',size:11,ink:colors.muted});}});return pages;
 }
 export async function pdfFor(pages){
  const enc=new TextEncoder(),T=t=>enc.encode(t),chunks=[T('%PDF-1.4\n%PDF\n')],offset=[0];let length=chunks[0].length;
