@@ -735,6 +735,15 @@ async function facultyCourses(staff){
 const VIEWS = { ...dashboard.views, classrooms:()=>classrooms().then(m=>m.view()), appointments:()=>appointments().then(m=>m.student()), teacherappointments:()=>appointments().then(m=>m.teacherView(S.p)), classhistory:classHistory, teachernewcourse:vNewCourse, teachersaved:()=>savedHtml(), offline: offlineShelfView, offlineLesson: () => offlineFor()?offline.page(S.p.id,S.p.lid,dlgHtml):'<div class="card mut">بنتأكد إن الدرس متاح لحسابك…</div>', shareteacher: sharing.profile, sharedcourse: () => vCourse(true), sharedlesson: () => vLesson(true), exam: async () => (await examModule()).examView(S,esc,offlineFor()), games: async () => (await gamesModule()).vGames(S), game: async () => {const p=S.p;const [core,view]=await Promise.all([gamesModule(),import('./learning-game.js?v=1')]);if(S.view!=='game'||S.p!==p)return '';core.openGame(p,{S,go,render,markStudyDay});return view.vGame(S);}, series: vSeries, episode:vEpisode, sums: vSums, books: vBooks, stats: vStats, cert: vCert, home: vHome, list: vHome, grades: vGrades, subjects:vSubjects, faculty: async()=>{const staff=S.p.staff;const [{facultyPage},salma,real,assigned]=await Promise.all([import('./virtual-teachers.js?v=staff-courses-1'),staff==='salma'&&!offlineFor()?salmaProfile().then(m=>m.view()):null,!staff?directory.directory():null,staff?facultyCourses(staff):null]);return facultyPage(staff,salma||{},real||{},assigned,esc);}, studentfollows:async()=>{const [f,m]=await Promise.allSettled([dashboard.views.studentfollows(),salmaProfile().then(m=>m.manage())]);return (f.status==='fulfilled'?f.value:'<h2>المدرسون اللي بتتابعهم</h2><p class="card mut">متابعة حسابات المدرسين مش متاحة دلوقتي.</p>')+(m.status==='fulfilled'?m.value:'');}, course: vCourse, lesson: vLesson, quiz: () => import('./learning-quiz.js?v=1').then(m=>m.quizView({S,F,db,eid,esc,parseQuiz,loadQuizAccess})), mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
 
 let renderTicket = 0;
+let motionModule;
+const motion=()=>motionModule??=import('./learning-motion.js?v=1').catch(()=>null);
+function signedInMotion(view,current){
+  if(!S.user||S.cached||!current())return()=>{};
+  let alive=true,stop=()=>{};
+  const offline=offlineFor();
+  void motion().then(m=>{if(m&&alive&&current())stop=m.begin(offline?'cache':view,{offline,current});});
+  return()=>{alive=false;stop();};
+}
 async function render() {
   localPdf.close();
   const ticket = ++renderTicket;
@@ -742,7 +751,10 @@ async function render() {
   const guardedUid = S.user?.uid;
   const renderingAdmin = S.view === 'admin' || S.view === 'teacherrequestreview';
   const adminUid = renderingAdmin ? auth.currentUser?.uid : null;
-  let body;
+  let body,renderFailed=false;
+  const stillCurrent=()=>ticket===renderTicket&&guardedUid===S.user?.uid&&!!guardedUid&&guardedUid===auth.currentUser?.uid;
+  const view=S.view, viewKey=JSON.stringify([view,S.p?.id||null,S.p?.lid||null,S.p?.staff||null,S.section,S.grade,S.subject]);
+  const stopMotion=signedInMotion(view,stillCurrent);
   try {
     if (!S.user || S.view === 'auth') body = offlineFor()?'<section class="card" data-offline-guest><h2>إنت أوفلاين</h2><p>التطبيق فتح من غير نت. محتاج اتصال عشان تسجّل الدخول لأول مرة أو تفتح كورسات جديدة.</p><button type="button" data-act="retryOnline">جرّب تاني</button></section>':vAuth();
     else if (offlineFor() && S.view==='home') body=offlineHome(readHomeCopy(guardedUid));
@@ -751,8 +763,9 @@ async function render() {
     else if ((dashboard.teacherOnly(S.view) || S.view==='teacherappointments') && !isTeacher()) body = '<div class="card">القسم ده للمدرسين بس.</div>';
     else if (renderingAdmin && !S.admin) body = '<div class="card">القسم ده للإدارة بس.</div>';
     else body = await VIEWS[S.view]();
-  } catch (e) { if (ticket !== renderTicket || S.user?.uid !== guardedUid) return; console.error(e); S.msg = errText(e); S.good = false; body = ''; }
+  } catch (e) { if (ticket !== renderTicket || S.user?.uid !== guardedUid) {stopMotion();return;} console.error(e); S.msg = errText(e); S.good = false; body = ''; renderFailed=true; }
   if (!offlineFor() && S.admin && (!S.pendAt || Date.now() - S.pendAt > 60000)) { try { const pu = await colSnap(F.query(F.collection(db, 'users'), F.where('wantsTeacher', '==', true))); S.pend = pu.filter(u => u.role !== 'teacher').length; S.pendAt = Date.now(); } catch (e) { /* count unavailable */ } }
+  stopMotion();
   if (ticket !== renderTicket || S.user?.uid !== guardedUid) return;
   if (renderingAdmin && auth.currentUser?.uid !== adminUid) return;
   const bk = (S.user && S.view !== 'auth' && !['grades','subjects'].includes(S.view) && !(libraryMode(S.view)&&S.libGrade&&S.libGrade!=='all') && !(S.view==='classrooms'&&(S.p.id||S.p.part)) && S.hist && S.hist.length) ? '<button class="sec back-nav" data-act="goback" style="width:100%;margin-bottom:8px">→ رجوع</button>' : '';
@@ -761,6 +774,7 @@ async function render() {
   const popupBody=flow&&!promptLesson?body:null;
   if(popupBody!==null)body=dashboard.dashboardTop();
   $app.innerHTML = header() + bk + msgBox() + (offlineFor()?'':pendBanner()) + (S.user&&!S.cached&&!offlineFor()&&S.view==='home'&&!body.startsWith('<main class="bbb-home">')?offlineCard():'') + (S.user&&!S.cached&&['books','sums'].includes(S.view)&&libraryStage()&&(!offlineFor()||availableOffline(S.view))?librarySwitcher():'') + body + nav(offlineFor());
+  if(stillCurrent()&&!S.cached&&!flow&&!promptLesson)void motion().then(m=>{if(m&&stillCurrent())m.settle($app,viewKey,{error:renderFailed});});
   const liveForm=$app.querySelector('[data-live-editor]');if(S.view==='teacherappointments'&&liveForm&&!teacherFlow)installPickers(liveForm);
   void sharing.prepareLessonShare($app.querySelector('[data-act=shareLessonNow]'));
   mountTeacherRail($app);
@@ -1136,7 +1150,8 @@ F.onAuthStateChanged(auth, async u => {
     if(previousUid!==u.uid){S.profile=null;S.admin=false;S.ex=null;}
     try {
       if(offlineFor()) { S.admin=false; S.profile=null; S.section='all'; const target=offlineLanding(readLearningAddress(),S.sharePending); applyLearningFilters(target); S.view=target.view; S.p={id:target.id,lid:target.lid,stage:target.stage}; await render(); booted=true;hideSplash();if(navigator.onLine)void refreshCurrentLesson().then(refreshCoursePacks);return; }
-      await loadProfile();
+      const stopProfile=signedInMotion('profile',()=>u.uid===auth.currentUser?.uid&&u.uid===S.user?.uid);
+      try{await loadProfile();}finally{stopProfile();}
       if(S.profile?.role==='teacher'&&u.uid===auth.currentUser?.uid)void directory.syncOwnProfile();
       const target=useShareTarget()||readLearningAddress(),stage=readGradeAddress();
       if (target) { applyLearningFilters(target);S.view=target.view;S.p={id:target.id,lid:target.lid,course:target.course,lesson:target.lesson,staff:target.staff}; } else if(stage&&(S.view==='auth'||hadCache&&!booted)){S.view='grades';S.p={stage};} else if (S.view==='auth') S.view='home';
@@ -1145,6 +1160,7 @@ F.onAuthStateChanged(auth, async u => {
     const busy = !['shareteacher','sharedcourse','sharedlesson'].includes(S.view) && hadCache && booted && (window.scrollY > 5 || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || ''));
     if (!busy) {await render();if(S.view==='offlineLesson'&&navigator.onLine)void refreshCurrentLesson();}
   } else {
+    if(motionModule)void motionModule.then(m=>m?.stop());
     try { localStorage.removeItem(CK); } catch (e) {}
     clearHomeCopy();
     if(S.user?.uid)await Promise.all([offline.clear(S.user.uid).catch(()=>{}),coursePacks.clear(S.user.uid).catch(()=>{}),localPdf.clear(S.user.uid).catch(()=>{})]);

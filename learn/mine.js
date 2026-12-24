@@ -1,4 +1,4 @@
-import {start} from './start.js?v=independent-1';
+import {start} from './start.js?v=motion-1';
 import {F,db,auth,esc,schoolFeatures,colSnap,lessonsOf,star,saveCopy,readCopy,isOffline,schoolAllowed} from './shared.js?v=independent-1';
 import {myCoursesView} from '../learning-mine.js?v=today-step-1';
 import {todayCard} from './today.js?v=1';

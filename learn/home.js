@@ -1,4 +1,4 @@
-import {start} from './start.js?v=independent-1';
+import {start} from './start.js?v=motion-1';
 import {F,db,esc,SEC,schoolFeatures,colSnap,lessonsOf,readCopy,saveCopy,saveHome,schoolAllowed,same,isOffline,clearCopies,listScaffold} from './shared.js?v=independent-1';
 import {facultyDirectoryButton,homeFacultyFallback} from '../home-faculty-row.js?v=4';
 import {teacherRailSlot,hydrateTeacherRail,mountTeacherRail} from '../teacher-strip.js?v=home-saved-avatar-1';

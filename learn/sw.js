@@ -1,8 +1,8 @@
 // Scoped to /learn/. Never cache account, document, API, or media responses.
-const VERSION='bbb-learn-static-today-step-1',scope=new URL(self.registration.scope),app=new URL('../',scope),u=x=>new URL(x,app).href;
+const VERSION='bbb-learn-static-motion-1',scope=new URL(self.registration.scope),app=new URL('../',scope),u=x=>new URL(x,app).href;
 const pages=new Set(['home.html','mine.html','courses.html'].map(f=>u('learn/'+f)));
 const staticAssets=[
- 'learn/home.js?v=today-step-1','learn/mine.js?v=today-step-1','learn/today.js?v=1','learn/today.css?v=1','learn/catalog.js?v=independent-1','learn/start.js?v=independent-1','learn/shared.js?v=independent-1','learn/visual.css?v=independent-1','manifest.webmanifest',
+ 'learn/home.js?v=motion-1','learn/mine.js?v=motion-1','learn/today.js?v=1','learn/today.css?v=1','learn/catalog.js?v=motion-1','learn/start.js?v=motion-1','learn/shared.js?v=independent-1','learn/visual.css?v=independent-1','manifest.webmanifest','learning-motion.js?v=1',
  'teacher-strip.css?v=teacher-filter-menu-2','icon.svg','subject-banner-mentor.webp','teacher-strip.js?v=home-saved-avatar-1','home-faculty-row.js?v=4','profile-avatars-3d.js?v=1','profile-avatars-3d.webp',
  'course-subjects.js?v=1','fb.js?v=school-plus-directory-1','firebase-config.js','logo.js','home-walkthrough.js','growth-pilot.js?v=20261218a',
  'learning-offline-catalog.js?v=3','learning-offline-mine.js?v=1','learning-mine.js?v=today-step-1','learning-list.js?v=staff-courses-1','teacher-account-profile.js?v=2',

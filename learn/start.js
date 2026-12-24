@@ -5,6 +5,9 @@ export function start(view,create){
  const $app=document.querySelector('#app'), here=new URL(location.href),filters=view==='list'?parseList(here):{section:'all',grade:'all',subject:'all'};
  const S={user:null,profile:null,admin:false,view,p:{},...filters,filter:'all',teacher:'all',fo:{},q:'',msg:'',good:false};
  let ticket=0,sessionTicket=0,first=true,closed=false,waiting=false;
+ let motionPromise;
+ const motion=()=>motionPromise??=import('../learning-motion.js?v=1').catch(()=>null);
+ function pending(view,current){let alive=true,stop=()=>{};const offline=isOffline();void motion().then(m=>{if(m&&alive&&current())stop=m.begin(offline?'cache':view,{offline,current});});return()=>{alive=false;stop();};}
  const page=create(S),move=u=>{if(u.href!==location.href)location.assign(u.href);};
  const returnUrl=()=>legacy(view==='home'||!filters?null:view,{classic:'1',...(view==='list'&&filters?{level:S.section,grade:S.grade==='all'?null:S.grade,subject:S.subject==='all'?null:S.subject}:{})});
  const fallback=()=>`<a class="sec sm" data-classic-fallback href="${esc(returnUrl())}">افتح النسخة الحالية</a>`;
@@ -18,20 +21,21 @@ export function start(view,create){
   if(!uid||!same(S,uid)){$app.innerHTML=guest();return;}
   if(!filters){$app.innerHTML=header(S)+status('رابط قائمة الكورسات مش صحيح.','alert')+fallback()+nav(S);return;}
   if(view==='mine'&&S.profile?.role!=='student'){$app.innerHTML=header(S)+status('القسم ده للطلاب بس.')+fallback()+nav(S);return;}
-  let body;try{body=await page.view(()=>valid(n,uid));}catch(e){if(valid(n,uid)&&['permission-denied','unauthenticated'].includes(e?.code))clearCopies();body=status(renderError,'alert')+fallback();}
+  let body,failed=false;const stop=pending(view,()=>valid(n,uid));try{body=await page.view(()=>valid(n,uid));}catch(e){if(valid(n,uid)&&['permission-denied','unauthenticated'].includes(e?.code))clearCopies();body=status(renderError,'alert')+fallback();failed=true;}finally{stop();}
   if(!valid(n,uid))return;
   $app.innerHTML=header(S)+(S.msg?`<div class="msg ${S.good?'good':''}" role="status">${esc(S.msg)}</div>`:'')+pendBanner(S)+body+nav(S);
+  void motion().then(m=>{if(m&&valid(n,uid))m.settle($app,[view,S.section,S.grade,S.subject].join(':'),{error:failed});});
   page.mount?.($app,()=>valid(n,uid));
   if(view==='list')applySearch();
   if(first){first=false;performance.mark('bbb-learn-content-ready');if(!isOffline()&&'serviceWorker' in navigator){const install=()=>navigator.serviceWorker.register(new URL('./sw.js',import.meta.url)).catch(()=>{});if('requestIdleCallback' in window)window.requestIdleCallback(install,{timeout:1800});else setTimeout(install,1200);}}
  }
- function retire(){ticket++;sessionTicket++;$app.replaceChildren();}
+ function retire(){ticket++;sessionTicket++;if(motionPromise)void motionPromise.then(m=>m?.stop());$app.replaceChildren();}
  const CK='bbb_last_user',PID='bbb_learn_role_v1';
  const deadline=setTimeout(()=>{if(!S.user&&!closed&&$app.querySelector('[data-session-loading]'))$app.innerHTML=recovery();},8500);
  async function session(u){
    closed=false;const seq=++sessionTicket;ticket++;page.reset?.();S.user=null;S.profile=null;S.admin=false;S.p={};S.msg='';
    $app.innerHTML='<p class="card mut" role="status" data-session-loading>جاري التحميل…</p>'+fallback();
-   if(!u){clearTimeout(deadline);clearCopies();try{localStorage.removeItem(PID);}catch{}$app.innerHTML=guest();return;}
+   if(!u){if(motionPromise)void motionPromise.then(m=>m?.stop());clearTimeout(deadline);clearCopies();try{localStorage.removeItem(PID);}catch{}$app.innerHTML=guest();return;}
    let last=null;try{last=JSON.parse(localStorage.getItem(PID)||localStorage.getItem(CK)||'null');}catch{}
    if(last?.uid&&last.uid!==u.uid)clearCopies();
    const current=()=>seq===sessionTicket&&!closed&&auth.currentUser?.uid===u.uid;
@@ -41,7 +45,8 @@ export function start(view,create){
    }
    try{
      page.prepare?.(u.uid);
-     const [p,settings]=await Promise.all([F.getDocFromServer(F.doc(db,'users',u.uid)),F.getDoc(F.doc(db,'settings','app'))]);
+     const stop=pending('profile',current);
+     let p,settings;try{[p,settings]=await Promise.all([F.getDocFromServer(F.doc(db,'users',u.uid)),F.getDoc(F.doc(db,'settings','app'))]);}finally{stop();}
      if(!current())return;
      if(!p.exists()){clearCopies();$app.innerHTML=guest();return;}
      S.user=u;S.profile=p.data();S.admin=settings.data()?.adminUid===u.uid;
