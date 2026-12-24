@@ -1,5 +1,5 @@
-import {lessonForm} from './learning-lesson-form.js?v=1';
-export async function vEdit({S,F,db,lessonsOf,sharing,esc,secOpts,grOpts,stChecks,ownedCourse}) {
+import {lessonPopupForm} from './teacher-popups.js?v=1';
+export async function vEdit({S,F,db,lessonsOf,sharing,esc,secOpts,grOpts,stChecks,ownedCourse,GR,SUBJ}) {
   const cid = S.p.id;
   const c=await ownedCourse(cid,'editcourse');
   if(!c)return '<div class="card mut">الكورس مش متاح للتعديل.</div>';
@@ -10,5 +10,5 @@ export async function vEdit({S,F,db,lessonsOf,sharing,esc,secOpts,grOpts,stCheck
     <label>يظهر لطلاب مدارس (من غير اختيار = الكل)</label>${stChecks(c.schoolTypes)}
     <label class="chk"><input type="checkbox" name="published" ${c.published ? 'checked' : ''}> منشور للطلاب</label><div class="row" style="margin-top:8px"><button type="submit">حفظ</button><button type="button" class="del" data-act="delcourse" data-id="${esc(cid)}">مسح الكورس</button></div></form></div>
     <h3>الدروس</h3>` + ls.map(l => `<div class="card lesson"><span>${l.order}. ${esc(l.title)}</span><span class="row"><button class="sec sm" data-act="editlesson" data-id="${esc(cid)}" data-lid="${esc(l.id)}">تعديل</button><button class="del sm" data-act="dellesson" data-id="${esc(cid)}" data-lid="${esc(l.id)}">مسح</button></span></div>`).join('') +
-    lessonForm(cid, null, ls.length + 1,esc) + `<button class="sec" data-act="course" data-id="${esc(cid)}" style="margin-top:8px">شوف الكورس</button>`;
+    `<button type="button" data-act="openLessonEditor" data-id="${esc(cid)}">إضافة درس</button>` + lessonPopupForm(cid,c,Math.max(0,...ls.map(l=>Number(l.order)||0))+1,esc,GR[c.section],SUBJ[c.subject||'english']||c.subject) + `<button class="sec" data-act="course" data-id="${esc(cid)}" style="margin-top:8px">شوف الكورس</button>`;
 }

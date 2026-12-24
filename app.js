@@ -11,7 +11,8 @@ import * as F from './fb.js?v=teacher-dashboard-20261217';
 import { LOGO } from './logo.js';
 const examModule=()=>import('./exam.js?v=learning-pilot-7');
 const gamesModule=()=>import('./games.js?v=learning-pilot-3');
-import { buildTeacherDashboard, safeStudentName } from './teacher-dashboard.js?v=learning-pilot-4';
+import { buildTeacherDashboard, safeStudentName } from './teacher-dashboard.js?v=teacher-popup-1';
+import {shortcuts,mountPopup,quizText,keepError} from './teacher-popups.js?v=1';
 
 const { auth, db } = F;
 const $app = document.getElementById('app');
@@ -241,6 +242,7 @@ function learningParent(){
 }
 function go(view, p, viaBack) {
   const previous=S.view;
+  if(teacherFlow && view!==shortcuts[teacherFlow.key]?.[1] && !(teacherFlow.key==='teacherlesson'&&view==='editcourse'&&p?.newLesson)) teacherFlow=null;
   if(previous==='game'&&view!=='game'){if(S.g?.timer)clearTimeout(S.g.timer);S.g=null;}
   if(view==='home'&&learningViews.includes(previous)){S.section='all';S.grade='all';}
   if(learningViews.includes(view)&&!learningViews.includes(previous)&&!viaBack){history.replaceState({...history.state,bbbLearnFrom:{view:previous,section:S.section,grade:S.grade}},'');}
@@ -257,6 +259,7 @@ function useShareTarget() { const target=S.sharePending; S.sharePending=null; re
 function afterSignIn() { const target=useShareTarget()||readLearningAddress(), stage=readGradeAddress(); if(target){applyLearningFilters(target);go(target.view,{id:target.id,lid:target.lid,course:target.course,lesson:target.lesson,staff:target.staff},true);} else if(stage&&!offlineFor())go('grades',{stage},true);else go('home'); }
 window.addEventListener('popstate',()=>{
   if(!S.user||S.cached)return;
+  if(teacherFlow){closeTeacherPopup();return;}
   if(offlineFor()){const saved=offlineDestination(readLearningAddress());S.hist=[];if(saved){applyLearningFilters(saved);go(saved.view,{id:saved.id,lid:saved.lid,stage:saved.stage},true);}else if(!readLearningAddress()&&!readGradeAddress()&&!readShareAddress(location.href)&&readHomeCopy(S.user.uid)){S.section='all';go('home',{},true);}else{S.view='offline';S.p={};render();}return;}
   const learn=readLearningAddress()||readShareAddress(location.href); if(learn){applyLearningFilters(learn);S.hist=[];go(learn.view,{id:learn.id,lid:learn.lid,course:learn.course,lesson:learn.lesson,staff:learn.staff},true);return;}
   const prev=history.state?.bbbLearnFrom;if(prev&&['home','mine'].includes(prev.view)&&!readGradeAddress()){S.section=prev.section;S.grade=prev.grade;S.hist=[];go(prev.view,{},true);return;}
@@ -356,8 +359,8 @@ function librarySwitcher(){
 }
 function nav() {
   if (!S.user) return '';
-  const t = (v, l) => `<button data-act="nav" data-v="${v}" ${v === 'home' ? 'data-reset="1"' : ''} class="${(S.view === v || v==='home'&&['grades','list'].includes(S.view)) ? 'on' : ''}">${l}</button>`;
-  return `<nav>${t('home', 'الكورسات')}<button type="button" data-act="nav" data-v="books" class="${['books','sums'].includes(S.view)?'on':''}" ${['books','sums'].includes(S.view)?'aria-current="page"':''}>الكتب والملخصات</button>${t('games', 'ألعاب')}${t('mine', 'كورساتي')}${isTeacher() ? t('teach', 'تدريس') + t('stats', 'إحصائيات') : ''}${S.admin ? t('admin', 'إدارة' + (S.pend ? `<span style="background:#ef4444;color:#fff;border-radius:10px;padding:1px 7px;font-size:12px;margin-inline-start:4px">${S.pend}</span>` : '')) : ''}<button data-act="logout">خروج</button></nav>`;
+  const t = (v, l) => `<button data-act="nav" data-v="${v}" ${v === 'home' ? 'data-reset="1"' : ''} class="${(S.view === v || v==='teach'&&(teacherFlow||dashboard.teacherOnly(S.view)) || v==='home'&&['grades','list'].includes(S.view)) ? 'on' : ''}">${l}</button>`;
+  return `<nav>${t('home', 'الكورسات')}<button type="button" data-act="nav" data-v="books" class="${['books','sums'].includes(S.view)?'on':''}" ${['books','sums'].includes(S.view)?'aria-current="page"':''}>الكتب والملخصات</button>${t('games', 'ألعاب')}${isTeacher() ? t('teach', 'أنا مدرس') : t('mine', 'كورساتي')}${S.admin ? t('admin', 'إدارة' + (S.pend ? `<span style="background:#ef4444;color:#fff;border-radius:10px;padding:1px 7px;font-size:12px;margin-inline-start:4px">${S.pend}</span>` : '')) : ''}<button data-act="logout">خروج</button></nav>`;
 }
 
 function vAuth() {
@@ -503,8 +506,9 @@ async function ownedCourse(cid,view){
     return auth.currentUser?.uid===uid&&S.user?.uid===uid&&S.p===args&&S.view===view&&c.data()?.teacherUid===uid?c.data():null;
   }catch(e){if(e.code==='permission-denied'||e.code==='unauthenticated')return null;throw e;}
 }
-const vTeach=()=>import('./learning-teach.js?v=1').then(m=>m.vTeach({S,F,db,colSnap,dashboard,sharing,esc,LV,secOpts,grOpts,stChecks,teacherRoute}));
-const vEdit=()=>import('./learning-edit-course.js?v=1').then(m=>m.vEdit({S,F,db,lessonsOf,sharing,esc,secOpts,grOpts,stChecks,ownedCourse}));
+const vTeach=()=>import('./learning-teach.js?v=teacher-popup-1').then(m=>m.vTeach({S,F,db,colSnap,dashboard,sharing,esc,LV,teacherRoute}));
+const vNewCourse=async()=>await teacherRoute('teachernewcourse')?(await import('./learning-teach.js?v=teacher-popup-1')).newCourseView({secOpts,grOpts,stChecks}):'';
+const vEdit=()=>import('./learning-edit-course.js?v=teacher-popup-1').then(m=>m.vEdit({S,F,db,lessonsOf,sharing,esc,secOpts,grOpts,stChecks,ownedCourse,GR,SUBJ}));
 const vEditLesson=()=>import('./learning-edit-lesson.js?v=1').then(m=>m.vEditLesson({S,F,db,esc,ownedCourse}));
 const vAdmin=()=>import('./learning-admin.js?v=1').then(m=>m.vAdmin({S,F,db,auth,dashboard,esc}));
 const vStats=()=>import('./learning-stats.js?v=1').then(m=>m.vStats({S,F,db,auth,esc,safeStudentName}));
@@ -615,11 +619,18 @@ async function refreshCoursePacks(){
   const sync={uid:u};packSync=sync;sync.task=(async()=>{try{const rows=await coursePacks.list();for(const row of rows){if(!navigator.onLine||offlineUid()!==u)break;await fetchCoursePack(row.cid,{existing:true});}if(rows.length&&!offlineFor()&&offlineUid()===u&&['course','offline'].includes(S.view))await render();}finally{if(packSync===sync)packSync=null;}})().catch(()=>{});return sync.task;
 }
 
-const vMine=()=>import('./learning-mine.js?v=1').then(m=>m.myCoursesView({S,F,db,auth,colSnap,lessonsOf,eid,savedHtml,dashboard,esc,sharing,saveMineCopy,maySnapshot:!offlineFor()}));
+const vMine=()=>import('./learning-mine.js?v=teacher-popup-1').then(m=>m.myCoursesView({S,F,db,auth,colSnap,lessonsOf,eid,savedHtml,dashboard,esc,sharing,saveMineCopy,maySnapshot:!offlineFor(),onlyMine:teacherFlow?.key==='mine'}));
 const vBooks=()=>import('./learning-books.js?v=1').then(m=>m.booksView({S,SEC,GR,mySt,soon,stBar,linkRow,offline:offlineFor()}));
 const vSums=async()=>{const m=await import('./learning-summaries.js?v=maple-pdf-1');return m.summariesView({S,SEC,GR,mySt,soon,stBar,linkRow,esc,safeUrl,mobilePdfLabel,starBtn,offline:offlineFor(),localPdfCard:await localPdf.card({offline:offlineFor()})});};
 const offlineShelfView=async()=>(await localPdf.card({offline:offlineFor(),shelf:true}))+await offline.shelf(await coursePacks.list().catch(()=>[]));
-const VIEWS = { ...dashboard.views, offline: offlineShelfView, offlineLesson: () => offlineFor()?offline.page(S.p.id,S.p.lid,dlgHtml):'<div class="card mut">بنتأكد إن الدرس متاح لحسابك…</div>', shareteacher: sharing.profile, sharedcourse: () => vCourse(true), sharedlesson: () => vLesson(true), exam: async () => (await examModule()).examView(S,esc,offlineFor()), games: async () => (await gamesModule()).vGames(S), game: async () => {const p=S.p;const [core,view]=await Promise.all([gamesModule(),import('./learning-game.js?v=1')]);if(S.view!=='game'||S.p!==p)return '';core.openGame(p,{S,go,render,markStudyDay});return view.vGame(S);}, series: vSeries, episode:vEpisode, sums: vSums, books: vBooks, stats: vStats, cert: vCert, home: vHome, list: vHome, grades: vGrades, faculty: async()=>{const staff=S.p.staff;const {facultyPage}=await import('./virtual-teachers.js?v=1');return facultyPage(staff);}, course: vCourse, lesson: vLesson, quiz: () => import('./learning-quiz.js?v=1').then(m=>m.quizView({S,F,db,eid,esc,parseQuiz,loadQuizAccess})), mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
+let teacherFlow=null;
+function closeTeacherPopup(){const old=teacherFlow;teacherFlow=null;if(!old)return;S.hist=old.hist;S.view='teach';S.p={};S.msg='';void render().then(()=>{if(S.view==='teach')$app.querySelector(`[data-act=teacherPopup][data-key=${old.key}]`)?.focus();});}
+function newLessonEditor(){
+  const template=$app.querySelector('[data-new-lesson]');if(!template||!isTeacher()||offlineFor())return;
+  const trigger=$app.querySelector('[data-act=openLessonEditor]');
+  mountPopup($app,'lessonEditor',template.firstElementChild.cloneNode(true),()=>{if(teacherFlow?.key==='teacherlesson'){closeTeacherPopup();return;}trigger?.focus();});
+}
+const VIEWS = { ...dashboard.views, teachernewcourse:vNewCourse, teachersaved:()=>savedHtml(), offline: offlineShelfView, offlineLesson: () => offlineFor()?offline.page(S.p.id,S.p.lid,dlgHtml):'<div class="card mut">بنتأكد إن الدرس متاح لحسابك…</div>', shareteacher: sharing.profile, sharedcourse: () => vCourse(true), sharedlesson: () => vLesson(true), exam: async () => (await examModule()).examView(S,esc,offlineFor()), games: async () => (await gamesModule()).vGames(S), game: async () => {const p=S.p;const [core,view]=await Promise.all([gamesModule(),import('./learning-game.js?v=1')]);if(S.view!=='game'||S.p!==p)return '';core.openGame(p,{S,go,render,markStudyDay});return view.vGame(S);}, series: vSeries, episode:vEpisode, sums: vSums, books: vBooks, stats: vStats, cert: vCert, home: vHome, list: vHome, grades: vGrades, faculty: async()=>{const staff=S.p.staff;const {facultyPage}=await import('./virtual-teachers.js?v=1');return facultyPage(staff);}, course: vCourse, lesson: vLesson, quiz: () => import('./learning-quiz.js?v=1').then(m=>m.quizView({S,F,db,eid,esc,parseQuiz,loadQuizAccess})), mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
 
 let renderTicket = 0;
 async function render() {
@@ -643,6 +654,10 @@ async function render() {
   if (ticket !== renderTicket || S.user?.uid !== guardedUid) return;
   if (renderingAdmin && auth.currentUser?.uid !== adminUid) return;
   const bk = (S.user && S.view !== 'auth' && S.view !== 'grades' && S.hist && S.hist.length) ? '<button class="sec back-nav" data-act="goback" style="width:100%;margin-bottom:8px">→ رجوع</button>' : '';
+  const flow=teacherFlow && !offlineFor() && !S.cached && isTeacher() && guardedUid===teacherFlow.uid ? teacherFlow : null;
+  const promptLesson=S.view==='editcourse' && S.p.newLesson===true;
+  const popupBody=flow&&!promptLesson?body:null;
+  if(popupBody!==null)body=dashboard.dashboardTop();
   $app.innerHTML = header() + bk + msgBox() + (offlineFor()?'':pendBanner()) + (S.user&&!S.cached&&!offlineFor()&&S.view==='home'&&!body.startsWith('<main class="bbb-home">')?offlineCard():'') + (S.user&&!S.cached&&['books','sums'].includes(S.view)&&(!offlineFor()||availableOffline(S.view))?librarySwitcher():'') + body + (offlineFor()&&S.user?'<nav><button data-act="nav" data-v="home" data-reset="1">الرئيسية</button><button data-act="nav" data-v="offline">دروسي أوفلاين</button><button data-act="nav" data-v="games">ألعاب</button><button data-act="logout">خروج</button></nav>':nav());
   void sharing.prepareLessonShare($app.querySelector('[data-act=shareLessonNow]'));
   mountTeacherRail($app);
@@ -661,6 +676,8 @@ async function render() {
   });
   window.scrollTo(0, 0);
   dashboard.onRendered();
+  if(popupBody!==null){const d=mountPopup($app,flow.key,popupBody,closeTeacherPopup);if(S.msg){const status=document.createElement('p');status.setAttribute('role','status');status.textContent=S.msg;d.children[1].prepend(status);}}
+  if(promptLesson){S.p.newLesson=false;newLessonEditor();}
 }
 
 async function loadQuizAccess(id,lid){
@@ -678,6 +695,10 @@ async function loadQuizAccess(id,lid){
 const ACT = {
   ...dashboard.actions,
   ...sharing.actions,
+  teacherPopup:async(d,el)=>{const key=d.key;if(!Object.hasOwn(shortcuts,key)||key==='services'||S.view!=='teach'||!el.isConnected)return;const uid=await teacherRoute('teach');if(!uid)return;teacherFlow={key,uid,hist:[...S.hist]};go(shortcuts[key][1],{},true);},
+  openLessonEditor:d=>{if(S.view==='editcourse'&&d.id===S.p.id)newLessonEditor();},
+  quizRemoveQuestion:(d,el)=>{if(el.form?.dataset.kind==='popup')el.closest('fieldset.dash-question')?.remove();else dashboard.actions.quizRemoveQuestion(d,el);},
+  lessonAddQuestion:(d,el)=>{const list=el.form?.querySelector('.dash-questions');if(list&&list.childElementCount<10)list.insertAdjacentHTML('beforeend',dashboard.quizQuestion());else if(list)keepError(el.form,'الحد الأقصى ١٠ أسئلة.');},
   teacherRailOpen:d=>{if(/^[A-Za-z0-9_-]{1,128}$/.test(d.id)) go('shareteacher',{id:d.id});},
   learningParent,
   openquiz: d => {if(!offlineFor()&&['lesson','sharedlesson'].includes(S.view)&&S.p.id===d.id&&S.p.lid===d.lid)go('quiz',{id:d.id,lid:d.lid});},
@@ -885,6 +906,8 @@ const FORMS = {
     } finally { S.signingUp = false; }
   },
   async newcourse(f) {
+    if(!await teacherRoute('teachernewcourse')||!f.isConnected)throw Error('سجّل دخولك كمدرس وحاول تاني.');
+    if(!GR[f.elements.section.value]?.[f.elements.grade.value])throw Error('اختار القسم والصف.');
     const stypes = [...f.querySelectorAll('[name=stypes]:checked')].map(x => x.value);
     const ref = await F.addDoc(F.collection(db, 'courses'), { title: f.elements.title.value.trim(), description: f.elements.description.value.trim(), level: f.elements.level.value, section: f.elements.section.value, grade: f.elements.grade.value, subject: 'english', teacherUid: S.user.uid, teacherName: S.profile.name, published: false, schoolTypes: stypes, createdAt: F.serverTimestamp() });
     go('editcourse', { id: ref.id });
@@ -903,8 +926,17 @@ const FORMS = {
   },
   async savelesson(f) {
     const cid = f.dataset.id, lid = f.dataset.lid;
-    const data = { title: f.elements.title.value.trim(), body: f.elements.body.value, videoUrl: f.elements.videoUrl.value.trim(), order: Number(f.elements.order.value) || 1, quizText: f.elements.quizText.value.trim(), unit: Number(f.elements.unit.value) || 0, unitTitle: f.elements.unitTitle.value.trim(), dialogue: f.elements.dialogue.value.trim() };
-    if (data.videoUrl && !safeUrl(data.videoUrl)) { say('لينك الفيديو لازم يبدأ بـ https'); return render(); }
+    const popup=f.dataset.kind==='popup';
+    const course=await ownedCourse(cid,lid?'editlesson':'editcourse');
+    if(!course||!f.isConnected||S.p.id!==cid||(lid&&S.p.lid!==lid))throw Error('الدرس مش متاح للحساب ده.');
+    const data = { title: f.elements.title.value.trim(), body: f.elements.body.value, videoUrl: f.elements.videoUrl.value.trim(), order: Number(f.elements.order.value) || 1, quizText: popup?quizText(f):f.elements.quizText.value.trim(), unit: Number(f.elements.unit.value) || 0, unitTitle: f.elements.unitTitle.value.trim(), dialogue: f.elements.dialogue.value.trim() };
+    if(!data.title)throw Error('اكتب عنوان الدرس.');
+    if(data.videoUrl&&!safeUrl(data.videoUrl))throw Error('لينك الفيديو لازم يبدأ بـ https');
+    if(popup){
+      const g=f.elements.lessonGrade.value,t=f.elements.lessonTerm.value,n=Number(f.elements.lessonNumber.value);
+      if((g&&!Object.hasOwn(GR[course.section]||{},g))||(!g&&Object.hasOwn(GR[course.section]||{},course.grade))||!['1','2','na'].includes(t)||!Number.isInteger(n)||n<1||n>999)throw Error('راجع الصف والترم ورقم الدرس.');
+      Object.assign(data,{subject:course.subject||'english',lessonGrade:g,lessonTerm:t,lessonNumber:n});
+    }
     if (lid) await F.updateDoc(F.doc(db, 'courses', cid, 'lessons', lid), data);
     else await F.addDoc(F.collection(db, 'courses', cid, 'lessons'), data);
     say('اتحفظ', true); go('editcourse', { id: cid }); S.msg = 'اتحفظ'; S.good = true; render();
@@ -915,7 +947,7 @@ document.addEventListener('submit', async e => {
   if (!f) return;
   e.preventDefault();
   const btn = f.querySelector('button[type=submit]'); if (btn) btn.disabled = true;
-  try { await FORMS[f.dataset.form](f); } catch (er) { console.error(er); say(errText(er)); await render(); }
+  try { await FORMS[f.dataset.form](f); } catch (er) { console.error(er); if(f.closest('dialog.bbb-teach-popup'))keepError(f,errText(er));else{say(errText(er));await render();} }
   if (btn) btn.disabled = false;
 });
 
@@ -944,7 +976,7 @@ F.onAuthStateChanged(auth, async u => {
     try { localStorage.removeItem(CK); } catch (e) {}
     clearHomeCopy();
     if(S.user?.uid)await Promise.all([offline.clear(S.user.uid).catch(()=>{}),coursePacks.clear(S.user.uid).catch(()=>{}),localPdf.clear(S.user.uid).catch(()=>{})]);
-    S.user = null; S.cached = false; S.profile = null; S.admin = false; S.ex=null; S.view = 'auth'; S.hist = []; S.p = {};
+    teacherFlow=null; S.user = null; S.cached = false; S.profile = null; S.admin = false; S.ex=null; S.view = 'auth'; S.hist = []; S.p = {};
     if (!S.sharePending) S.sharePending = readShareAddress(location.href);
     await render();
   }
@@ -959,8 +991,8 @@ document.addEventListener('input', e => {
   const t = S.q.trim().toLowerCase();
   document.querySelectorAll('#clist .card').forEach(c => { c.style.display = !t || c.dataset.text.includes(t) ? '' : 'none'; });
 });
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.installPrompt = e; if (S.user) render(); });
-window.addEventListener('appinstalled', () => { S.installPrompt = null; if (S.user) render(); });
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.installPrompt = e; if (S.user&&!document.querySelector('dialog[open]')) render(); });
+window.addEventListener('appinstalled', () => { S.installPrompt = null; if (S.user&&!document.querySelector('dialog[open]')) render(); });
 document.addEventListener('change', e => {
   dashboard.onChange(e);
   if (e.target.name !== 'section') return;

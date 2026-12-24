@@ -1,4 +1,4 @@
-export async function myCoursesView({S,F,db,auth,colSnap,lessonsOf,eid,savedHtml,dashboard,esc,sharing,saveMineCopy,maySnapshot}) {
+export async function myCoursesView({S,F,db,auth,colSnap,lessonsOf,eid,savedHtml,dashboard,esc,sharing,saveMineCopy,maySnapshot,onlyMine=false}) {
   const uid=S.user.uid,params=S.p;
   const scoped=maySnapshot&&!S.cached&&!S.admin&&auth.currentUser?.uid===uid&&S.profile?.role==='student';
   const current=()=>S.view==='mine'&&S.p===params&&S.user?.uid===uid&&auth.currentUser?.uid===uid;
@@ -25,5 +25,5 @@ export async function myCoursesView({S,F,db,auth,colSnap,lessonsOf,eid,savedHtml
     saveMineCopy(uid,{courses:courses.slice(0,60),saved,partial:courses.length>60});
   }
   const empty=!ens.length?'<div class="card mut">لسه ما اشتركتش في كورس. من تاب "الكورسات" اختار كورس واشترك مجاناً.</div>':'<div class="card mut">الكورسات اللي اشتركت فيها مش متاحة دلوقتي.</div>';
-  return savedHtml()+dashboard.manageLink()+'<h2>كورساتي</h2>'+(rows.join('')||empty);
+  return (onlyMine?"":savedHtml()+dashboard.manageLink())+'<h2>كورساتي</h2>'+(rows.join('')||empty);
 }
