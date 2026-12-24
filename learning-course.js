@@ -1,3 +1,4 @@
+import {courseStaff} from './course-subjects.js?v=1';
 import { SERIES } from "./series.js";
 export async function courseView(shared,{S,F,db,eid,lessonsOf,syncEnroll,esc,LV,ST,dashboard,sharing,resourceCard,mySt,readerRecap,auth,lessonRows,courseSaveCard}) {
   const cid = S.p.id;
@@ -13,13 +14,14 @@ export async function courseView(shared,{S,F,db,eid,lessonsOf,syncEnroll,esc,LV,
   const [lessons,enrollment,pr] = await Promise.all([lessonsOf(cid),F.getDoc(F.doc(db,'enrollments',eid(cid))),F.getDoc(F.doc(db,'progress',eid(cid)))]);
   const en=enrollment.exists();
   const done = pr.exists() ? (pr.data().done || []) : [];
+  const staff = courseStaff(c),follow = dashboard.followControl(c);
   const owner = c.teacherUid === S.user.uid;
   const pct = lessons.length ? Math.round(100 * done.filter(d => lessons.some(l => l.id === d)).length / lessons.length) : 0;
   const episodePosters = new Map(SERIES.flatMap(series => series.episodes.filter(e => e.openCourse && e.cid === cid && e.poster).map(e => [e.lid, e.poster])));
   if (en && enrollment.data()?.teacherUid !== c.teacherUid) await syncEnroll(cid, done);
   return `<div class="card"><h2 style="margin-top:0">${esc(c.title)}<span class="tag">${LV[c.level] || ''}</span></h2>
-    <div class="body">${esc(c.description)}</div>${typeof c.teacherName==='string'&&c.teacherName.trim()?`<div class="mut" data-course-teacher-name><bdi>${esc(c.teacherName.trim())}</bdi></div>`:''}${c.published?'':'<div class="mut">مسودة، مش ظاهر للطلاب</div>'}
-    ${dashboard.followControl(c)} ${sharing.courseButton(c)}
+    <div class="body">${esc(c.description)}</div>${staff?`<div class="mut" data-course-teacher-name><a href="?open=faculty&amp;staff=${staff.id}">${staff.name}</a> · شخصية تعليمية</div>`:typeof c.teacherName==='string'&&c.teacherName.trim()?`<div class="mut" data-course-teacher-name><bdi>${esc(c.teacherName.trim())}</bdi></div>`:''}${c.published?'':'<div class="mut">مسودة، مش ظاهر للطلاب</div>'}
+    ${staff&&follow?'<p class="mut">المتابعة بتكون لحساب المدرّس المالك للكورس.</p>':''}${follow} ${sharing.courseButton(c)}
     ${en ? `<div class="bar"><i style="width:${pct}%"></i></div><div class="mut">خلصت ${done.filter(d => lessons.some(l => l.id === d)).length} من ${lessons.length} (${pct}%)</div>${pct === 100 ? `<button class="ok" data-act="cert" data-id="${esc(cid)}" style="margin-top:8px">شهادة الإتمام</button>` : ''}` :
       `<button class="ok" data-act="enroll" data-id="${esc(cid)}" style="margin-top:8px">اشترك مجاناً</button>`}</div>
     ${await courseSaveCard(c,en,shared)}${resourceCard(c, mySt())}${readerRecap(c,lessons,en&&!S.cached&&auth.currentUser?.uid===S.user?.uid)}<h3>الدروس</h3>` +
