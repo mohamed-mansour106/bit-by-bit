@@ -1,4 +1,4 @@
-import {SERIES} from './series.js';
+import {SERIES} from './series.js?v=maple-e03-1';
 export function episodeView(id,num,esc,offline){
   const sr=SERIES.find(x=>x.id===id), e=sr?.episodes.find(x=>String(x.n)===num&&!!(x.mp4||x.yt));
   const back=`<button type="button" class="sec back-nav" data-act="${sr?'series':'nav'}" data-id="${esc(id)}" data-v="series">${sr?'كل الحلقات':'كل المسلسلات'}</button>`;
