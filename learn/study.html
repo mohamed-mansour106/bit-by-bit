@@ -1,0 +1,35 @@
+<!doctype html><html lang="ar-EG" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="bbb-offline-launch" content="0"><meta name="robots" content="noindex,nofollow"><title>تقويم المذاكرة | Bit by Bit</title><link rel="stylesheet" href="study/style.css?v=1"></head><body>
+<header class="bar"><div class="brand"><img src="study/logo.webp" alt="" width="40" height="40"><div><b dir="ltr">Bit by Bit</b><small>المساحة التعليمية</small></div></div><span class="badge" id="linkState">تقويم الطالب</span></header>
+<main>
+<section id="gate" class="panel" aria-live="polite"><h1>تقويم المذاكرة</h1><p id="gateStatus">بنفتح بروفايل الطالب…</p><a class="back" href="mine.html">رجوع لبروفايل «أنا طالب»</a></section>
+<section id="study" hidden>
+<a href="mine.html" class="back">‹ رجوع لبروفايل «أنا طالب»</a>
+<div class="hero"><div class="eyebrow">خطة الترم</div><h1>تقويم المذاكرة</h1><p>اختار الدروس ومواعيدك، وسيب وقت للمراجعة وحل نماذج قبل الامتحان.</p><div class="heroFoot"><span class="badge">حفظ على الجهاز</span><span class="badge">للطلاب</span></div></div>
+<div id="layout"><div>
+<details class="panel" id="setup"><summary>إعدادات خطة المذاكرة</summary>
+ <form id="settings">
+  <div class="twocol"><label>المرحلة<select id="section"></select></label><label>الصف<select id="grade"></select></label></div><div class="twocol"><label>الترم<select id="term"><option value="1">الترم الأول</option><option value="2">الترم الثاني</option></select></label><button type="button" class="outline" id="loadCourses">اعرض الكورسات</button></div>
+  <fieldset><legend>المواد والمدرسين</legend><div id="subjects"></div><small>اختار كورس من مدرس لكل مادة. تسجيلك في الكورس بيتم من صفحته، مش من التقويم.</small></fieldset>
+  <div class="twocol"><label>أول يوم مذاكرة<input type="date" id="start" required></label><label>تاريخ الامتحان النهائي<input type="date" id="exam" required></label></div>
+  <label class="switch"><input type="checkbox" id="individual"> اختار تاريخ امتحان لكل مادة</label><div id="examDates" class="twocol" hidden></div>
+  <fieldset><legend>أيام المذاكرة</legend><div id="days" class="days"></div></fieldset>
+  <div class="twocol"><label>ابدأ الساعة<input type="time" id="time" required></label><label>الوقت المتاح في اليوم<select id="daily"><option value="30">٣٠ دقيقة</option><option value="45">٤٥ دقيقة</option><option value="60">ساعة</option><option value="75">ساعة وربع</option><option value="90">ساعة ونص</option><option value="120">ساعتين</option><option value="180">٣ ساعات</option></select></label></div>
+  <label>التوقيت<select id="tz"><option value="Africa/Cairo">القاهرة</option><option value="Asia/Dubai">دبي</option><option value="Europe/Luxembourg">لوكسمبورغ</option></select></label>
+  <button type="submit" class="primary">كوّن خطة المذاكرة</button>
+ </form>
+</details>
+<div id="notice" class="panel notice" role="status" hidden></div>
+<div id="progress" class="stats"></div><div id="sources" class="panel" hidden></div>
+</div><div>
+<section class="panel agenda" id="agenda" hidden aria-labelledby="agendaTitle">
+ <div class="panelTitle"><div><span class="eyebrow">مواعيدك</span><h2 id="agendaTitle">خطة الأسبوع</h2></div><button id="replan" class="outline" type="button">رتّب اللي باقي</button></div>
+ <div class="navweek"><button id="prev" type="button" aria-label="الأسبوع السابق">›</button><b id="range"></b><button id="next" type="button" aria-label="الأسبوع التالي">‹</button></div>
+ <div class="week" id="week" aria-label="أيام الأسبوع"></div>
+ <div id="sessions"></div><details id="completed" class="completed" hidden><summary>اللي خلصته</summary><div id="completedItems"></div></details>
+</section>
+<section class="panel export" id="exports" hidden><span class="eyebrow">اختياري</span><h2>تذكير على الموبايل</h2><p>نزّل ملف المواعيد وافتحه في تقويم تليفونك. الملف بيستخدم عنوان عام من غير أسماء المواد أو المدرسين. التذكير حسب تطبيق التقويم وإعداداته، ومش رسالة من Bit by Bit.</p><label class="switch"><input type="checkbox" id="alarm" checked> ضيف تنبيه قبل الميعاد بـ١٠ دقايق</label><button id="export" type="button" class="outline">نزّل المواعيد للتقويم</button><small id="exportStatus" aria-live="polite"></small></section>
+</div></div>
+</section>
+</main>
+<footer>Bit by Bit · الخطة محفوظة على الجهاز ده، مش على كل أجهزتك. فتح المحتوى نفسه حسب توفره أونلاين أو حفظه مسبقًا.</footer>
+<script type="module" src="study/main.mjs?v=1"></script></body></html>
