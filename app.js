@@ -11,7 +11,7 @@ import { makeSharing, readShareAddress, shareAddress, updateShareAddress } from 
 import { walkthroughCard } from './home-walkthrough.js';
 import * as F from './fb.js?v=school-plus-directory-1';
 import { LOGO } from './logo.js';
-import {independentEntry} from './independent-entry.js?v=2';
+import {independentEntry} from './independent-entry.js?v=3';
 const examModule=()=>import('./exam.js?v=learning-pilot-7');
 const gamesModule=()=>import('./games.js?v=learning-pilot-3');
 import { buildTeacherDashboard, safeStudentName, wallTime } from './teacher-dashboard.js?v=real-teachers-1';
