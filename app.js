@@ -1,3 +1,4 @@
+import {servicesCards} from './services-cards.js?v=1';
 import {SUBJECTS as SUBJ,EDITORIAL_UID,knownSubject,cachedSubject,byline,courseStaff,subjectFields,refreshStaff,supportsStaff} from './course-subjects.js?v=1';
 import {realTeachers,teacherDirectoryName} from './real-teachers.js?v=directory-3d-1';
 import {facultyDirectoryButton,homeFacultyFallback,facultyMatch} from './home-faculty-row.js?v=4';
@@ -666,7 +667,7 @@ async function offlineView(){
 }
 
 const dashboard = buildTeacherDashboard({ F, S, esc, go, say, render });
-const schoolFeatures=()=>offlineFor()?'':`<section class="card bbb-school-features" aria-label="الفصول ومواعيد الحصص"><h3>الفصول والحصص المباشرة</h3><div class="row"><button type="button" class="sec" data-act="nav" data-v="classrooms">فصولي</button><button type="button" class="sec" data-act="nav" data-v="${isTeacher()?'teacherappointments':'appointments'}">${isTeacher()?'مواعيد حصصي':'مواعيد الحصص'}</button></div></section>`;
+const schoolFeatures=()=>offlineFor()?'':`<section class="card bbb-school-features" aria-label="الفصول ومواعيد الحصص"><h3>الفصول والحصص المباشرة</h3><div class="row"><button type="button" class="sec" data-act="nav" data-v="classrooms">فصولي</button><button type="button" class="sec" data-act="nav" data-v="${isTeacher()?'teacherappointments':'appointments'}">${isTeacher()?'مواعيد حصصي':'مواعيد الحصص'}</button></div></section>`+(!S.cached&&S.user?.uid&&auth.currentUser?.uid===S.user.uid?servicesCards(S.view):'');
 const sharing = makeSharing({ F, S, esc, go, dashboard });
 async function courseSaveCard(course,enrolled,shared){
   if(shared||!course.published||!enrolled||offlineFor()||!offlineUid()||S.admin||S.profile?.role!=='student'||!sharing.schoolAllowed(course))return '';
