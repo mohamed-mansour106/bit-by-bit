@@ -534,7 +534,7 @@ async function vHome() {
   return (await import('./learning-list.js?v=subject-picker-1')).courseListView({S,vis,SEC,GR,LV,SUBJ,esc,top,q,card});
 }
 
-const vCourse=(shared=false)=>import('./learning-course.js?v=2').then(m=>m.courseView(shared,{S,F,db,eid,lessonsOf,syncEnroll,esc,LV,ST,dashboard,sharing,resourceCard,mySt,readerRecap,auth,lessonRows,courseSaveCard}));
+const vCourse=(shared=false)=>import('./learning-course.js?v=teacher-name-1').then(m=>m.courseView(shared,{S,F,db,eid,lessonsOf,syncEnroll,esc,LV,ST,dashboard,sharing,resourceCard,mySt,readerRecap,auth,lessonRows,courseSaveCard}));
 
 // Lesson comments (shared markup). Used by app.js; mock page uses the same function.
 function cmTime(ms) { const d = new Date(ms); const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; }
