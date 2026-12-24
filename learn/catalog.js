@@ -1,4 +1,4 @@
-import {start} from './start.js?v=independent-1';
+import {start} from './start.js?v=motion-1';
 import {esc,F,db,SEC,GR,LV,colSnap,lessonsOf,schoolAllowed,isOffline,readCopy,saveHome,listScaffold,star} from './shared.js?v=independent-1';
 import {SUBJECTS as SUBJ,courseStaff,byline} from '../course-subjects.js?v=1';
 import {facultyMatch} from '../home-faculty-row.js?v=4';
