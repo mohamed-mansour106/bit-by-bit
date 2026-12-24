@@ -566,8 +566,8 @@ async function ownedCourse(cid,view){
     return auth.currentUser?.uid===uid&&S.user?.uid===uid&&S.p===args&&S.view===view&&c.data()?.teacherUid===uid?c.data():null;
   }catch(e){if(e.code==='permission-denied'||e.code==='unauthenticated')return null;throw e;}
 }
-const vTeach=()=>import('./learning-teach.js?v=school-plus-directory-1').then(async m=>(await m.vTeach({S,F,db,colSnap,dashboard,sharing,esc,LV,teacherRoute,schoolFeatures})));
-const vNewCourse=async()=>await teacherRoute('teachernewcourse')?(await import('./learning-teach.js?v=school-plus-directory-1')).newCourseView({secOpts,grOpts,stChecks}):'';
+const vTeach=()=>import('./learning-teach.js?v=account-profile-2').then(async m=>(await m.vTeach({S,F,db,colSnap,dashboard,sharing,esc,LV,teacherRoute,schoolFeatures})));
+const vNewCourse=async()=>await teacherRoute('teachernewcourse')?(await import('./learning-teach.js?v=account-profile-2')).newCourseView({secOpts,grOpts,stChecks}):'';
 const vEdit=()=>import('./learning-edit-course.js?v=course-term-2').then(m=>m.vEdit({S,F,db,lessonsOf,sharing,esc,secOpts,grOpts,stChecks,ownedCourse,GR,SUBJ}));
 const vEditLesson=()=>import('./learning-edit-lesson.js?v=1').then(m=>m.vEditLesson({S,F,db,esc,ownedCourse}));
 const vAdmin=()=>import('./learning-admin.js?v=1').then(m=>m.vAdmin({S,F,db,auth,dashboard,esc}));
@@ -681,7 +681,7 @@ async function refreshCoursePacks(){
   const sync={uid:u};packSync=sync;sync.task=(async()=>{try{const rows=await coursePacks.list();for(const row of rows){if(!navigator.onLine||offlineUid()!==u)break;await fetchCoursePack(row.cid,{existing:true});}if(rows.length&&!offlineFor()&&offlineUid()===u&&['course','offline'].includes(S.view))await render();}finally{if(packSync===sync)packSync=null;}})().catch(()=>{});return sync.task;
 }
 
-const vMine=()=>import('./learning-mine.js?v=school-plus-directory-1').then(m=>m.myCoursesView({S,F,db,auth,colSnap,lessonsOf,eid,savedHtml,dashboard,esc,sharing,saveMineCopy,maySnapshot:!offlineFor(),onlyMine:teacherFlow?.key==='mine',schoolFeatures}));
+const vMine=()=>import('./learning-mine.js?v=account-profile-2').then(m=>m.myCoursesView({S,F,db,auth,colSnap,lessonsOf,eid,savedHtml,dashboard,esc,sharing,saveMineCopy,maySnapshot:!offlineFor(),onlyMine:teacherFlow?.key==='mine',schoolFeatures}));
 const libraryStage=()=>S.view==='books'?S.bk:S.sm;
 const libraryLanding=()=>`<main class="bbb-home" data-library-stages><section aria-labelledby="bbb-library-title"><div class="bbb-home-heading"><h2 id="bbb-library-title">الكتب والملخصات</h2><small>اختار المرحلة التعليمية</small></div><div class="bbb-home-stages">${homeStages.map(([id,title,sub],i)=>`<button type="button" class="bbb-home-stage" data-act="libraryStage" data-v="${id}"><b>${title}</b><small>${sub}</small>${homeArt(i)}</button>`).join('')}</div></section></main>`;
 const libraryCrumb=stage=>`<div class="bbb-grade-title" data-library-stage="${stage}"><button type="button" data-act="libraryLanding" aria-label="رجوع للمراحل التعليمية">→</button><strong>${SEC[stage]}</strong></div>`;
@@ -998,6 +998,7 @@ document.addEventListener('click', async e => {
 });
 
 const FORMS = {
+  accountProfile: f=>import('./teacher-account-profile.js?v=1').then(m=>m.saveAccountProfile(f,{F,auth,db,S,say,render})),
   ...dashboard.forms,
   classroomContent:f=>classrooms().then(m=>m.content.submit(f)),
   makeClassroom:f=>S.view==='classrooms'?classrooms().then(m=>m.submit(f,'create')):null,

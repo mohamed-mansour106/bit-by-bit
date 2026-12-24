@@ -1,3 +1,4 @@
+import {accountProfileCard} from './teacher-account-profile.js?v=1';
 export async function myCoursesView({S,F,db,auth,colSnap,lessonsOf,eid,savedHtml,dashboard,esc,sharing,saveMineCopy,maySnapshot,onlyMine=false,schoolFeatures}) {
   const uid=S.user.uid,params=S.p;
   const scoped=maySnapshot&&!S.cached&&!S.admin&&auth.currentUser?.uid===uid&&S.profile?.role==='student';
@@ -25,5 +26,5 @@ export async function myCoursesView({S,F,db,auth,colSnap,lessonsOf,eid,savedHtml
     saveMineCopy(uid,{courses:courses.slice(0,60),saved,partial:courses.length>60});
   }
   const empty=!ens.length?'<div class="card mut">لسه ما اشتركتش في كورس. من تاب "الكورسات" اختار كورس واشترك مجاناً.</div>':'<div class="card mut">الكورسات اللي اشتركت فيها مش متاحة دلوقتي.</div>';
-  return (onlyMine?"":(schoolFeatures?.()||'')+savedHtml()+dashboard.manageLink())+'<h2>كورساتي</h2>'+(rows.join('')||empty);
+  return (scoped&&current()&&self?.role==='student'?accountProfileCard({S,esc}):'')+(onlyMine?"":(schoolFeatures?.()||'')+savedHtml()+dashboard.manageLink())+'<h2>كورساتي</h2>'+(rows.join('')||empty);
 }
