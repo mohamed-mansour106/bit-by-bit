@@ -399,7 +399,8 @@ function vAuth() {
   const su = S.authTab === 'signup';
   const shareHint = S.sharePending ? `<div class="card"><b>${S.sharePending.view==='sharedlesson'?'درس متشارك معاك':S.sharePending.view==='sharedcourse'?'كورس متشارك معاك':'صفحة مدرس متشاركة معاك'}</b><div class="mut">سجّل دخول أو اعمل حساب عشان تفتح اللينك.</div></div>` : '';
   const welcome = S.sharePending ? '' : `<section class="card bbb-auth-art"><div><b>خطوة صغيرة كل يوم</b><div class="mut">اتفرّج على درس، جرّب اختبار، وكمّل من مكانك.</div></div>${homeArt(0,true)}</section>`;
-  return shareHint + welcome + (!S.sharePending && !su ? lessonSampler() : '') + `<div class="card"><div class="row"><button class="${su ? 'sec' : ''}" data-act="tab" data-v="login">دخول</button><button class="${su ? '' : 'sec'}" data-act="tab" data-v="signup">حساب جديد</button></div>
+  const landingIntro=!S.sharePending&&!readLearningAddress()&&!readGradeAddress()?(document.getElementById('bbb-public-intro')?.innerHTML||''):'';
+  return shareHint + landingIntro + welcome + (!S.sharePending && !su ? lessonSampler() : '') + `<div class="card"><div class="row"><button class="${su ? 'sec' : ''}" data-act="tab" data-v="login">دخول</button><button class="${su ? '' : 'sec'}" data-act="tab" data-v="signup">حساب جديد</button></div>
   <form data-form="${su ? 'signup' : 'login'}" style="margin-top:10px">
     ${su ? '<label>الاسم</label><input name="name" required maxlength="60" autocomplete="name">' : ''}
     <label>الإيميل</label><input name="email" type="email" required autocomplete="email" dir="ltr">
