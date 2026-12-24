@@ -1,5 +1,6 @@
 // Teacher dashboard. Production data is handled by the app's existing Firebase connection.
-const TEACHER = new Set(['teach','stats','editcourse','editlesson','teacherlesson','teacherquiz','teacherfollowers','teacherlive']);
+import {shortcuts} from './teacher-popups.js?v=1';
+const TEACHER = new Set(['teach','stats','teachernewcourse','teachersaved','editcourse','editlesson','teacherlesson','teacherquiz','teacherfollowers','teacherlive']);
 const ZONES = { 'Africa/Cairo': 'مصر (القاهرة)', 'Asia/Dubai': 'الإمارات (دبي)' };
 const SERVICES = { ad: 'طلب إعلان', design: 'تصميم', books: 'تظبيط كتب وملخصات' };
 const STATUS = { pending: 'بانتظار مراجعة الإدارة', approved: 'اتوافق على الطلب مبدئيًا', declined: 'الطلب ما اتوافقش عليه', reviewed: 'الإدارة راجعت الطلب' };
@@ -86,7 +87,7 @@ export function buildTeacherDashboard({F,S,esc,go,say,render}) {
   }
   const manageLink = () => S.profile ? `<div class="card">${nav('studentfollows','المدرسون اللي بتتابعهم')}</div>` : '';
   const adminLink = () => nav('teacherrequestreview','طلبات اللايف وخدمات المدرسين','ok');
-  const dashboardTop = () => `<h2>لوحة المدرس</h2><div class="dash-shortcuts"><button type="button" data-act="teacherNewCourse">إضافة كورس</button>${nav('teacherlesson','إضافة درس')}${nav('teacherquiz','إضافة اختبار')}${nav('teacherfollowers','الطلبة المتابعون')}${nav('teacherlive','طلب كورس لايف')}${nav('stats','متابعة الطلبة المسجلين')}<button type="button" class="sec" data-act="teacherServices">خدمات المدرسين</button></div>`;
+  const dashboardTop = () => `<h2>لوحة المدرس</h2><div class="dash-shortcuts">${Object.entries(shortcuts).map(([k,[label]])=>`<button type="button" class="${k==='teachernewcourse'?'':'sec'}" data-act="${k==='services'?'teacherServices':'teacherPopup'}" data-key="${k}" aria-haspopup="dialog">${label}</button>`).join('')}</div>`;
   function dialog(title,body) {
     activeDialog?.remove();
     const d=document.createElement('dialog'); d.className='dash-dialog'; d.setAttribute('aria-label',title);
@@ -118,7 +119,6 @@ export function buildTeacherDashboard({F,S,esc,go,say,render}) {
   const keepForm = fn => async f => { try { await fn(f); } catch(e) { note(f,e.code ? 'التغيير ما اتحفظش. اتأكد من الاتصال والصلاحية وجرب تاني.' : e.message); } };
   const formNote = '<p class="dash-note dash-form-note" role="alert" hidden></p>';
   const actions = {
-    teacherNewCourse() { document.querySelector('[data-form=newcourse] input[name=title]')?.focus(); },
     teacherCloseDialog() { activeDialog?.close(); },
     async followOpen(d) {
       const uid=await getStudent(); if(!uid) return;
@@ -202,7 +202,6 @@ export function buildTeacherDashboard({F,S,esc,go,say,render}) {
   }
   function onRendered() {
     void hydrateFollow(document.querySelector('[data-follow-teacher]'));
-    if(S.view==='editcourse' && S.p.newLesson) document.querySelector('[data-form=savelesson][data-lid=""] input[name=title]')?.focus();
   }
-  return {views,actions,forms,adminLink,manageLink,followControl,dashboardTop,onChange,onRendered,teacherOnly:v=>TEACHER.has(v),formNote};
+  return {views,actions,forms,quizQuestion,adminLink,manageLink,followControl,dashboardTop,onChange,onRendered,teacherOnly:v=>TEACHER.has(v),formNote};
 }
