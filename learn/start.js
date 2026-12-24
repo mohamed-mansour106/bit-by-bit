@@ -2,12 +2,12 @@ import {F,auth,db,esc,header,nav,pendBanner,learn,legacy,parseList,isOffline,sam
 const renderError='حصلت مشكلة في التحميل. جرّب تاني أو افتح النسخة الحالية.';
 const validId=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(x);
 export function start(view,create){
- const $app=document.querySelector('#app'), here=new URL(location.href),filters=view==='list'?parseList(here):{section:'all',grade:'all',subject:'all'};
+ const $app=document.querySelector('#app'), boot=$app.querySelector('[data-learn-loading]')?.cloneNode(true), here=new URL(location.href),filters=view==='list'?parseList(here):{section:'all',grade:'all',subject:'all'};
  const S={user:null,profile:null,admin:false,view,p:{},...filters,filter:'all',teacher:'all',fo:{},q:'',msg:'',good:false};
  let ticket=0,sessionTicket=0,first=true,closed=false,waiting=false;
  let motionPromise;
  const motion=()=>motionPromise??=import('../learning-motion.js?v=1').catch(()=>null);
- function pending(view,current){let alive=true,stop=()=>{};const offline=isOffline();void motion().then(m=>{if(m&&alive&&current())stop=m.begin(offline?'cache':view,{offline,current});});return()=>{alive=false;stop();};}
+ function pending(view,current){if($app.querySelector('[data-learn-loading]'))return()=>{};let alive=true,stop=()=>{};const offline=isOffline();void motion().then(m=>{if(m&&alive&&current())stop=m.begin(offline?'cache':view,{offline,current});});return()=>{alive=false;stop();};}
  const page=create(S),move=u=>{if(u.href!==location.href)location.assign(u.href);};
  const returnUrl=()=>legacy(view==='home'||!filters?null:view,{classic:'1',...(view==='list'&&filters?{level:S.section,grade:S.grade==='all'?null:S.grade,subject:S.subject==='all'?null:S.subject}:{})});
  const fallback=()=>`<a class="sec sm" data-classic-fallback href="${esc(returnUrl())}">افتح النسخة الحالية</a>`;
@@ -34,7 +34,8 @@ export function start(view,create){
  const deadline=setTimeout(()=>{if(!S.user&&!closed&&$app.querySelector('[data-session-loading]'))$app.innerHTML=recovery();},8500);
  async function session(u){
    closed=false;const seq=++sessionTicket;ticket++;page.reset?.();S.user=null;S.profile=null;S.admin=false;S.p={};S.msg='';
-   $app.innerHTML='<p class="card mut" role="status" data-session-loading>جاري التحميل…</p>'+fallback();
+   if(boot){const loading=$app.querySelector('[data-learn-loading]')||boot.cloneNode(true);loading.dataset.sessionLoading='';loading.querySelector('[data-classic-fallback]').href=returnUrl().href;if(!loading.isConnected)$app.replaceChildren(loading);}
+   else $app.innerHTML='<p class="card mut" role="status" data-session-loading>جاري التحميل…</p>'+fallback();
    if(!u){if(motionPromise)void motionPromise.then(m=>m?.stop());clearTimeout(deadline);clearCopies();try{localStorage.removeItem(PID);}catch{}$app.innerHTML=guest();return;}
    let last=null;try{last=JSON.parse(localStorage.getItem(PID)||localStorage.getItem(CK)||'null');}catch{}
    if(last?.uid&&last.uid!==u.uid)clearCopies();

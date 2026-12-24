@@ -737,7 +737,7 @@ async function facultyCourses(staff){
 }
 const VIEWS = { ...dashboard.views, classrooms:()=>classrooms().then(m=>m.view()), appointments:()=>appointments().then(m=>m.student()), teacherappointments:()=>appointments().then(m=>m.teacherView(S.p)), classhistory:classHistory, teachernewcourse:vNewCourse, teachersaved:()=>savedHtml(), offline: offlineShelfView, offlineLesson: () => offlineFor()?offline.page(S.p.id,S.p.lid,dlgHtml):'<div class="card mut">بنتأكد إن الدرس متاح لحسابك…</div>', shareteacher: sharing.profile, sharedcourse: () => vCourse(true), sharedlesson: () => vLesson(true), exam: async () => (await examModule()).examView(S,esc,offlineFor()), games: async () => (await gamesModule()).vGames(S), game: async () => {const p=S.p;const [core,view]=await Promise.all([gamesModule(),import('./learning-game.js?v=1')]);if(S.view!=='game'||S.p!==p)return '';core.openGame(p,{S,go,render,markStudyDay});return view.vGame(S);}, series: vSeries, episode:vEpisode, sums: vSums, books: vBooks, stats: vStats, cert: vCert, home: vHome, list: vHome, grades: vGrades, subjects:vSubjects, faculty: async()=>{const staff=S.p.staff;const [{facultyPage},salma,real,assigned]=await Promise.all([import('./virtual-teachers.js?v=staff-courses-1'),staff==='salma'&&!offlineFor()?salmaProfile().then(m=>m.view()):null,!staff?directory.directory():null,staff?facultyCourses(staff):null]);return facultyPage(staff,salma||{},real||{},assigned,esc);}, studentfollows:async()=>{const [f,m]=await Promise.allSettled([dashboard.views.studentfollows(),salmaProfile().then(m=>m.manage())]);return (f.status==='fulfilled'?f.value:'<h2>المدرسون اللي بتتابعهم</h2><p class="card mut">متابعة حسابات المدرسين مش متاحة دلوقتي.</p>')+(m.status==='fulfilled'?m.value:'');}, course: vCourse, lesson: vLesson, quiz: () => import('./learning-quiz.js?v=1').then(m=>m.quizView({S,F,db,eid,esc,parseQuiz,loadQuizAccess})), mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
 
-let renderTicket = 0;
+let renderTicket = 0, displayedView;
 let motionModule;
 const motion=()=>motionModule??=import('./learning-motion.js?v=1').catch(()=>null);
 function signedInMotion(view,current){
@@ -758,7 +758,9 @@ async function render({finishRestore=false} = {}) {
   let body,renderFailed=false;
   const stillCurrent=()=>ticket===renderTicket&&guardedUid===S.user?.uid&&!!guardedUid&&guardedUid===auth.currentUser?.uid;
   const view=S.view, viewKey=JSON.stringify([view,S.p?.id||null,S.p?.lid||null,S.p?.staff||null,S.section,S.grade,S.subject]);
-  const stopMotion=signedInMotion(view,stillCurrent);
+  const classEntry=view==='classrooms'&&!offlineFor()&&S.user&&stillCurrent()&&(finishRestore||displayedView!=='classrooms');
+  const classWait=classEntry?setTimeout(()=>{if(stillCurrent())showClassesLoading();},120):null;
+  const stopMotion=classEntry?()=>clearTimeout(classWait):signedInMotion(view,stillCurrent);
   try {
     if (!S.user) body = offlineFor()?'<section class="card" data-offline-guest><h2>إنت أوفلاين</h2><p>التطبيق فتح من غير نت. محتاج اتصال عشان تسجّل الدخول لأول مرة أو تفتح كورسات جديدة.</p><button type="button" data-act="retryOnline">جرّب تاني</button></section>':vAuth();
     else if (offlineFor() && S.view==='home') body=offlineHome(readHomeCopy(guardedUid));
@@ -782,6 +784,7 @@ async function render({finishRestore=false} = {}) {
   const promptLesson=S.view==='editcourse' && S.p.newLesson===true;
   const popupBody=flow&&!promptLesson?body:null;
   if(popupBody!==null)body=dashboard.dashboardTop();
+  displayedView=view;
   $app.innerHTML = header() + bk + msgBox() + (offlineFor()?'':pendBanner()) + (S.user&&!S.cached&&!offlineFor()&&S.view==='home'&&!body.startsWith('<main class="bbb-home">')?offlineCard():'') + (S.user&&!S.cached&&['books','sums'].includes(S.view)&&libraryStage()&&(!offlineFor()||availableOffline(S.view))?librarySwitcher():'') + body + nav(offlineFor());
   if(stillCurrent()&&!S.cached&&!flow&&!promptLesson)void motion().then(m=>{if(m&&stillCurrent())m.settle($app,viewKey,{error:renderFailed});});
   const liveForm=$app.querySelector('[data-live-editor]');if(S.view==='teacherappointments'&&liveForm&&!teacherFlow)installPickers(liveForm);
@@ -1151,7 +1154,23 @@ try{previousLocalUid=JSON.parse(localStorage.getItem(CK)||'null')?.uid;}catch{}
 S.sharePending = readShareAddress(location.href);
 let splashDone=false,restoringSession=true,authGeneration=0;
 const hideSplash=()=>{if(splashDone)return;splashDone=true;const sp=document.getElementById('splash');if(!sp)return;sp.classList.add('hide');setTimeout(()=>sp.remove(),220);};
+function showClassesLoading(state='pending'){
+  let page=$app.querySelector('[data-classes-loading]');
+  const template=document.getElementById('bbb-classes-loading');
+  if(!page&&template){
+    $app.replaceChildren(template.content.cloneNode(true));
+    page=$app.querySelector('[data-classes-loading]');
+    setTimeout(()=>{if(page?.isConnected)page.querySelector('[data-class-load-retry]').hidden=false;},12000);
+  }
+  if(state==='error'&&page){
+    page.dataset.classLoadState='error';
+    page.querySelector('[data-class-load-status]').textContent='الفصول ما اتحمّلتش. جرّب تاني.';
+    page.querySelector('[data-class-load-retry]').hidden=false;
+  }
+  hideSplash();
+}
 function showRestoreHome(state='pending'){
+  if(!offlineFor()&&readLearningAddress()?.view==='classrooms'){showClassesLoading(state);return;}
   const template=document.getElementById('bbb-restore-home');
   if(!template)return;
   if(!$app.querySelector('[data-restore-home]'))$app.replaceChildren(template.content.cloneNode(true));
@@ -1162,7 +1181,7 @@ function showRestoreHome(state='pending'){
   hideSplash();
 }
 if(!offlineFor())showRestoreHome();
-setTimeout(()=>{if(restoringSession){showRestoreHome();$app.querySelector('[data-restore-retry]').hidden=false;}},12000);
+setTimeout(()=>{if(restoringSession){showRestoreHome();const retry=$app.querySelector('[data-restore-retry],[data-class-load-retry]');if(retry)retry.hidden=false;}},12000);
 F.onAuthStateChanged(auth, async u => {
   const gen=++authGeneration,current=()=>gen===authGeneration&&auth.currentUser?.uid===u?.uid;
   if (S.signingUp) { restoringSession=false;hideSplash();return; }
