@@ -9,9 +9,7 @@ export function courseListView({S,vis,SEC,GR,LV,SUBJ,esc,top,q,card}) {
   const ch = (act, cur, v, l) => `<button class="${cur === v ? 'on' : ''}" data-act="${act}" data-v="${esc(v)}">${esc(l)}</button>`;
   const box = (k, title, cur, label, chips) => `<div class="fbox"><button type="button" class="fhead" data-act="fbox" data-v="${k}"><span>${title}</span><span class="mut">${esc(label)} ${S.fo[k] ? '▲' : '▼'}</span></button>${S.fo[k] ? `<div class="chips">${chips}</div>` : ''}</div>`;
   const lbl = (cur, m) => cur === 'all' ? 'الكل' : (m[cur] || cur);
-  const filters = box('grade', 'الصفوف', S.grade, lbl(S.grade, gm), ch('grade', S.grade, 'all', 'كل الصفوف') + Object.keys(gm).map(k => ch('grade', S.grade, k, gm[k])).join('')) +
-    box('level', 'الصعوبة', S.filter, lbl(S.filter, LV), ch('filter', S.filter, 'all', 'الكل') + Object.keys(LV).map(k => ch('filter', S.filter, k, LV[k])).join('')) +
-    box('subject', 'المواد', S.subject, lbl(S.subject, SUBJ), ch('subject', S.subject, 'all', 'كل المواد') + subs.map(k => ch('subject', S.subject, k, SUBJ[k] || k)).join('')) +
+  const filters = box('level', 'الصعوبة', S.filter, lbl(S.filter, LV), ch('filter', S.filter, 'all', 'الكل') + Object.keys(LV).map(k => ch('filter', S.filter, k, LV[k])).join('')) +
     box('teacher', 'المدرسين', S.teacher, lbl(S.teacher, {}), ch('teacher', S.teacher, 'all', 'كل المدرسين') + teachers.map(t => ch('teacher', S.teacher, t, t)).join(''));
   const secName = S.section === 'none' ? 'كورسات تانية' : SEC[S.section];
   return top + `<div class="row"><button class="sec back-nav sm" data-act="section" data-v="all">رجوع للأقسام</button></div><h2>${secName}</h2><input id="q" type="search" placeholder="دور على كورس" value="${esc(S.q || '')}">` + filters +
