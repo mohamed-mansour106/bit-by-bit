@@ -21,3 +21,9 @@ export function booksView({S,GR,mySt,soon,stBar,linkRow,offline,libraryRow}) {
   if(S.libGrade&&S.libGrade!=='all')return rows;
   return `<h2>الكتب المدرسية</h2>${stBar()}<p class="mut">اللينكات من موقع وزارة التربية والتعليم الرسمي، والكتاب بيتفتح من مصدره.</p><div class="bbb-grade-list">${rows}</div>`;
 }
+
+export function studyEnglishBook({section,grade,term,school}){
+ if(school==='international'||!['1','2'].includes(term))return null;
+ const row=(BOOKS[section]||{})[grade]?.find(x=>Array.isArray(x)&&typeof x[0]==='string'&&typeof x[1]==='string'&&x[1].startsWith('https://')&&x[0]=== (term==='1'?'الترم الأول':'الترم التاني'));
+ return row?{title:`كتاب الإنجليزي · ${row[0]}`} : null;
+}

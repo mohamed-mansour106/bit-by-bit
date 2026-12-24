@@ -1,3 +1,4 @@
+import {clearStudy} from './learn/study/store.mjs?v=1';
 import {makeVirtualFollow,discardVirtualFollow} from './virtual-follow.js?v=1';
 import {servicesCards} from './services-cards.js?v=1';
 import {SUBJECTS as SUBJ,EDITORIAL_UID,knownSubject,cachedSubject,byline,courseStaff,subjectFields,refreshStaff,supportsStaff} from './course-subjects.js?v=1';
@@ -1217,7 +1218,7 @@ F.onAuthStateChanged(auth, async u => {
   if (S.signingUp) { restoringSession=false;hideSplash();return; }
   if (u) {
     const previousUid=S.user?.uid||previousLocalUid;
-    if(previousUid&&previousUid!==u.uid){discardVirtualFollow();clearHomeCopy();await Promise.all([offline.clear(previousUid).catch(()=>{}),coursePacks.clear(previousUid).catch(()=>{}),localPdf.clear(previousUid).catch(()=>{})]);}
+    if(previousUid&&previousUid!==u.uid){clearStudy(localStorage,previousUid);discardVirtualFollow();clearHomeCopy();await Promise.all([offline.clear(previousUid).catch(()=>{}),coursePacks.clear(previousUid).catch(()=>{}),localPdf.clear(previousUid).catch(()=>{})]);}
     if(!current())return;
     previousLocalUid=u.uid;S.user=u;S.cached=false;
     if(previousUid!==u.uid){S.profile=null;S.admin=false;S.ex=null;}
@@ -1241,7 +1242,7 @@ F.onAuthStateChanged(auth, async u => {
     if(current()&&S.view==='offlineLesson'&&navigator.onLine)void refreshCurrentLesson();
   } else {
     if(motionModule)void motionModule.then(m=>m?.stop());
-    const previousUid=S.user?.uid||(!offlineFor()?previousLocalUid:null);previousLocalUid=null;
+    const previousUid=S.user?.uid||previousLocalUid;previousLocalUid=null;clearStudy(localStorage,previousUid);
     discardVirtualFollow();
     try { localStorage.removeItem(CK); } catch (e) {}
     clearHomeCopy();

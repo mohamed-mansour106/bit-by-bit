@@ -1,3 +1,4 @@
+import {clearStudy} from './study/store.mjs?v=1';
 import {F,auth,db,esc,header,nav,learn,legacy,parseList,isOffline,same,ST,LV,clearCopies} from './shared.js?v=independent-1';
 const renderError='حصلت مشكلة في التحميل. جرّب تاني أو افتح النسخة الحالية.';
 const validId=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(x);
@@ -38,7 +39,7 @@ export function start(view,create){
    else $app.innerHTML='<p class="card mut" role="status" data-session-loading>جاري التحميل…</p>'+fallback();
    if(!u){if(motionPromise)void motionPromise.then(m=>m?.stop());clearTimeout(deadline);clearCopies();try{localStorage.removeItem(PID);}catch{}$app.innerHTML=guest();return;}
    let last=null;try{last=JSON.parse(localStorage.getItem(PID)||localStorage.getItem(CK)||'null');}catch{}
-   if(last?.uid&&last.uid!==u.uid)clearCopies();
+   if(last?.uid&&last.uid!==u.uid){clearCopies();clearStudy(localStorage,last.uid);}
    const current=()=>seq===sessionTicket&&!closed&&auth.currentUser?.uid===u.uid;
    if(isOffline()){
      if(!current())return;
@@ -92,7 +93,7 @@ export function start(view,create){
   if(waiting||!same(S,S.user?.uid))return;
   if(a==='logout'){
    const uid=S.user.uid;waiting=true;
-   try{const [{localLessons},{localCourses},{localPdfs}]=await Promise.all([import('../offline.js?v=maple-e02-1'),import('../learning-offline-course.js?v=1'),import('../learning-offline-pdf.js?v=1')]);retire();clearCopies();try{localStorage.removeItem(CK);localStorage.removeItem(PID);}catch{}const acc=()=>uid;await Promise.allSettled([localLessons({uid:acc,esc}).clear(uid),localCourses({uid:acc}).clear(uid),localPdfs({uid:acc}).clear(uid)]);await F.signOut(auth);location.replace(legacy().href);}catch{waiting=false;void session(auth.currentUser);}return;
+   try{const [{localLessons},{localCourses},{localPdfs}]=await Promise.all([import('../offline.js?v=maple-e02-1'),import('../learning-offline-course.js?v=1'),import('../learning-offline-pdf.js?v=1')]);retire();clearCopies();clearStudy(localStorage,uid);try{localStorage.removeItem(CK);localStorage.removeItem(PID);}catch{}const acc=()=>uid;await Promise.allSettled([localLessons({uid:acc,esc}).clear(uid),localCourses({uid:acc}).clear(uid),localPdfs({uid:acc}).clear(uid)]);await F.signOut(auth);location.replace(legacy().href);}catch{waiting=false;void session(auth.currentUser);}return;
   }
   if(!guarded())return;
   const uid=S.user.uid,ref=F.doc(db,'users',uid);waiting=true;
