@@ -322,13 +322,15 @@ function safeUrl(u) { try { const x = new URL(u); return x.protocol === 'https:'
 
 /* ---------- data ---------- */
 const colSnap = async (q) => (await F.getDocs(q)).docs.map(d => ({ id: d.id, ...d.data() }));
-async function loadProfile() {
+async function loadProfile(isCurrent = () => true) {
   const u = S.user;
   const ref = F.doc(db, 'users', u.uid);
   const [snap,a] = await Promise.all([F.getDoc(ref), F.getDoc(F.doc(db, 'settings', 'app'))]);
+  if (!isCurrent()) return;
   if (!snap.exists()) {
     const data = { name: u.displayName || u.email, email: u.email, role: 'student', wantsTeacher: false };
     await F.setDoc(ref, data);
+    if (!isCurrent()) return;
     S.profile = data;
   } else S.profile = snap.data();
   S.admin = a.exists() && a.data().adminUid === u.uid;
@@ -409,7 +411,7 @@ function nav(offlineMode=false) {
   let role=S.profile?.role;
   if(offlineMode&&!role&&!S.cached&&auth.currentUser?.uid===S.user.uid)try{const old=JSON.parse(localStorage.getItem('bbb_last_user')||'null');if(old?.uid===S.user.uid)role=old.profile?.role;}catch{}
   const games=role==='student'?tab('games','ألعاب','games',['games','game'].includes(S.view)):'';
-  const logout=tab('logout','خروج','logout');
+  const logout=offlineMode&&!S.profile?`<button type="button" data-restore-register disabled>${tabIcon('account')}<span>تسجيل</span></button>`:tab('logout','تسجيل خروج','logout');
   if(offlineMode)return `<nav class="bbb-bottom-nav" aria-label="التبويبات">${base}${tab('offline','دروسي أوفلاين','offline',['offline','offlineLesson'].includes(S.view))}${games}${logout}</nav>`;
   const personal=role==='teacher'?tab('teach','أنا مدرس','account',!!(teacherFlow||dashboard.teacherOnly(S.view)||['classrooms','teacherappointments'].includes(S.view))):role==='student'?tab('mine','أنا طالب','account',['mine','studentfollows','classrooms','classhistory','appointments'].includes(S.view)):'';
   return `<nav class="bbb-bottom-nav" aria-label="التبويبات">${base}${tab('books','كتب وملخصات','books',['books','sums'].includes(S.view))}${games}${personal}${S.admin?tab('admin','إدارة'+(S.pend?` <small>${S.pend}</small>`:''),'admin',S.view==='admin'):''}${logout}</nav>`;
@@ -744,7 +746,8 @@ function signedInMotion(view,current){
   void motion().then(m=>{if(m&&alive&&current())stop=m.begin(offline?'cache':view,{offline,current});});
   return()=>{alive=false;stop();};
 }
-async function render() {
+async function render({finishRestore=false} = {}) {
+  if (restoringSession&&!finishRestore) return;
   localPdf.close();
   const ticket = ++renderTicket;
   offline.release();
@@ -756,7 +759,7 @@ async function render() {
   const view=S.view, viewKey=JSON.stringify([view,S.p?.id||null,S.p?.lid||null,S.p?.staff||null,S.section,S.grade,S.subject]);
   const stopMotion=signedInMotion(view,stillCurrent);
   try {
-    if (!S.user || S.view === 'auth') body = offlineFor()?'<section class="card" data-offline-guest><h2>إنت أوفلاين</h2><p>التطبيق فتح من غير نت. محتاج اتصال عشان تسجّل الدخول لأول مرة أو تفتح كورسات جديدة.</p><button type="button" data-act="retryOnline">جرّب تاني</button></section>':vAuth();
+    if (!S.user) body = offlineFor()?'<section class="card" data-offline-guest><h2>إنت أوفلاين</h2><p>التطبيق فتح من غير نت. محتاج اتصال عشان تسجّل الدخول لأول مرة أو تفتح كورسات جديدة.</p><button type="button" data-act="retryOnline">جرّب تاني</button></section>':vAuth();
     else if (offlineFor() && S.view==='home') body=offlineHome(readHomeCopy(guardedUid));
     else if (offlineFor() && availableOffline(S.view)) body=await offlineView();
     else if (offlineFor() && S.view!=='offlineLesson' && S.view!=='lesson') body = await offlineShelfView();
@@ -768,6 +771,11 @@ async function render() {
   stopMotion();
   if (ticket !== renderTicket || S.user?.uid !== guardedUid) return;
   if (renderingAdmin && auth.currentUser?.uid !== adminUid) return;
+  if(finishRestore){
+    if(guardedUid!==auth.currentUser?.uid)return;
+    if(renderFailed){showRestoreHome('error');return;}
+    restoringSession=false;
+  }
   const bk = (S.user && S.view !== 'auth' && !['grades','subjects'].includes(S.view) && !(libraryMode(S.view)&&S.libGrade&&S.libGrade!=='all') && !(S.view==='classrooms'&&(S.p.id||S.p.part)) && S.hist && S.hist.length) ? '<button class="sec back-nav" data-act="goback" style="width:100%;margin-bottom:8px">→ رجوع</button>' : '';
   const flow=teacherFlow && !offlineFor() && !S.cached && isTeacher() && guardedUid===teacherFlow.uid ? teacherFlow : null;
   const promptLesson=S.view==='editcourse' && S.p.newLesson===true;
@@ -1137,41 +1145,64 @@ document.addEventListener('submit', async e => {
 });
 
 const CK = 'bbb_last_user';
+let previousLocalUid;
+try{previousLocalUid=JSON.parse(localStorage.getItem(CK)||'null')?.uid;}catch{}
 S.sharePending = readShareAddress(location.href);
-try { const c = JSON.parse(localStorage.getItem(CK) || 'null'); if (!offlineFor() && c && c.uid) { S.user = { uid: c.uid, email: c.email, displayName: c.name }; S.profile = c.profile || null; S.admin = !!c.admin; S.view = 'home'; S.cached = true; } } catch (e) {}
-let splashDone = false, booted = false;
-const hideSplash = () => { if (splashDone) return; splashDone = true; const sp = document.getElementById('splash'); if (!sp) return; sp.classList.add('hide'); setTimeout(() => sp.remove(), 220); };
-setTimeout(() => { if (!booted && !S.cached) { S.view = 'auth'; render(); } hideSplash(); }, 12000);
+let splashDone=false,restoringSession=true,authGeneration=0;
+const hideSplash=()=>{if(splashDone)return;splashDone=true;const sp=document.getElementById('splash');if(!sp)return;sp.classList.add('hide');setTimeout(()=>sp.remove(),220);};
+function showRestoreHome(state='pending'){
+  const template=document.getElementById('bbb-restore-home');
+  if(!template)return;
+  if(!$app.querySelector('[data-restore-home]'))$app.replaceChildren(template.content.cloneNode(true));
+  if(state==='error'){
+    $app.querySelector('[data-restore-status]').textContent='بيانات الحساب ما اتحمّلتش. جرّب تاني.';
+    $app.querySelector('[data-restore-retry]').hidden=false;
+  }
+  hideSplash();
+}
+if(!offlineFor())showRestoreHome();
+setTimeout(()=>{if(restoringSession){showRestoreHome();$app.querySelector('[data-restore-retry]').hidden=false;}},12000);
 F.onAuthStateChanged(auth, async u => {
-  if (S.signingUp) { hideSplash(); return; }
+  const gen=++authGeneration,current=()=>gen===authGeneration&&auth.currentUser?.uid===u?.uid;
+  if (S.signingUp) { restoringSession=false;hideSplash();return; }
   if (u) {
-    if(S.user?.uid&&S.user.uid!==u.uid){clearHomeCopy();await Promise.all([offline.clear(S.user.uid).catch(()=>{}),coursePacks.clear(S.user.uid).catch(()=>{}),localPdf.clear(S.user.uid).catch(()=>{})]);}
-    const hadCache = S.cached, previousUid=S.user?.uid; S.user = u; S.cached = false;
+    const previousUid=S.user?.uid||previousLocalUid;
+    if(previousUid&&previousUid!==u.uid){clearHomeCopy();await Promise.all([offline.clear(previousUid).catch(()=>{}),coursePacks.clear(previousUid).catch(()=>{}),localPdf.clear(previousUid).catch(()=>{})]);}
+    if(!current())return;
+    previousLocalUid=u.uid;S.user=u;S.cached=false;
     if(previousUid!==u.uid){S.profile=null;S.admin=false;S.ex=null;}
     try {
-      if(offlineFor()) { S.admin=false; S.profile=null; S.section='all'; const route=readLearningAddress(),target=offlineDestination(route)||(S.sharePending?{view:'offline'}:{view:'home'}); applyLearningFilters(target); S.view=target.view; S.p={id:target.id,lid:target.lid,stage:target.stage}; await render(); booted=true;hideSplash();if(navigator.onLine)void refreshCurrentLesson().then(refreshCoursePacks);return; }
-      const stopProfile=signedInMotion('profile',()=>u.uid===auth.currentUser?.uid&&u.uid===S.user?.uid);
-      try{await loadProfile();}finally{stopProfile();}
-      if(S.profile?.role==='teacher'&&u.uid===auth.currentUser?.uid)void directory.syncOwnProfile();
+      if(offlineFor()) { S.admin=false; S.profile=null; S.section='all'; const route=readLearningAddress(),target=offlineDestination(route)||(S.sharePending?{view:'offline'}:{view:'home'}); applyLearningFilters(target); S.view=target.view; S.p={id:target.id,lid:target.lid,stage:target.stage}; await render({finishRestore:true}); hideSplash();if(navigator.onLine)void refreshCurrentLesson().then(refreshCoursePacks);return; }
+      if(restoringSession||!S.profile){restoringSession=true;showRestoreHome();}
+      await loadProfile(current);
+      if(!current())return;
+      if(S.profile?.role==='teacher')void directory.syncOwnProfile();
       const target=useShareTarget()||readLearningAddress(),stage=readGradeAddress();
-      if (target) { applyLearningFilters(target);S.view=target.view;S.p={id:target.id,lid:target.lid,course:target.course,lesson:target.lesson,staff:target.staff}; } else if(stage&&(S.view==='auth'||hadCache&&!booted)){S.view='grades';S.p={stage};} else if (S.view==='auth') S.view='home';
+      if (target) { applyLearningFilters(target);S.view=target.view;S.p={id:target.id,lid:target.lid,course:target.course,lesson:target.lesson,staff:target.staff}; } else if(stage&&S.view==='auth'){S.view='grades';S.p={stage};} else if (S.view==='auth') S.view='home';
       try { localStorage.setItem(CK, JSON.stringify({ uid: u.uid, email: u.email, name: u.displayName, profile: S.profile, admin: S.admin })); } catch (e) {}
-    } catch (e) { console.error(e); if (!hadCache) { S.msg = errText(e); S.good = false; } }
-    const busy = !['shareteacher','sharedcourse','sharedlesson'].includes(S.view) && hadCache && booted && (window.scrollY > 5 || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || ''));
-    if (!busy) {await render();if(S.view==='offlineLesson'&&navigator.onLine)void refreshCurrentLesson();}
+    } catch (e) {
+      if(!current())return;
+      console.error(e);
+      S.profile=null;S.admin=false;S.view='home';S.p={};restoringSession=true;
+      if(['permission-denied','unauthenticated'].includes(e?.code))clearHomeCopy();
+      showRestoreHome('error');return;
+    }
+    await render({finishRestore:restoringSession});
+    if(current()&&S.view==='offlineLesson'&&navigator.onLine)void refreshCurrentLesson();
   } else {
     if(motionModule)void motionModule.then(m=>m?.stop());
+    const previousUid=S.user?.uid||(!offlineFor()?previousLocalUid:null);previousLocalUid=null;
     try { localStorage.removeItem(CK); } catch (e) {}
     clearHomeCopy();
-    if(S.user?.uid)await Promise.all([offline.clear(S.user.uid).catch(()=>{}),coursePacks.clear(S.user.uid).catch(()=>{}),localPdf.clear(S.user.uid).catch(()=>{})]);
+    if(previousUid)await Promise.all([offline.clear(previousUid).catch(()=>{}),coursePacks.clear(previousUid).catch(()=>{}),localPdf.clear(previousUid).catch(()=>{})]);
+    if(!current())return;
+    restoringSession=false;
     teacherFlow=null; S.user = null; S.cached = false; S.profile = null; S.admin = false; S.ex=null; S.view = 'auth'; S.hist = []; S.p = {};
     if (!S.sharePending) S.sharePending = readShareAddress(location.href);
     await render();
   }
-  booted = true;
   hideSplash();
-});
-if (S.cached) { $app.innerHTML = (S.sharePending ? '' : header()+nav()) + '<div class="mut" style="padding:20px;text-align:center">جاري التحميل...</div>'; hideSplash(); if (!S.sharePending&&!readGradeAddress()&&!readLearningAddress()) render(); }
+},()=>showRestoreHome('error'));
 
 document.addEventListener('input', e => {
   if (e.target.id !== 'q') return;
