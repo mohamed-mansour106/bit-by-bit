@@ -1,4 +1,4 @@
-import { localLessons } from './offline.js?v=learning-pilot-8';
+import { localLessons } from './offline.js?v=maple-e02-1';
 import { localCourses, offlineCourseView } from './learning-offline-course.js?v=1';
 import {teacherRailSlot,hydrateTeacherRail,mountTeacherRail} from './teacher-strip.js?v=teacher-filter-menu-2';
 import {readerRecap, mountReaderRecap} from './reader-recap.js?v=1';
@@ -481,7 +481,7 @@ function cmHtml(list, cid, lid, me, ownerUid, isAdmin, err) {
   return `<div class="card"><h3 style="margin-top:0">💬 اسأل أو علّق على الدرس</h3><div class="mut" style="margin-bottom:6px">لو حاجة وقفت قدامك في الدرس اكتب سؤالك هنا والمدرس أو زميل يرد عليك.</div><form data-form="addcomment" data-id="${esc(cid)}" data-lid="${esc(lid)}"><textarea name="text" maxlength="500" dir="auto" style="min-height:70px" placeholder="اكتب سؤالك أو تعليقك (لحد 500 حرف)" required></textarea><button type="submit">إرسال</button></form><div style="margin-top:10px">${rows}</div></div>`;
 }
 
-const vLesson=(shared=false)=>import('./learning-lesson.js?v=2').then(m=>m.lessonView(shared,{S,F,db,eid,lessonsOf,auth,sharing,offline,offlineFor,dlgHtml,ytId,safeUrl,parseQuiz,esc}));
+const vLesson=(shared=false)=>import('./learning-lesson.js?v=maple-e02-1').then(m=>m.lessonView(shared,{S,F,db,eid,lessonsOf,auth,sharing,offline,offlineFor,dlgHtml,ytId,safeUrl,parseQuiz,esc}));
 
 async function teacherRoute(view,p=S.p){
   const uid=auth.currentUser?.uid;
@@ -710,7 +710,23 @@ const ACT = {
   episode:d=>{if(validLearnId(d.id)&&/^[1-9][0-9]{0,2}$/.test(d.lid))go('episode',{id:d.id,lid:d.lid});},
   retryOnline: () => { if(navigator.onLine) location.reload();else {say('لسه الاتصال مش متاح. جرّب تاني لما النت يرجع.');render();} },
   offlineOpen: d => {go('offlineLesson',{id:d.id,lid:d.lid});if(!offlineFor())return refreshCurrentLesson();},
-  offlineDownload: async (d,el) => {if(offlineFor())return;el.disabled=true;const badge=el.parentElement?.querySelector('[data-offline-note]');if(badge)badge.textContent='جاري حفظ الفيديو على الجهاز…';const status=await offline.download(d.id,d.lid);if(!el.isConnected)return;if(badge)badge.textContent=status==='saved'?'الفيديو والشرح محفوظين للجهاز ده.':status==='full'?'مساحة الجهاز مش كفاية للفيديو. الشرح محفوظ.':'الفيديو ما اتحفظش. الشرح محفوظ.';if(status==='saved')el.remove();else el.disabled=false;},
+  offlineDownload: async (d,el) => {
+    const uid=offlineUid(),params=S.p,cid=d.id,lid=d.lid;
+    const active=()=>!!uid&&offlineUid()===uid&&!offlineFor()&&navigator.onLine&&S.view==='lesson'&&S.p===params&&params.id===cid&&params.lid===lid;
+    if(!active()||!validLearnId(cid)||!validLearnId(lid))return;
+    const allow=async source=>{
+      if(!active()||!offline.mirror(source))return false;
+      const [p,c,l,e]=await Promise.all([F.getDocFromServer(F.doc(db,'users',uid)),F.getDocFromServer(F.doc(db,'courses',cid)),F.getDocFromServer(F.doc(db,'courses',cid,'lessons',lid)),F.getDocFromServer(F.doc(db,'enrollments',uid+'_'+cid))]);
+      return active()&&p.data()?.role==='student'&&c.data()?.published===true&&sharing.schoolAllowed(c.data())&&(!p.data()?.schoolType||!c.data()?.schoolTypes?.length||c.data().schoolTypes.includes(p.data().schoolType))&&l.data()?.videoUrl===source&&e.data()?.uid===uid&&e.data()?.courseId===cid;
+    };
+    el.disabled=true;const badge=el.parentElement?.querySelector('[data-offline-note]');if(badge)badge.textContent='جاري حفظ الفيديو على الجهاز…';
+    const requiresCheck=!!offline.mirror((await offline.lookup(cid,lid).catch(()=>null))?.source)?.sha;
+    const status=await offline.download(cid,lid,allow);if(!el.isConnected)return;
+    if(status==='saved'){if(badge)badge.textContent='الفيديو والشرح محفوظين للجهاز ده.';if(!requiresCheck){el.remove();return;}el.textContent='امسح الفيديو بس';el.dataset.act='offlineDropVideo';el.disabled=false;return;}
+    if(badge)badge.textContent=status==='denied'?'راجع اشتراكك واتصالك. الفيديو ما اتحفظش.':status==='full'?'مساحة الجهاز مش كفاية للفيديو. الشرح محفوظ.':'الفيديو ما اتحفظش. الشرح محفوظ.';
+    el.disabled=false;
+  },
+  offlineDropVideo:async d=>{if(!validLearnId(d.id)||!validLearnId(d.lid))return;if(S.view!=='offline'&&(S.view!=='lesson'||S.p.id!==d.id||S.p.lid!==d.lid))return;await offline.dropVideo(d.id,d.lid);return render();},
   offlineReview: d => {if(offlineFor()&&validLearnId(d.id)&&validLearnId(d.lid))go('quiz',{id:d.id,lid:d.lid});},
   offlineCourseSave: async (d,el) => {if(offlineFor()||!['course'].includes(S.view)||S.p.id!==d.id)return;el.disabled=true;const card=el.closest('.card'), status=card?.querySelector('[data-course-save-status]');if(status)status.textContent='بنتأكد من الاشتراك ونحفظ الدروس…';const r=await fetchCoursePack(d.id);if(!el.isConnected)return;if(r==='saved')return render();if(status)status.textContent={full:'المساحة محدودة. امسح نسخة كورس من «دروسي أوفلاين» وجرب تاني.', limit:'الكورس أكبر من حد النسخة الحالية. تقدر تحفظ دروس منفردة.', empty:'الكورس لسه مفيهوش دروس.', denied:'لازم تكون مشترك والكورس متاح لنوع مدرستك.'}[r]||'الكورس ما اتحفظش. جرّب تاني بالنت.';el.disabled=false;},
   offlineCourseDelete: async d => {if(S.view!=='offline')return;await coursePacks.deleteCopy(d.id).catch(()=>{});return render();},
