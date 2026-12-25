@@ -30,10 +30,11 @@ export function vGame(S) {
 function vMatch(g) {
   const cards = g.deck.map((c, i) => {
     const isOpen = g.open.includes(i) || g.matched.includes(i);
-    const cls = g.matched.includes(i) ? 'gflip done' : isOpen ? 'gflip on' : 'gflip';
-    return `<button class="${cls}" data-act="gact" data-a="flip" data-i="${i}" ${g.matched.includes(i) ? 'disabled' : ''}>${isOpen ? `<span dir="${c.en ? 'ltr' : 'rtl'}">${esc(c.t)}</span>` : '؟'}</button>`;
+    const matched=g.matched.includes(i), cls = matched ? 'gflip done' : isOpen ? 'gflip on' : 'gflip';
+    const label = `بطاقة ${i+1} من ${g.deck.length}: ${matched?'اتطابقت، ':''}${isOpen?c.t:'مقفولة'}`;
+    return `<button type="button" class="${cls}" data-act="gact" data-a="flip" data-i="${i}" aria-label="${esc(label)}" ${matched ? 'disabled' : ''}>${isOpen ? `<span dir="${c.en ? 'ltr' : 'rtl'}">${esc(c.t)}</span>` : '<span aria-hidden="true">؟</span>'}</button>`;
   }).join('');
-  return `<div class="card mut">عدد المحاولات: ${g.moves} - طابق ${g.matched.length / 2} من ${g.deck.length / 2}</div><div class="gmatch ${g.deck.length === 8 ? 'compact' : ''}">${cards}</div>`;
+  return `<div class="card mut" role="status" aria-live="polite" aria-atomic="true">عدد المحاولات: ${g.moves} - طابق ${g.matched.length / 2} من ${g.deck.length / 2}</div><div class="gmatch ${g.deck.length === 8 ? 'compact' : ''}">${cards}</div>`;
 }
 
 function vListen(g) {

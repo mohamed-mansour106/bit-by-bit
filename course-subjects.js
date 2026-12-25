@@ -27,3 +27,10 @@ export function refreshStaff(form){
  field.replaceChildren(...opts);field.value=opts.some(o=>o.value===keep)?keep:'';
  field.dispatchEvent(new Event('change',{bubbles:true}));
 }
+
+// These two published courses cover the same grade and term with different pacing.
+export function formatHint(c){
+  if(c?.id==='Mbs36iUVTlq2gHyWNZNh')return 'فيديو لكل وحدة';
+  if(c?.id==='UQwrjfhpVcKnbSqlE62F')return 'دروس منفصلة داخل كل وحدة';
+  return '';
+}

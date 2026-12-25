@@ -1,4 +1,4 @@
-import {SUBJECTS,knownSubject} from './course-subjects.js?v=1';
+import {SUBJECTS,knownSubject} from './course-subjects.js?v=course-format-1';
 import {subjectIcon} from './subject-icons.js?v=1';
 const legacy={arabic:['اللغة العربية','ع','#f9d1bf'],english:['اللغة الإنجليزية','Aa','#bcefe4'],math:['الرياضيات','±','#d9d7ff'],science:['العلوم','⚗','#fbe7b4'],social:['الدراسات الاجتماعية','◎','#fed8c2'],religion:['التربية الدينية','☾','#e0d8fa'],discover:['اكتشف','✧','#bcebe9'],computing:['الحاسب والتكنولوجيا','⌘','#cce4fb'],integrated:['العلوم المتكاملة','⚗','#fbe7b4'],history:['التاريخ','⌛','#fed8c2'],philosophy:['الفلسفة والمنطق','✦','#e8d9f6'],secondlang:['اللغة الأجنبية الثانية','Ab','#cfeaf8'],physics:['الفيزياء','ϟ','#cfddff'],chemistry:['الكيمياء','⚗','#fbe7b4'],biology:['الأحياء','❧','#dcecbb'],geography:['الجغرافيا','◎','#fed8c2']};
 const subjects={

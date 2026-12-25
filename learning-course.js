@@ -1,5 +1,5 @@
 import {unitMap} from './learning-unit-map.js?v=1';
-import {courseStaff} from './course-subjects.js?v=1';
+import {courseStaff} from './course-subjects.js?v=course-format-1';
 import { SERIES } from "./series.js";
 export async function courseView(shared,{S,F,db,eid,lessonsOf,syncEnroll,esc,LV,ST,dashboard,sharing,resourceCard,mySt,readerRecap,auth,lessonRows,courseSaveCard}) {
   const cid = S.p.id;
@@ -27,7 +27,7 @@ export async function courseView(shared,{S,F,db,eid,lessonsOf,syncEnroll,esc,LV,
     ${en ? `<div class="bar"><i style="width:${pct}%"></i></div><div class="mut">خلصت ${done.filter(d => lessons.some(l => l.id === d)).length} من ${lessons.length} (${pct}%)</div>${pct === 100 ? `<button class="ok" data-act="cert" data-id="${esc(cid)}" style="margin-top:8px">شهادة الإتمام</button>` : ''}` :
       `<button class="ok" data-act="enroll" data-id="${esc(cid)}" style="margin-top:8px">اشترك مجاناً</button>`}</div>
     ${await courseSaveCard(c,en,shared)}${resourceCard(c, mySt())}${readerRecap(c,lessons,en&&!S.cached&&auth.currentUser?.uid===S.user?.uid)}${map}<h3>الدروس</h3>` +
-    (lessons.length ? lessonRows(cid, lessons, done, (l, i) => `<div class="card click lesson" data-act="lesson" data-id="${esc(cid)}" data-lid="${esc(l.id)}">${episodePosters.has(l.id) ? `<img src="${esc(episodePosters.get(l.id))}" alt="" width="92" height="52" style="object-fit:cover;border-radius:7px;flex:none;margin-inline-end:9px" decoding="async" loading="lazy">` : ''}<span dir="auto" style="flex:1;text-align:start">${i + 1}. ${esc(l.title)}</span><span>${done.includes(l.id) ? '✔' : ''}</span></div>`)
+    (lessons.length ? lessonRows(cid, lessons, done, (l, i) => `<button type="button" class="card click lesson bbb-lesson-action" data-act="lesson" data-id="${esc(cid)}" data-lid="${esc(l.id)}">${episodePosters.has(l.id) ? `<img src="${esc(episodePosters.get(l.id))}" alt="" width="92" height="52" style="object-fit:cover;border-radius:7px;flex:none;margin-inline-end:9px" decoding="async" loading="lazy">` : ''}<span dir="auto" style="flex:1;text-align:start">${i + 1}. ${esc(l.title)}</span><span>${done.includes(l.id) ? '✔' : ''}</span></button>`)
       : '<div class="card mut">لسه مفيش دروس.</div>') +
     (owner ? `<button class="sec" data-act="editcourse" data-id="${esc(cid)}">تعديل الكورس</button>` : '') +
     `<button class="sec back-nav" data-act="nav" data-v="home" style="margin-top:8px">رجوع</button>`;

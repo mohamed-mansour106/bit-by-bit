@@ -1,7 +1,7 @@
 import {clearStudy} from './learn/study/store.mjs?v=1';
 import {makeVirtualFollow,discardVirtualFollow} from './virtual-follow.js?v=1';
 import {servicesCards} from './services-cards.js?v=2';
-import {SUBJECTS as SUBJ,EDITORIAL_UID,knownSubject,cachedSubject,byline,courseStaff,subjectFields,refreshStaff,supportsStaff} from './course-subjects.js?v=1';
+import {SUBJECTS as SUBJ,EDITORIAL_UID,formatHint,knownSubject,cachedSubject,byline,courseStaff,subjectFields,refreshStaff,supportsStaff} from './course-subjects.js?v=course-format-1';
 import {realTeachers,teacherDirectoryName} from './real-teachers.js?v=directory-3d-1';
 import {facultyDirectoryButton,homeFacultyFallback,facultyMatch} from './home-faculty-row.js?v=4';
 import {localPdfs} from './learning-offline-pdf.js?v=1';
@@ -12,7 +12,7 @@ import {readerRecap, mountReaderRecap} from './reader-recap.js?v=1';
 import { lessonSampler, watchAndFollow, resourceCard, mobilePdfLabel } from './growth-pilot.js?v=20261218a';
 import { makeSharing, readShareAddress, shareAddress, updateShareAddress } from './sharing.js?v=directory-3d-1';
 import { walkthroughCard } from './home-walkthrough.js';
-import * as F from './fb.js?v=school-plus-directory-1';
+import * as F from './fb.js?v=auth-reset-1';
 import { LOGO } from './logo.js';
 import {independentEntry} from './independent-entry.js?v=3';
 const examModule=()=>import('./exam.js?v=learning-pilot-7');
@@ -388,7 +388,7 @@ const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.
 const isStandalone = () => (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 const installCard = () => {
   if (isStandalone()) return '';
-  if (S.installPrompt) return `<div class="card"><div class="row"><span>📱 ثبّت Bit by Bit على موبايلك واشتغل من غير متصفح</span><button class="ok sm" data-act="install">ثبّت التطبيق</button></div></div>`;
+  if (S.installPrompt) return `<div class="card"><div class="row"><span>📱 ثبّت Bit by Bit وافتحه من الشاشة الرئيسية</span><button class="ok sm" data-act="install">ثبّت التطبيق</button></div></div>`;
   if (isIOS() && !S.iosHintOff) return `<div class="card"><b>📱 ثبّت التطبيق</b><div class="mut">من سفاري: دوس زرار المشاركة (Share) وبعدين اختار "إضافة إلى الشاشة الرئيسية" (Add to Home Screen).</div><button class="sec sm" data-act="ioshide" style="margin-top:6px">تمام</button></div>`;
   return '';
 };
@@ -419,19 +419,33 @@ function nav(offlineMode=false) {
   return `<nav class="bbb-bottom-nav" aria-label="التبويبات">${base}${tab('books','كتب وملخصات','books',['books','sums'].includes(S.view))}${games}${personal}${S.admin?tab('admin','إدارة'+(S.pend?` <small>${S.pend}</small>`:''),'admin',S.view==='admin'):''}${logout}</nav>`;
 }
 
+const gameNames = Object.freeze({match:'مطابقة الكلمات',listen:'اسمع واختار',sentence:'رتب الجملة',race:'تحدي السرعة',scramble:'خمن الكلمة',read:'اقرأ وأجب'});
+function gameEntryHint(target) {
+  if (target?.view !== 'game') return '';
+  const known = Object.hasOwn(gameNames, target.id);
+  const course = target.lid === 'prep-g2-u1' ? 'الصف الثاني الإعدادي · الوحدة ١: Gen Alpha' : '';
+  return `<section class="card" data-game-entry aria-labelledby="bbb-game-entry-title"><h2 id="bbb-game-entry-title" style="margin:0 0 8px">${known?gameNames[target.id]:'لعبة تعليمية'}</h2>${known&&course?`<p>${course}</p>`:''}<p class="mut">${known?'سجّل دخولك أو اعمل حساب مجاني عشان تكمّل للعبة اللي فتحتها.':'لو اللينك مش بيفتح اللعبة، تقدر تختار لعبة من قسم الألعاب بعد الدخول.'}</p></section>`;
+}
+function signupPrivacy() {
+  return `<details class="card" data-signup-privacy><summary>خصوصية الطالب وولي الأمر</summary><p>بنستخدم الاسم والإيميل عشان ننشئ الحساب ونخلّيك تدخل تاني. نوع المدرسة بيساعدنا نعرض الدروس والكتب المناسبة ليك. بنحفظ تقدّمك في الكورسات عشان تكمل من مكانك.</p><p>Firebase بيشغّل تسجيل الدخول. لو كتبت تعليقًا في درس، اسمك وتعليقك بيظهروا للناس اللي تقدر تفتح الدرس. ماتكتبش رقم تليفون أو عنوان أو أي بيانات شخصية في التعليقات.</p><p>لو إنت طالب صغير، راجع المعلومات دي مع ولي أمرك قبل ما تسجّل.</p><a class="booklink" href="services/help.html">مركز المساعدة</a></details>`;
+}
 function vAuth() {
-  const su = S.authTab === 'signup';
+  const su = S.authTab === 'signup', recovering = S.authTab === 'reset';
+  const destination = readLearningAddress(), gameHint = gameEntryHint(destination);
   const shareHint = S.sharePending ? `<div class="card"><b>${S.sharePending.view==='sharedlesson'?'درس متشارك معاك':S.sharePending.view==='sharedcourse'?'كورس متشارك معاك':'صفحة مدرس متشاركة معاك'}</b><div class="mut">سجّل دخول أو اعمل حساب عشان تفتح اللينك.</div></div>` : '';
-  const welcome = S.sharePending ? '' : `<section class="card bbb-auth-art"><div><b>خطوة صغيرة كل يوم</b><div class="mut">اتفرّج على درس، جرّب اختبار، وكمّل من مكانك.</div></div>${homeArt(0,true)}</section>`;
-  const landingIntro=!S.sharePending&&!readLearningAddress()&&!readGradeAddress()?(document.getElementById('bbb-public-intro')?.innerHTML||''):'';
-  return shareHint + landingIntro + welcome + (!S.sharePending && !su ? lessonSampler() : '') + `<div class="card"><div class="row"><button class="${su ? 'sec' : ''}" data-act="tab" data-v="login">دخول</button><button class="${su ? '' : 'sec'}" data-act="tab" data-v="signup">حساب جديد</button></div>
+  const welcome = S.sharePending || gameHint || recovering ? '' : `<section class="card bbb-auth-art"><div><b>خطوة صغيرة كل يوم</b><div class="mut">اتفرّج على درس، جرّب اختبار، وكمّل من مكانك.</div></div>${homeArt(0,true)}</section>`;
+  const landingIntro=!S.sharePending&&!recovering&&!destination&&!readGradeAddress()?(document.getElementById('bbb-public-intro')?.innerHTML||''):'';
+  if (recovering) return shareHint + gameHint + `<section class="card" aria-labelledby="bbb-reset-title"><h2 id="bbb-reset-title">نسيت الباسورد؟</h2><p>اكتب الإيميل اللي عملت بيه حسابك. لو بتدخل بحساب جوجل، ارجع واختار الدخول بحساب جوجل.</p><form data-form="reset"><label for="bbb-reset-email">الإيميل</label><input id="bbb-reset-email" type="email" name="email" required autocomplete="email" dir="ltr" maxlength="254" value="${esc(S.authEmail||'')}"><button type="submit" style="width:100%">ابعت لينك تغيير الباسورد</button><p role="status" aria-live="polite" data-reset-status></p></form><button class="sec" type="button" data-act="tab" data-v="login">ارجع لتسجيل الدخول</button></section>`;
+  return shareHint + gameHint + landingIntro + welcome + (!S.sharePending && !gameHint && !su ? lessonSampler() : '') + `<div class="card"><div class="row"><button class="${su ? 'sec' : ''}" data-act="tab" data-v="login">دخول</button><button class="${su ? '' : 'sec'}" data-act="tab" data-v="signup">حساب جديد</button></div>
+  ${su ? signupPrivacy() : ''}
   <form data-form="${su ? 'signup' : 'login'}" style="margin-top:10px">
-    ${su ? '<label>الاسم</label><input name="name" required maxlength="60" autocomplete="name">' : ''}
-    <label>الإيميل</label><input name="email" type="email" required autocomplete="email" dir="ltr">
-    <label>الباسورد</label><input name="password" type="password" required minlength="6" autocomplete="${su ? 'new-password' : 'current-password'}" dir="ltr">
+    ${su ? '<label for="bbb-auth-name">الاسم</label><input id="bbb-auth-name" name="name" required maxlength="60" autocomplete="name">' : ''}
+    <label for="bbb-auth-email">الإيميل</label><input id="bbb-auth-email" name="email" type="email" required autocomplete="email" dir="ltr" value="${esc(S.authEmail||'')}">
+    <label for="bbb-auth-password">الباسورد</label><input id="bbb-auth-password" name="password" type="password" required minlength="6" autocomplete="${su ? 'new-password' : 'current-password'}" dir="ltr">
     ${su ? '<label>نوع المدرسة</label>' + stRadios('stype', '') + '<label class="chk"><input type="checkbox" name="teacher"' + (S.preT ? ' checked' : '') + '> أنا مدرس. بعد الموافقة، الدليل بيعرض اسمي وصورتي الرمزية ومواد كورساتي المنشورة للطلاب.</label><p class="mut">الدراسة مجانية للطلاب.</p>' : ''}
     <button type="submit" style="width:100%">${su ? 'إنشاء الحساب' : 'دخول'}</button>
   </form>
+  ${su ? '' : '<button type="button" class="sec" data-act="authReset" style="margin-top:10px">نسيت الباسورد؟</button>'}
   ${su ? '' : '<button type="button" class="sec" style="width:100%;margin-top:12px;border:1px solid #7dd3fc;color:#7dd3fc" data-act="teachersignup">👩‍🏫 أنا مدرس - سجّل وانشر كورسك ببلاش</button>'}
   <div class="mut" style="text-align:center;margin:12px 0 8px">أو</div>
   <button class="sec" style="width:100%" data-act="google">${su ? 'التسجيل' : 'الدخول'} بحساب جوجل</button></div>`;
@@ -451,11 +465,12 @@ function redesignedHome(n, next, support, rail) {
   const nextTile = next ? `<button type="button" class="bbb-home-next" data-act="lesson" data-id="${esc(next.cid)}" data-lid="${esc(next.lid)}"><span>${homeIcon('play')}</span><span><b>الدرس التالي</b><small dir="auto">${esc(next.title)}</small></span></button>` : `<button type="button" class="bbb-home-next" data-act="nav" data-v="mine"><span>${homeIcon('play')}</span><span><b>كورساتي</b><small>تابع دروسك وتقدّمك</small></span></button>`;
   const feature = (view,label,icon,{sub='',action='nav',wide=false}={}) => `<button type="button" class="${wide?'bbb-home-next':'bbb-home-tile'} bbb-home-feature" data-act="${action}" data-v="${view}"><span>${homeIcon(icon)}</span><span class="bbb-feature-label"><b>${label}</b>${sub?`<small dir="auto">${sub}</small>`:''}</span></button>`;
   return `<main class="bbb-home"><section class="bbb-subject-banner" aria-labelledby="bbb-home-title"><div><p class="bbb-home-tag">تعلّم مع <bdi>Bit by Bit</bdi></p><h1 id="bbb-home-title">كل مادة، خطوة بخطوة</h1><p class="bbb-banner-caption">اختار صفك وابدأ بالمواد المتاحة.</p><a class="bbb-home-cta" href="#bbb-home-stages">اختار صفك</a></div><img src="subject-banner-mentor.webp" alt="" width="164" height="200" fetchpriority="high"></section>
+    <a class="bbb-home-study-link" href="#bbb-home-continue">كمّل مذاكرتك ↓</a>
     ${S.profile?.role&&!S.cached?schoolFeatures():''}
     <section class="card bbb-home-teachers" aria-label="المدرسين">${rail||homeFacultyFallback()}${facultyDirectoryButton()}</section>
     ${walkthroughCard()}
     <section aria-labelledby="bbb-home-stages"><div class="bbb-home-heading"><h2 id="bbb-home-stages" tabindex="-1">المراحل التعليمية</h2><small>إنجليزي للمدارس المصرية</small></div><div class="bbb-home-stages">${homeStages.map(stage).join('')}</div></section>
-    <section aria-labelledby="bbb-home-continue"><div class="bbb-home-heading"><h2 id="bbb-home-continue">أكمل التعلّم</h2><a href="#bbb-home-features">كل الخصائص</a></div>${nextTile}<div class="bbb-home-shortcuts">${tile('books','الكتب','book')}${tile('sums','الملخصات','note')}${tile('games','الألعاب','game')}${!S.cached&&!offlineFor()?tile('offline','دروسي أوفلاين','download'):''}</div></section>
+    <section aria-labelledby="bbb-home-continue"><div class="bbb-home-heading"><h2 id="bbb-home-continue" tabindex="-1">أكمل التعلّم</h2><a href="#bbb-home-features">كل الخصائص</a></div>${nextTile}<div class="bbb-home-shortcuts">${tile('books','الكتب','book')}${tile('sums','الملخصات','note')}${tile('games','الألعاب','game')}${!S.cached&&!offlineFor()?tile('offline','دروسي أوفلاين','download'):''}</div></section>
     <section aria-labelledby="bbb-home-features"><div class="bbb-home-heading"><h2 id="bbb-home-features" tabindex="-1">كل الخصائص</h2></div><div class="bbb-home-features">${feature('skills',SEC.skills,'skills',{action:'section',sub:`${n('skills')} كورس`})}${feature('series','المسلسلات','series')}${n('none')?feature('none','كورسات تانية','book',{action:'section',sub:`${n('none')} كورس`}):''}${feature('exam','اختبار تحديد المستوى','exam',{sub:'English Exam',wide:true})}</div>${support}${watchAndFollow()}</section></main>`;
 }
 
@@ -518,7 +533,7 @@ async function vHome() {
   const q = (S.q || '').trim().toLowerCase();
   const virtual=S.section!=='all'&&vis.some(c=>courseStaff(c))?await import('./virtual-teachers.js?v=staff-courses-1'):null;
   const card = c => {const staff=courseStaff(c),name=byline(c);const art=staff?virtual?.facultyPortrait(staff.id):name?facultyMatch(name)?.art:null;const face=art?`<img src="${art}" alt="" width="64" height="64" loading="lazy" decoding="async">`:teacherAvatar({id:c.teacherUid||('t'+(c.teacherName||'')),name:c.teacherName||''});const grade=(GR[c.section]||{})[c.grade]||'';const term=String(c.term??'');const termLabel=term==='1'?'الترم الأول':term==='2'?'الترم الثاني':term==='na'?'غير مرتبط بترم دراسي':'';const termLine=termLabel?`<small data-course-term>${termLabel}</small>`:'';
-    return `<div class="card click bbb-ccard" data-act="course" data-id="${esc(c.id)}" data-text="${esc((c.title + ' ' + (c.description||'')).toLowerCase())}"><div class="bbb-ccard-body"><b>${esc(c.title)}</b>${grade?`<small>${esc(grade)}</small>`:''}${termLine}${name?`<small class="bbb-ccard-t">${esc(name)}</small>`:''}</div>${starBtn('c:' + c.id, 'c', c.title, '')}<div class="bbb-ccard-art">${face}</div></div>`;};
+    return `<div class="card click bbb-ccard" data-act="course" data-id="${esc(c.id)}" data-text="${esc((c.title + ' ' + (c.description||'')).toLowerCase())}"><button class="bbb-ccard-body bbb-card-action" type="button"><b dir="auto">${esc(c.title)}</b>${grade?`<small>${esc(grade)}</small>`:''}${termLine}${formatHint(c)?`<small data-course-format>${formatHint(c)}</small>`:''}${name?`<small class="bbb-ccard-t">${esc(name)}</small>`:''}</button>${starBtn('c:' + c.id, 'c', c.title, '')}<div class="bbb-ccard-art">${face}</div></div>`;};
   let top = '', next = null;
   top += installCard();
   const st = streakNow();
@@ -546,7 +561,7 @@ async function vHome() {
   return (await import('./learning-list.js?v=staff-courses-1')).courseListView({S,vis,SEC,GR,LV,SUBJ,esc,top,q,card,byline});
 }
 
-const vCourse=(shared=false)=>import('./learning-course.js?v=unit-map-1').then(m=>m.courseView(shared,{S,F,db,eid,lessonsOf,syncEnroll,esc,LV,ST,dashboard,sharing,resourceCard,mySt,readerRecap,auth,lessonRows,courseSaveCard}));
+const vCourse=(shared=false)=>import('./learning-course.js?v=unit-map-a11y-1').then(m=>m.courseView(shared,{S,F,db,eid,lessonsOf,syncEnroll,esc,LV,ST,dashboard,sharing,resourceCard,mySt,readerRecap,auth,lessonRows,courseSaveCard}));
 
 // Lesson comments (shared markup). Used by app.js; mock page uses the same function.
 function cmTime(ms) { const d = new Date(ms); const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; }
@@ -604,49 +619,68 @@ let pdfjsReady = null;
 function loadPdfJs() {
   if (!pdfjsReady) pdfjsReady = new Promise((res, rej) => {
     const sc = document.createElement('script');
+    const fail = () => { clearTimeout(timer); sc.remove(); rej(new Error('مش قادر يحمّل قارئ الـ PDF')); };
+    const timer = setTimeout(fail, 12000);
     sc.src = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js';
-    sc.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'; res(); };
-    sc.onerror = () => rej(new Error('مش قادر يحمّل قارئ الـ PDF'));
+    sc.onload = () => { clearTimeout(timer); if(!window.pdfjsLib){fail();return;} window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'; res(window.pdfjsLib); };
+    sc.onerror = fail;
     document.head.appendChild(sc);
-  });
+  }).catch(e=>{pdfjsReady=null;throw e;});
   return pdfjsReady;
 }
 const pdfSrc = u => /^https:\/\/github\.com\//.test(u) ? PDF_PROXY + encodeURIComponent(u) : u;
-async function openPdf(url, title) {
-  const old = document.getElementById('pdfv'); if (old) old.remove();
+let closePdf;
+async function openPdf(rawUrl, title) {
+  const url=safeUrl(rawUrl); if(!url)return;
+  closePdf?.();
+  const focusFrom=document.activeElement, originalOverflow=document.body.style.overflow;
   const ov = document.createElement('div');
   ov.id = 'pdfv';
-  ov.innerHTML = `<div class="pvbar"><button class="pvx" id="pvx">✕</button><span class="pvt">${esc(title || 'PDF')}</span><a class="pvd" href="${esc(url)}" target="_blank" rel="noopener">تحميل</a></div><div class="pvbody"><div class="mut" style="padding:24px;text-align:center">بيحمل...</div></div>`;
-  document.body.appendChild(ov);
-  document.body.style.overflow = 'hidden';
-  const close = () => { ov.remove(); document.body.style.overflow = ''; };
-  ov.querySelector('#pvx').onclick = close;
-  const body = ov.querySelector('.pvbody');
-  try {
-    await loadPdfJs();
-    const doc = await window.pdfjsLib.getDocument({ url: pdfSrc(url), disableFontFace: true }).promise;
-    if (!document.body.contains(ov)) return;
-    body.innerHTML = '';
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    for (let pn = 1; pn <= doc.numPages; pn++) {
-      const page = await doc.getPage(pn);
-      const w = Math.max(body.clientWidth - 8, 200);
-      const vp0 = page.getViewport({ scale: 1 });
-      const vp = page.getViewport({ scale: (w / vp0.width) * dpr });
-      const cv = document.createElement('canvas');
-      cv.width = vp.width; cv.height = vp.height;
-      cv.style.width = (vp.width / dpr) + 'px';
-      cv.className = 'pvpage';
-      body.appendChild(cv);
-      await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
-      if (!document.body.contains(ov)) return;
+  ov.setAttribute('role','dialog'); ov.setAttribute('aria-modal','true'); ov.setAttribute('aria-labelledby','bbb-pdf-title');
+  ov.innerHTML = `<div class="pvbar"><button class="pvx" type="button" aria-label="اقفل قارئ PDF">✕</button><span class="pvt" id="bbb-pdf-title">${esc(title || 'PDF')}</span><a class="pvd" href="${esc(url)}" target="_blank" rel="noopener noreferrer">افتح الملف</a></div><div class="pvbar pvtools"><p role="status" aria-live="polite" aria-atomic="true" class="pvstatus"></p><button type="button" class="sec pvretry" hidden>حاول تاني</button></div><div class="pvbody" tabindex="0" aria-label="صفحات الملف"></div>`;
+  document.body.appendChild(ov); document.body.style.overflow='hidden';
+  const body=ov.querySelector('.pvbody'), status=ov.querySelector('.pvstatus'), retry=ov.querySelector('.pvretry'), x=ov.querySelector('.pvx');
+  let current;
+  const release = a=>{ if(!a)return; clearTimeout(a.slow);clearTimeout(a.limit); try{a.page?.cancel();}catch{} if(a.task)void Promise.resolve().then(()=>a.task.destroy()).catch(()=>{}); };
+  const active=a=>ov.isConnected&&current===a;
+  const close = () => { const a=current; current=null; release(a); ov.remove(); document.body.style.overflow=originalOverflow; if(closePdf===close)closePdf=null; if(focusFrom?.isConnected)focusFrom.focus({preventScroll:true}); };
+  closePdf=close; x.onclick=close; x.focus();
+  ov.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();close();return;}if(e.key!=='Tab')return;const controls=[...ov.querySelectorAll('button:not([hidden]),a[href],[tabindex="0"]')];const i=controls.indexOf(document.activeElement);if((e.shiftKey&&i===0)||(!e.shiftKey&&i===controls.length-1)){e.preventDefault();controls[e.shiftKey?controls.length-1:0]?.focus();}};
+  async function load() {
+    const old=current, a={};current=a;release(old);
+    body.replaceChildren();body.scrollTop=0;body.setAttribute('aria-busy','true');retry.hidden=true;status.textContent='بنجهّز قارئ الـ PDF…';
+    const watch=pages=>{
+      clearTimeout(a.slow);clearTimeout(a.limit);
+      a.slow=setTimeout(()=>{if(active(a)){status.textContent=pages?`جهزنا ${pages} صفحة. باقي الملف بياخد وقت أطول. تقدر تحاول تاني أو تفتح الملف مباشرة.`:'الملف بياخد وقت أطول. تقدر تستنى، تحاول تاني، أو تفتح الملف مباشرة.';retry.hidden=false;}},7500);
+      a.limit=setTimeout(()=>{if(!active(a))return;current=null;release(a);body.removeAttribute('aria-busy');status.textContent=pages?'باقي الملف ما فتحش في الوقت المتوقع. جرّب تاني أو افتح الملف مباشرة.':'الملف ما فتحش في الوقت المتوقع. جرّب تاني أو افتح الملف مباشرة.';retry.hidden=false;},40000);
+    };
+    watch(0);
+    try {
+      const lib=await loadPdfJs(); if(!active(a))return;
+      if(retry.hidden)status.textContent='بنحمّل الملف…';
+      a.task=lib.getDocument({url:pdfSrc(url),disableFontFace:true});
+      let last=-1;
+      a.task.onProgress=({loaded,total})=>{if(!active(a)||!body.hasAttribute('aria-busy')||!Number.isFinite(total)||total<=0)return;const step=Math.min(95,Math.floor(loaded/total*20)*5);if(step===last)return;last=step;if(retry.hidden)status.textContent=`بنحمّل بيانات الملف… ${step}٪`;};
+      const doc=await a.task.promise;if(!active(a))return;
+      const dpr=Math.min(window.devicePixelRatio||1,2);
+      for(let pn=1;pn<=doc.numPages;pn++) {
+        const page=await doc.getPage(pn);if(!active(a))return;
+        const w=Math.max(body.clientWidth-8,200), vp0=page.getViewport({scale:1}), vp=page.getViewport({scale:(w/vp0.width)*dpr});
+        const cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;cv.style.width=(vp.width/dpr)+'px';cv.className='pvpage';cv.setAttribute('role','img');cv.setAttribute('aria-label',`صفحة ${pn} من ${doc.numPages}`);
+        a.page=page.render({canvasContext:cv.getContext('2d'),viewport:vp});await a.page.promise;if(!active(a))return;a.page=null;body.append(cv);
+        if(pn===1)body.removeAttribute('aria-busy');
+        if(pn<doc.numPages){if(pn===1||retry.hidden===false)status.textContent=`جهزنا ${pn} من ${doc.numPages} صفحة. بنجهّز الباقي…`;retry.hidden=true;watch(pn);}
+      }
+      clearTimeout(a.limit);clearTimeout(a.slow);retry.hidden=true;
+      status.textContent=`الملف جاهز: ${doc.numPages} صفحة.`;
+    } catch {
+      if(!active(a))return;current=null;release(a);body.removeAttribute('aria-busy');status.textContent='مقدرناش نفتح الملف كامل هنا. جرّب تاني أو افتح الملف مباشرة.';retry.hidden=false;
     }
-  } catch (e) {
-    console.error(e);
-    if (body && document.body.contains(ov)) body.innerHTML = `<div class="mut" style="padding:24px;text-align:center">مش قادر يفتح الملف هنا.<br><br><a class="booklink" href="${esc(url)}" target="_blank" rel="noopener">افتحه في تاب جديد</a></div>`;
   }
+  retry.onclick = () => { x.focus(); void load(); };
+  await load();
 }
-{ const pvc = document.createElement('style'); pvc.textContent = '#pdfv{position:fixed;inset:0;z-index:99;background:#0b0f14;display:flex;flex-direction:column}#pdfv .pvbar{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#1a2129}#pdfv .pvt{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start}#pdfv .pvx,#pdfv .pvd{background:#2b3646;color:#eee;border:1px solid #3a4654;border-radius:8px;padding:6px 12px;text-decoration:none;cursor:pointer;font-size:14px}#pdfv .pvbody{flex:1;overflow:auto;padding:4px}#pdfv .pvpage{display:block;margin:6px auto;background:#fff;max-width:100%}button.booklink{font:inherit;cursor:pointer;text-align:start}'; document.head.appendChild(pvc); }
+{ const pvc = document.createElement('style'); pvc.textContent = '#pdfv{position:fixed;inset:0;z-index:99;background:#0b0f14;display:flex;flex-direction:column}#pdfv .pvtools{justify-content:space-between;flex-wrap:wrap;border-top:1px solid #2d3b4b}#pdfv .pvstatus{margin:0;flex:1;min-width:150px;color:#c3d1e0;font-size:13px}#pdfv .pvbar{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#1a2129}#pdfv .pvt{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start}#pdfv .pvx,#pdfv .pvd{background:#2b3646;color:#eee;border:1px solid #3a4654;border-radius:8px;padding:6px 12px;text-decoration:none;cursor:pointer;font-size:14px}#pdfv .pvbody{flex:1;overflow:auto;padding:4px}#pdfv .pvpage{display:block;margin:6px auto;background:#fff;max-width:100%}button.booklink{font:inherit;cursor:pointer;text-align:start}'; document.head.appendChild(pvc); }
 
 const vSeries=()=>S.p.id?import('./learning-series-detail.js?v=amal-roby-e34-1').then(m=>m.seriesDetail(S.p.id,esc)):import('./learning-series.js?v=amal-roby-e34-1').then(m=>m.seriesList(esc));
 const vEpisode=()=>import('./learning-episode.js?v=amal-roby-e34-1').then(m=>m.episodeView(S.p.id,S.p.lid,esc,offlineFor()));
@@ -733,7 +767,7 @@ async function facultyCourses(staff){
  try{const q=await F.getDocsFromServer(F.query(availableCourses(),F.where('teacherUid','==',EDITORIAL_UID)));if(auth.currentUser?.uid!==uid||S.user?.uid!==uid||offlineFor())return null;return q.docs.map(d=>({id:d.id,...d.data()})).filter(c=>c.published===true&&validLearnId(c.id)&&sharing.schoolAllowed(c)&&courseStaff(c)?.id===staff);}
  catch{return null;}
 }
-const VIEWS = { ...dashboard.views, classrooms:()=>classrooms().then(m=>m.view()), appointments:()=>appointments().then(m=>m.student()), teacherappointments:()=>appointments().then(m=>m.teacherView(S.p)), classhistory:classHistory, teachernewcourse:vNewCourse, teachersaved:()=>savedHtml(), offline: offlineShelfView, offlineLesson: () => offlineFor()?offline.page(S.p.id,S.p.lid,dlgHtml):'<div class="card mut">بنتأكد إن الدرس متاح لحسابك…</div>', shareteacher: sharing.profile, sharedcourse: () => vCourse(true), sharedlesson: () => vLesson(true), exam: async () => (await examModule()).examView(S,esc,offlineFor()), games: async () => (await gamesModule()).vGames(S), game: async () => {const p=S.p;const [core,view]=await Promise.all([gamesModule(),import('./learning-game.js?v=1')]);if(S.view!=='game'||S.p!==p)return '';core.openGame(p,{S,go,render,markStudyDay});return view.vGame(S);}, series: vSeries, episode:vEpisode, sums: vSums, books: vBooks, stats: vStats, cert: vCert, home: vHome, list: vHome, grades: vGrades, subjects:vSubjects, faculty: async()=>{const staff=S.p.staff;const [{facultyPage},salma,real,assigned,follow]=await Promise.all([import('./virtual-teachers.js?v=staff-courses-1'),staff==='salma'&&!offlineFor()?salmaProfile().then(m=>m.view()):null,!staff?directory.directory():null,staff?facultyCourses(staff):null,staff?virtualFollow().then(m=>m.view(staff)):null]);return facultyPage(staff,salma||{},real||{},assigned,esc,staff==='salma'?salma?.follow:follow);}, studentfollows:async()=>{const [f,m,v]=await Promise.allSettled([dashboard.views.studentfollows(),salmaProfile().then(m=>m.manage()),virtualFollow().then(m=>m.manage())]);return (f.status==='fulfilled'?f.value:'<h2>المدرسون اللي بتتابعهم</h2><p class="card mut">متابعة حسابات المدرسين مش متاحة دلوقتي.</p>')+(m.status==='fulfilled'?m.value:'')+(v.status==='fulfilled'?v.value:'');}, course: vCourse, lesson: vLesson, quiz: () => import('./learning-quiz.js?v=1').then(m=>m.quizView({S,F,db,eid,esc,parseQuiz,loadQuizAccess})), mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
+const VIEWS = { ...dashboard.views, classrooms:()=>classrooms().then(m=>m.view()), appointments:()=>appointments().then(m=>m.student()), teacherappointments:()=>appointments().then(m=>m.teacherView(S.p)), classhistory:classHistory, teachernewcourse:vNewCourse, teachersaved:()=>savedHtml(), offline: offlineShelfView, offlineLesson: () => offlineFor()?offline.page(S.p.id,S.p.lid,dlgHtml):'<div class="card mut">بنتأكد إن الدرس متاح لحسابك…</div>', shareteacher: sharing.profile, sharedcourse: () => vCourse(true), sharedlesson: () => vLesson(true), exam: async () => (await examModule()).examView(S,esc,offlineFor()), games: async () => (await gamesModule()).vGames(S), game: async () => {const p=S.p;const [core,view]=await Promise.all([gamesModule(),import('./learning-game.js?v=a11y-1')]);if(S.view!=='game'||S.p!==p)return '';core.openGame(p,{S,go,render,markStudyDay});return view.vGame(S);}, series: vSeries, episode:vEpisode, sums: vSums, books: vBooks, stats: vStats, cert: vCert, home: vHome, list: vHome, grades: vGrades, subjects:vSubjects, faculty: async()=>{const staff=S.p.staff;const [{facultyPage},salma,real,assigned,follow]=await Promise.all([import('./virtual-teachers.js?v=staff-courses-1'),staff==='salma'&&!offlineFor()?salmaProfile().then(m=>m.view()):null,!staff?directory.directory():null,staff?facultyCourses(staff):null,staff?virtualFollow().then(m=>m.view(staff)):null]);return facultyPage(staff,salma||{},real||{},assigned,esc,staff==='salma'?salma?.follow:follow);}, studentfollows:async()=>{const [f,m,v]=await Promise.allSettled([dashboard.views.studentfollows(),salmaProfile().then(m=>m.manage()),virtualFollow().then(m=>m.manage())]);return (f.status==='fulfilled'?f.value:'<h2>المدرسون اللي بتتابعهم</h2><p class="card mut">متابعة حسابات المدرسين مش متاحة دلوقتي.</p>')+(m.status==='fulfilled'?m.value:'')+(v.status==='fulfilled'?v.value:'');}, course: vCourse, lesson: vLesson, quiz: () => import('./learning-quiz.js?v=1').then(m=>m.quizView({S,F,db,eid,esc,parseQuiz,loadQuizAccess})), mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
 
 let renderTicket = 0, displayedView, displayedPageKey, transitionStop;
 const pageWaitText={classrooms:'بنحمّل الفصول…',classhistory:'بنحمّل سجل الفصل…',course:'بنحمّل الكورس…',sharedcourse:'بنحمّل الكورس…',lesson:'بنفتح الدرس…',sharedlesson:'بنفتح الدرس…',quiz:'بنتأكد إن الاختبار متاح…',books:'بنحمّل الكتب…',sums:'بنحمّل الملخصات…',faculty:'بنحمّل دليل المدرّسين…',list:'بنحمّل الكورسات…',teach:'بنجهّز صفحة المدرّس…',admin:'بنجهّز صفحة الإدارة…'};
@@ -772,6 +806,7 @@ async function render({finishRestore=false,retryPage=false} = {}) {
   const guardedUid = S.user?.uid;
   const renderingAdmin = S.view === 'admin' || S.view === 'teacherrequestreview';
   const adminUid = renderingAdmin ? auth.currentUser?.uid : null;
+  const focusedMatch=S.view==='game'&&$app.contains(document.activeElement)&&document.activeElement.matches('button[data-a=flip]') ? document.activeElement.dataset.i : null;
   let body,renderFailed=false;
   const stillCurrent=()=>ticket===renderTicket&&guardedUid===S.user?.uid&&!!guardedUid&&guardedUid===auth.currentUser?.uid;
   const view=S.view, viewKey=JSON.stringify([view,S.p?.id||null,S.p?.lid||null,S.p?.staff||null,S.section,S.grade,S.subject]);
@@ -807,6 +842,10 @@ async function render({finishRestore=false,retryPage=false} = {}) {
   displayedView=view;displayedPageKey=pageKey;
   if(fullWait&&renderFailed)body='<button type="button" class="sec" data-act="retryFullPage">حاول تاني</button>';
   $app.innerHTML = header() + bk + msgBox() + (S.user&&!S.cached&&!offlineFor()&&S.view==='home'&&!body.startsWith('<main class="bbb-home">')?offlineCard():'') + (S.user&&!S.cached&&['books','sums'].includes(S.view)&&(!offlineFor()||availableOffline(S.view))?librarySwitcher():'') + body + nav(offlineFor());
+  if(focusedMatch!==null&&view==='game') {
+    const cards=[...$app.querySelectorAll('button[data-a=flip]:not(:disabled)')];
+    (cards.find(c=>c.dataset.i===focusedMatch)||cards.find(c=>Number(c.dataset.i)>Number(focusedMatch))||cards[0]||$app.querySelector('button[data-a=again]'))?.focus({preventScroll:true});
+  }
   if(stillCurrent()&&!S.cached&&!flow&&!promptLesson)void motion().then(m=>{if(m&&stillCurrent())m.settle($app,viewKey,{error:renderFailed});});
   const liveForm=$app.querySelector('[data-live-editor]');if(S.view==='teacherappointments'&&liveForm&&!teacherFlow)installPickers(liveForm);
   void sharing.prepareLessonShare($app.querySelector('[data-act=shareLessonNow]'));
@@ -1004,7 +1043,8 @@ const ACT = {
     } catch (e) { say(errText(e), false); }
     render();
   },
-  tab: d => { S.authTab = d.v; S.msg = ''; render(); },
+  tab: d => { if(S.user||!['login','signup'].includes(d.v))return; S.authTab = d.v; S.msg = ''; render(); },
+  authReset: async () => { if(S.user||offlineFor())return; S.authEmail = $app.querySelector('[data-form=login] [name=email]')?.value.trim()||''; S.authTab='reset'; S.msg=''; await render(); $app.querySelector('#bbb-reset-email')?.focus(); },
   teachersignup: () => { S.authTab = 'signup'; S.preT = true; S.msg = ''; render(); },
   schooltype: async d => {
     if (S.view!=='mine'||offlineFor()||S.admin||S.profile?.role!=='student'||S.user?.uid!==auth.currentUser?.uid||!Object.hasOwn(ST,d.v)) return;
@@ -1086,6 +1126,17 @@ const FORMS = {
   async login(f) {
     await F.signInWithEmailAndPassword(auth, f.elements.email.value.trim(), f.elements.password.value);
   },
+  async reset(f) {
+    if(S.user||S.authTab!=='reset'||offlineFor())return;
+    const email=f.elements.email.value.trim(), status=f.querySelector('[data-reset-status]');
+    S.authEmail=email;
+    const message='لو الإيميل مربوط بحساب بالباسورد، هيوصلك لينك التغيير. راجع صندوق الوارد والسبام.';
+    status.textContent='ثواني، بنطلب لينك التغيير…';
+    try { await F.sendPasswordResetEmail(auth,email); status.textContent=message; }
+    catch(e) {
+      status.textContent=['auth/user-not-found','auth/invalid-credential'].includes(e?.code)?message:e?.code==='auth/too-many-requests'?'حاول تاني بعد شوية.':'مقدرناش نكمّل الطلب. اتأكد من النت وجرّب تاني.';
+    }
+  },
   async signup(f) {
     const name = f.elements.name.value.trim(), email = f.elements.email.value.trim();
     S.signingUp = true;
@@ -1165,7 +1216,7 @@ document.addEventListener('submit', async e => {
   if (!f) return;
   e.preventDefault();
   const btn = f.querySelector('button[type=submit]');
-  if(f.dataset.form==='makeClassroom'&&btn?.disabled)return;
+  if(['makeClassroom','reset'].includes(f.dataset.form)&&btn?.disabled)return;
   if(btn)btn.disabled=true;
   try { await FORMS[f.dataset.form](f); } catch (er) { console.error(er); if(f.closest('dialog.bbb-teach-popup'))keepError(f,errText(er));else{say(errText(er));await render();} }
   if(btn&&!f.dataset.roomCreateUnconfirmed)btn.disabled=false;
