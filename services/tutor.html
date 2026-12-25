@@ -120,7 +120,15 @@ content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'
 const subjects={"english":"اللغة الإنجليزية","arabic":"اللغة العربية","math":"الرياضيات","discover":"اكتشف","science":"العلوم","social":"الدراسات الاجتماعية","religion":"التربية الدينية","ict":"تكنولوجيا المعلومات والاتصالات","careers":"المهارات المهنية","values":"القيم واحترام الآخر","art":"التربية الفنية","health-pe":"التربية البدنية والصحية","music":"التربية الموسيقية","computing":"الحاسب الآلي","pe":"التربية الرياضية","industrial":"المجال الصناعي","agriculture":"المجال الزراعي","home-economics":"الاقتصاد المنزلي","french":"اللغة الفرنسية","german":"اللغة الألمانية","spanish":"اللغة الإسبانية","italian":"اللغة الإيطالية","chinese":"اللغة الصينية","integrated":"العلوم المتكاملة","history":"التاريخ","geography":"الجغرافيا","philosophy":"الفلسفة والمنطق","second-language":"اللغة الأجنبية الثانية","programming":"البرمجة والذكاء الاصطناعي","chemistry":"الكيمياء","physics":"الفيزياء","biology":"الأحياء","psychology":"علم النفس","civics":"التربية الوطنية","statistics":"الإحصاء"};
 const back=document.getElementById('back');const from=new URLSearchParams(location.search).get('from');const homes={'learn-home':'../learn/home.html','learn-student':'../learn/mine.html','classic-home':'../?classic=1','classic-student':'../?open=mine&classic=1','teacher':'../?open=teach&classic=1'};if(Object.hasOwn(homes,from))back.setAttribute('href',homes[from]);
 const subject=new URLSearchParams(location.search).get('subject');if(Object.hasOwn(homes,from)){for(const a of document.querySelectorAll('.subject')){const u=new URL(a.href);u.searchParams.set('from',from);a.href=u.href;}document.getElementById('all').href='tutor.html?from='+encodeURIComponent(from);}
-if(Object.hasOwn(subjects,subject)){const title=subjects[subject];document.getElementById('title').textContent=title;document.title=title+' | Bit by Bit';document.getElementById('intro').textContent=subject==='english'?'التواصل مع الإدارة لولي الأمر فقط.':'صفحة المادة';document.getElementById('subjects').hidden=true;document.getElementById(subject==='english'?'english':'soon').hidden=false;document.getElementById('all').hidden=false;}
+if(Object.hasOwn(subjects,subject)){const title=subjects[subject];document.getElementById('title').textContent=title;document.title=title+' | Bit by Bit';document.getElementById('intro').textContent=subject==='english'?'التواصل مع الإدارة لولي الأمر فقط.':'صفحة المادة';document.getElementById('subjects').hidden=true;document.getElementById('english').hidden=false;
+
+const subjectSelect = document.querySelector('#tutorRequestForm [name="subject"]');
+
+if (subjectSelect) {
+  subjectSelect.value = subjectSelect.querySelector(
+    `option[value="${subject}"]`
+  ) ? subject : "other";
+};document.getElementById('all').hidden=false;}
 </script>
 <script type="module" src="./tutor-request.js"></script>
 </body></html>
