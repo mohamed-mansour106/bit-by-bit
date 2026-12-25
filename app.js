@@ -648,8 +648,8 @@ async function openPdf(url, title) {
 }
 { const pvc = document.createElement('style'); pvc.textContent = '#pdfv{position:fixed;inset:0;z-index:99;background:#0b0f14;display:flex;flex-direction:column}#pdfv .pvbar{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#1a2129}#pdfv .pvt{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start}#pdfv .pvx,#pdfv .pvd{background:#2b3646;color:#eee;border:1px solid #3a4654;border-radius:8px;padding:6px 12px;text-decoration:none;cursor:pointer;font-size:14px}#pdfv .pvbody{flex:1;overflow:auto;padding:4px}#pdfv .pvpage{display:block;margin:6px auto;background:#fff;max-width:100%}button.booklink{font:inherit;cursor:pointer;text-align:start}'; document.head.appendChild(pvc); }
 
-const vSeries=()=>S.p.id?import('./learning-series-detail.js?v=maple-e03-1').then(m=>m.seriesDetail(S.p.id,esc)):import('./learning-series.js?v=maple-e03-1').then(m=>m.seriesList(esc));
-const vEpisode=()=>import('./learning-episode.js?v=maple-e03-1').then(m=>m.episodeView(S.p.id,S.p.lid,esc,offlineFor()));
+const vSeries=()=>S.p.id?import('./learning-series-detail.js?v=amal-roby-e34-1').then(m=>m.seriesDetail(S.p.id,esc)):import('./learning-series.js?v=amal-roby-e34-1').then(m=>m.seriesList(esc));
+const vEpisode=()=>import('./learning-episode.js?v=amal-roby-e34-1').then(m=>m.episodeView(S.p.id,S.p.lid,esc,offlineFor()));
 const offlineNotice=t=>`<p class="card mut" role="status" data-offline-section>${esc(t)}</p>`;
 async function offlineView(){
   if(S.view==='course')return offlineCourseView(await coursePacks.read(S.p.id).catch(()=>null),esc);
