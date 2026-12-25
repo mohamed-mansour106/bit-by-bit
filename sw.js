@@ -1,11 +1,11 @@
 // Keep one coherent offline shell per deployed app version. The worker fetches only static files.
-const VERSION = 'bbb-shell-review-cards-3';
+const VERSION = 'bbb-shell-review-cards-4';
 const root = new URL(self.registration.scope);
 const url = path => new URL(path, root).href;
 const servicePages=new Set(['tutor','follow-up','help'].map(id=>url(`services/${id}.html`)));
 const shell = [
  './learn/study/store.mjs?v=1',
- './virtual-follow.js?v=1', './', './app.js?v=review-cards-3','./services-cards.js?v=2','./learning-motion.js?v=1','./independent-entry.js?v=3', './course-subjects.js?v=1', './teacher-account-profile.js?v=2', './profile-avatars-3d.js?v=1', './profile-avatars-3d.webp', './teacher-popups.js?v=1', './home-faculty-row.js?v=4','./real-teachers.js?v=directory-3d-1', './offline.js?v=maple-e02-1', './reader-recap.js?v=1',
+ './virtual-follow.js?v=1', './', './app.js?v=review-cards-4','./services-cards.js?v=2','./learning-motion.js?v=1','./independent-entry.js?v=3', './course-subjects.js?v=1', './teacher-account-profile.js?v=2', './profile-avatars-3d.js?v=1', './profile-avatars-3d.webp', './teacher-popups.js?v=1', './home-faculty-row.js?v=4','./real-teachers.js?v=directory-3d-1', './offline.js?v=maple-e02-1', './reader-recap.js?v=1',
  './growth-pilot.js?v=20261218a', './sharing.js?v=directory-3d-1', './home-walkthrough.js',
  './fb.js?v=school-plus-directory-1', './firebase-config.js', './logo.js', './classes-logo.webp', './loading-page.css?v=1', './learning-offline-course.js?v=1', './learning-offline-pdf.js?v=1', './learning-offline-shelf.js?v=3', './learning-offline-lesson.js?v=2',
  './teacher-dashboard.js?v=real-teachers-1', './teacher-strip.js?v=home-saved-avatar-1', './teacher-strip.js?v=course-card-1',
@@ -15,7 +15,7 @@ const shell = [
  'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js'
 ].map(url).concat([...servicePages]);
 // Static public app resources only. No authenticated responses, PDFs or media are cached here.
-const optional=['./lesson-review-cards.js?v=batch-3','./learning-course.js?v=unit-map-1','./learning-unit-map.js?v=1','./subject-banner-mentor.webp','./virtual-teachers.js?v=staff-courses-1','./virtual-teachers.css?v=unified-1','./exam.js?v=learning-pilot-7','./placement-listening-1-f20c4d93.mp3','./placement-listening-2-5dd76022.mp3','./grade-picker.js?v=1','./subject-grid.js?v=3','./subject-icons.js?v=1','./learning-offline-catalog.js?v=3','./learning-offline-mine.js?v=1','./learning-books.js?v=library-subject-1','./learning-summaries.js?v=library-subject-1','./hosted-data.js','./games.js?v=learning-pilot-3','./learning-game.js?v=1','./series.js?v=amal-roby-e34-1','./learning-series.js?v=amal-roby-e34-1','./learning-series-detail.js?v=amal-roby-e34-1','./learning-episode.js?v=amal-roby-e34-1'].map(url);
+const optional=['./lesson-review-cards.js?v=batch-4','./learning-course.js?v=unit-map-1','./learning-unit-map.js?v=1','./subject-banner-mentor.webp','./virtual-teachers.js?v=staff-courses-1','./virtual-teachers.css?v=unified-1','./exam.js?v=learning-pilot-7','./placement-listening-1-f20c4d93.mp3','./placement-listening-2-5dd76022.mp3','./grade-picker.js?v=1','./subject-grid.js?v=3','./subject-icons.js?v=1','./learning-offline-catalog.js?v=3','./learning-offline-mine.js?v=1','./learning-books.js?v=library-subject-1','./learning-summaries.js?v=library-subject-1','./hosted-data.js','./games.js?v=learning-pilot-3','./learning-game.js?v=1','./series.js?v=amal-roby-e34-1','./learning-series.js?v=amal-roby-e34-1','./learning-series-detail.js?v=amal-roby-e34-1','./learning-episode.js?v=amal-roby-e34-1'].map(url);
 const shellUrls = new Set([...shell,...optional]);
 self.addEventListener('install', event => {
  event.waitUntil((async()=>{
