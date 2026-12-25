@@ -558,7 +558,7 @@ function cmHtml(list, cid, lid, me, ownerUid, isAdmin, err) {
   return `<div class="card"><h3 style="margin-top:0">💬 اسأل أو علّق على الدرس</h3><div class="mut" style="margin-bottom:6px">لو حاجة وقفت قدامك في الدرس اكتب سؤالك هنا والمدرس أو زميل يرد عليك.</div><form data-form="addcomment" data-id="${esc(cid)}" data-lid="${esc(lid)}"><textarea name="text" maxlength="500" dir="auto" style="min-height:70px" placeholder="اكتب سؤالك أو تعليقك (لحد 500 حرف)" required></textarea><button type="submit">إرسال</button></form><div style="margin-top:10px">${rows}</div></div>`;
 }
 
-const vLesson=(shared=false)=>import('./learning-lesson.js?v=review-card-pilot-1').then(m=>m.lessonView(shared,{S,F,db,eid,lessonsOf,auth,sharing,offline,offlineFor,dlgHtml,ytId,safeUrl,parseQuiz,esc}));
+const vLesson=(shared=false)=>import('./learning-lesson.js?v=review-cards-2').then(m=>m.lessonView(shared,{S,F,db,eid,lessonsOf,auth,sharing,offline,offlineFor,dlgHtml,ytId,safeUrl,parseQuiz,esc}));
 
 async function teacherRoute(view,p=S.p){
   const uid=auth.currentUser?.uid;
@@ -708,7 +708,7 @@ function libraryRow(grid,type,stage,grade,title,i,count,content){
  return `<button type="button" class="bbb-grade-row" data-act="pickLibraryGrade" data-v="${esc(grade)}" data-library-grade="${type}-${stage}-${grade}" data-available="${!!count}"><span><strong>${esc(title)}</strong><small>${esc(amount)}</small></span>${homeArt(i+2)}</button>`;
 }
 const vBooks=async()=>{if(!S.bk)return libraryLanding();const [{booksView},{subjectGrid}]=await Promise.all([import('./learning-books.js?v=library-subject-1'),import('./subject-grid.js?v=3')]);return libraryCrumb(S.bk)+booksView({S,SEC,GR,mySt,soon,stBar,linkRow,libraryRow:libraryRow.bind(null,subjectGrid),offline:offlineFor()});};
-const vSums=async()=>{const gallery=await import('./lesson-review-cards.js?v=pilot-1').then(m=>m.reviewGallery(esc,S.sm||null,offlineFor())).catch(()=>'');if(!S.sm)return libraryLanding()+gallery;const [{summariesView},{subjectGrid}]=await Promise.all([import('./learning-summaries.js?v=library-subject-1'),import('./subject-grid.js?v=3')]);return libraryCrumb(S.sm)+gallery+await summariesView({S,SEC,GR,mySt,soon,stBar,linkRow,esc,safeUrl,mobilePdfLabel,starBtn,libraryRow:libraryRow.bind(null,subjectGrid),offline:offlineFor(),localPdfCard:S.sm==='primary'&&(!S.libGrade||S.libGrade==='all')?await localPdf.card({offline:offlineFor()}):''});};
+const vSums=async()=>{const gallery=await import('./lesson-review-cards.js?v=batch-2').then(m=>m.reviewGallery(esc,S.sm||null,offlineFor())).catch(()=>'');if(!S.sm)return libraryLanding()+gallery;const [{summariesView},{subjectGrid}]=await Promise.all([import('./learning-summaries.js?v=library-subject-1'),import('./subject-grid.js?v=3')]);return libraryCrumb(S.sm)+gallery+await summariesView({S,SEC,GR,mySt,soon,stBar,linkRow,esc,safeUrl,mobilePdfLabel,starBtn,libraryRow:libraryRow.bind(null,subjectGrid),offline:offlineFor(),localPdfCard:S.sm==='primary'&&(!S.libGrade||S.libGrade==='all')?await localPdf.card({offline:offlineFor()}):''});};
 const offlineShelfView=async()=>(await localPdf.card({offline:offlineFor(),shelf:true}))+await offline.shelf(await coursePacks.list().catch(()=>[]));
 let teacherFlow=null;
 function closeTeacherPopup(){const old=teacherFlow;teacherFlow=null;if(!old)return;S.hist=old.hist;S.view='teach';S.p={};S.msg='';void render().then(()=>{if(S.view==='teach')$app.querySelector(`[data-act=teacherPopup][data-key=${old.key}]`)?.focus();});}
@@ -806,7 +806,7 @@ async function render({finishRestore=false,retryPage=false} = {}) {
   if(popupBody!==null)body=dashboard.dashboardTop();
   displayedView=view;displayedPageKey=pageKey;
   if(fullWait&&renderFailed)body='<button type="button" class="sec" data-act="retryFullPage">حاول تاني</button>';
-  $app.innerHTML = header() + bk + msgBox() + (S.user&&!S.cached&&!offlineFor()&&S.view==='home'&&!body.startsWith('<main class="bbb-home">')?offlineCard():'') + (S.user&&!S.cached&&['books','sums'].includes(S.view)&&libraryStage()&&(!offlineFor()||availableOffline(S.view))?librarySwitcher():'') + body + nav(offlineFor());
+  $app.innerHTML = header() + bk + msgBox() + (S.user&&!S.cached&&!offlineFor()&&S.view==='home'&&!body.startsWith('<main class="bbb-home">')?offlineCard():'') + (S.user&&!S.cached&&['books','sums'].includes(S.view)&&(!offlineFor()||availableOffline(S.view))?librarySwitcher():'') + body + nav(offlineFor());
   if(stillCurrent()&&!S.cached&&!flow&&!promptLesson)void motion().then(m=>{if(m&&stillCurrent())m.settle($app,viewKey,{error:renderFailed});});
   const liveForm=$app.querySelector('[data-live-editor]');if(S.view==='teacherappointments'&&liveForm&&!teacherFlow)installPickers(liveForm);
   void sharing.prepareLessonShare($app.querySelector('[data-act=shareLessonNow]'));
@@ -900,12 +900,12 @@ const ACT = {
   exampick: async d => {const exam=S.ex,index=exam?.i,uid=S.user?.uid,m=await examModule();if(offlineFor()&&!await m.offlineExamReady())return;if(!exam||exam.done||S.view!=='exam'||S.user?.uid!==uid||S.ex!==exam||exam.i!==index)return;m.examPick(exam,Number(d.i));render();},
   examback: async () => { (await examModule()).examBack(S.ex); render(); },
   libraryStage: d => {if(!['books','sums'].includes(S.view)||!stageKeys.includes(d.v)||(offlineFor()&&!availableOffline(S.view)))return;applyLearningFilters({view:S.view,level:d.v,grade:'all'});go(S.view);},
-  libraryTab: d => {if(!['books','sums'].includes(S.view)||!['books','sums'].includes(d.v)||!libraryStage()||S.view===d.v)return;applyLearningFilters({view:d.v,level:libraryStage(),grade:S.libGrade||'all'});go(d.v);},
+  libraryTab: d => {if(!['books','sums'].includes(S.view)||!['books','sums'].includes(d.v)||S.view===d.v)return;const level=libraryStage()||null;applyLearningFilters({view:d.v,level,grade:level?(S.libGrade||'all'):'all'});go(d.v);},
   pickLibraryGrade:d=>{const stage=libraryStage();if(libraryMode(S.view)&&stage&&d.v!=='all'&&validGrade(stage,d.v)){S.libGrade=d.v;S.libSubject='all';go(S.view);}},
   returnLibraryGrades:()=>{if(libraryMode(S.view)&&libraryStage()){S.libGrade='all';S.libSubject='all';go(S.view,{},true);}},
   openLibraryEnglish:()=>{if(libraryMode(S.view)&&libraryStage()&&S.libGrade!=='all'&&validGrade(libraryStage(),S.libGrade)){S.libSubject='english';go(S.view);}},
   returnLibrarySubjects:()=>{if(libraryMode(S.view)&&libraryStage()&&S.libGrade!=='all'){S.libSubject='all';go(S.view,{},true);}},
-  libraryLanding: () => {if(!['books','sums'].includes(S.view))return;applyLearningFilters({view:'books',level:null,grade:'all'});go('books');},
+  libraryLanding: () => {if(!['books','sums'].includes(S.view))return;const view=S.view;applyLearningFilters({view,level:null,grade:'all'});go(view);},
   sgrade: d => {if(S.view==='sums'&&validSumGrade(S.sm,d.v)){S.sgr=d.v;S.stch='all';updateLearningAddress('sums',S.p,true);render();}},
   steacher: d => { S.stch = d.v; render(); },
   save: async (d, el) => {
