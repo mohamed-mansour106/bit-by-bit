@@ -3,7 +3,7 @@ const VERSION='bbb-learn-static-study-calendar-3',scope=new URL(self.registratio
 const pages=new Set(['home.html','mine.html','courses.html','study.html'].map(f=>u('learn/'+f)));
 const staticAssets=[
  'learn/study/main.mjs?v=3','learn/study/source.mjs?v=1','learn/study/catalog.mjs?v=1','learn/study/engine.mjs?v=1','learn/study/store.mjs?v=1','learn/study/style.css?v=3','learn/study/logo.webp','learning-books.js?v=library-subject-1','hosted-data.js',
- 'learn/home.js?v=branded-load-1','services-cards.js?v=1','learn/mine.js?v=branded-load-1','learn/today.js?v=1','learn/today.css?v=1','learn/catalog.js?v=branded-load-1','learn/start.js?v=branded-load-1','learn/shared.js?v=independent-1','learn/visual.css?v=independent-1','manifest.webmanifest','learning-motion.js?v=1',
+ 'learn/home.js?v=branded-load-1','services-cards.js?v=2','learn/mine.js?v=branded-load-1','learn/today.js?v=1','learn/today.css?v=1','learn/catalog.js?v=branded-load-1','learn/start.js?v=branded-load-1','learn/shared.js?v=independent-1','learn/visual.css?v=independent-1','manifest.webmanifest','learning-motion.js?v=1',
  'teacher-strip.css?v=teacher-filter-menu-2','icon.svg','subject-banner-mentor.webp','teacher-strip.js?v=home-saved-avatar-1','home-faculty-row.js?v=4','profile-avatars-3d.js?v=1','profile-avatars-3d.webp',
  'course-subjects.js?v=1','fb.js?v=school-plus-directory-1','firebase-config.js','logo.js','classes-logo.webp','loading-page.css?v=1','home-walkthrough.js','growth-pilot.js?v=20261218a',
  'learning-offline-catalog.js?v=3','learning-offline-mine.js?v=1','learning-mine.js?v=today-step-1','learning-list.js?v=staff-courses-1','teacher-account-profile.js?v=2',

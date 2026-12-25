@@ -1,4 +1,4 @@
-import {servicesCards} from '../services-cards.js?v=1';
+import {servicesCards} from '../services-cards.js?v=2';
 import {start} from './start.js?v=branded-load-1';
 import {F,db,auth,esc,schoolFeatures,colSnap,lessonsOf,star,saveCopy,readCopy,isOffline,schoolAllowed} from './shared.js?v=independent-1';
 import {myCoursesView} from '../learning-mine.js?v=today-step-1';
@@ -13,7 +13,7 @@ start('mine',S=>{
  const dashboard={manageLink:()=>'<div class="card"><button type="button" class="sec" data-act="nav" data-v="studentfollows">المدرسون اللي بتتابعهم</button></div>'};
  async function view(valid){
   if(isOffline()){const copy=readCopy(S,'mine');return copy?(await import('../learning-offline-mine.js?v=1')).mineCopyView(copy,esc):'<p class="card mut">كورساتي لسه ما اتحفظتش على الجهاز. افتحه بالنت الأول.</p><button class="sec" data-act="nav" data-v="offline">دروسي أوفلاين</button>';}
-  return myCoursesView({S,F,db,auth,colSnap,lessonsOf,eid:cid=>S.user.uid+'_'+cid,savedHtml,dashboard,esc,sharing:{schoolAllowed:c=>schoolAllowed(S,c)||c.teacherUid===S.user.uid},saveMineCopy:(uid,copy)=>{if(valid()&&uid===S.user.uid)saveCopy(S,'mine',copy);},maySnapshot:true,renderToday:todayCard,schoolFeatures:()=>schoolFeatures(S)+(S.profile?.role==='student'&&!S.cached?servicesCards('mine'):'')});
+  return myCoursesView({S,F,db,auth,colSnap,lessonsOf,eid:cid=>S.user.uid+'_'+cid,savedHtml,dashboard,esc,sharing:{schoolAllowed:c=>schoolAllowed(S,c)||c.teacherUid===S.user.uid},saveMineCopy:(uid,copy)=>{if(valid()&&uid===S.user.uid)saveCopy(S,'mine',copy);},maySnapshot:true,renderToday:todayCard,schoolFeatures:()=>schoolFeatures(S)+(S.profile?.role==='student'&&!S.cached?servicesCards('mine','student'):'')});
  }
  return {view};
 });

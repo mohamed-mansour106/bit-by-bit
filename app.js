@@ -1,6 +1,6 @@
 import {clearStudy} from './learn/study/store.mjs?v=1';
 import {makeVirtualFollow,discardVirtualFollow} from './virtual-follow.js?v=1';
-import {servicesCards} from './services-cards.js?v=1';
+import {servicesCards} from './services-cards.js?v=2';
 import {SUBJECTS as SUBJ,EDITORIAL_UID,knownSubject,cachedSubject,byline,courseStaff,subjectFields,refreshStaff,supportsStaff} from './course-subjects.js?v=1';
 import {realTeachers,teacherDirectoryName} from './real-teachers.js?v=directory-3d-1';
 import {facultyDirectoryButton,homeFacultyFallback,facultyMatch} from './home-faculty-row.js?v=4';
@@ -467,7 +467,7 @@ function offlineHome(copy) {
   return `<main class="bbb-home" ${copy?'data-home-saved':'data-home-offline-shell'}><section class="bbb-subject-banner" aria-labelledby="bbb-home-title"><div><p class="bbb-home-tag">الصفحة الرئيسية</p><h1 id="bbb-home-title">كل مادة، خطوة بخطوة</h1><p class="bbb-banner-caption">${copy?'نسخة محفوظة · '+esc(stamp):'الرئيسية أوفلاين'}</p></div><img src="subject-banner-mentor.webp" alt="" width="164" height="200"></section>
     <section class="card bbb-home-teachers" aria-label="المدرسين">${cachedFaculty||homeFacultyFallback()}${facultyDirectoryButton()}</section>
     <div class="card" role="status"><b>${copy?'بتشوف آخر نسخة محفوظة':'النت مش متصل'}</b><div class="mut">${note}</div><button class="bbb-home-next" type="button" data-act="offlineHomeShelf"><span>${homeIcon('download')}</span><span><b>دروسي أوفلاين</b><small>افتح الدروس اللي اتحفظت على الجهاز</small></span></button>${navigator.onLine?'<button class="sec sm" type="button" data-act="homeRetry">حاول تحدّث الصفحة</button>':''}</div>
-    ${copy?servicesCards('home'):''}
+    ${copy?servicesCards('home',S.admin?'admin':S.profile?.role):''}
     <section aria-labelledby="bbb-home-stages"><div class="bbb-home-heading"><h2 id="bbb-home-stages">المراحل التعليمية</h2></div><div class="bbb-home-stages">${homeStages.map(([id,title,sub],i)=>copy?.school?`<button class="bbb-home-stage" type="button" data-act="openGrades" data-v="${id}"><b>${title}</b><small>${sub} · ${copy.counts[id]} كورس</small>${homeArt(i)}</button>`:`<div class="bbb-home-stage"><b>${title}</b><small>${sub}</small>${homeArt(i)}</div>`).join('')}</div></section>
     <div class="row" style="margin-top:12px">${action('games','الألعاب')}${action('series','المسلسلات')}${action('exam','اختبار تحديد المستوى')}${copy?.school?action('books','الكتب')+action('sums','الملخصات'):''}${readMineCopy(S.user?.uid)?action('mine','كورساتي'):''}</div></main>`;
 }
@@ -664,7 +664,7 @@ async function offlineView(){
 }
 
 const dashboard = buildTeacherDashboard({ F, S, esc, go, say, render });
-const schoolFeatures=()=>offlineFor()?'':`<section class="card bbb-school-features" aria-label="الفصول ومواعيد الحصص"><h3>الفصول والحصص المباشرة</h3><div class="row"><button type="button" class="sec" data-act="nav" data-v="classrooms">فصولي</button><button type="button" class="sec" data-act="nav" data-v="${isTeacher()?'teacherappointments':'appointments'}">${isTeacher()?'مواعيد حصصي':'مواعيد الحصص'}</button></div></section>`+(!S.cached&&S.user?.uid&&auth.currentUser?.uid===S.user.uid?servicesCards(S.view):'');
+const schoolFeatures=()=>offlineFor()?'':`<section class="card bbb-school-features" aria-label="الفصول ومواعيد الحصص"><h3>الفصول والحصص المباشرة</h3><div class="row"><button type="button" class="sec" data-act="nav" data-v="classrooms">فصولي</button><button type="button" class="sec" data-act="nav" data-v="${isTeacher()?'teacherappointments':'appointments'}">${isTeacher()?'مواعيد حصصي':'مواعيد الحصص'}</button></div></section>`+(!S.cached&&S.user?.uid&&auth.currentUser?.uid===S.user.uid?servicesCards(S.view,S.admin?'admin':S.profile?.role):'');
 const sharing = makeSharing({ F, S, esc, go, dashboard });
 async function courseSaveCard(course,enrolled,shared){
   if(shared||!course.published||!enrolled||offlineFor()||!offlineUid()||S.admin||S.profile?.role!=='student'||!sharing.schoolAllowed(course))return '';
