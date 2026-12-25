@@ -1,4 +1,4 @@
-import {reviewCard} from './lesson-review-cards.js?v=batch-4';
+import {reviewCard} from './lesson-review-cards.js?v=batch-5';
 export async function lessonView(shared,{S,F,db,eid,lessonsOf,auth,sharing,offline,offlineFor,dlgHtml,ytId,safeUrl,parseQuiz,esc}) {
   const params=S.p,{id:cid,lid}=params;
   if(offlineFor())return offline.page(cid,lid,dlgHtml);
