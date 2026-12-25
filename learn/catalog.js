@@ -1,6 +1,6 @@
-import {start} from './start.js?v=branded-load-1';
-import {esc,F,db,SEC,GR,LV,colSnap,lessonsOf,schoolAllowed,isOffline,readCopy,saveHome,listScaffold,star} from './shared.js?v=independent-1';
-import {SUBJECTS as SUBJ,courseStaff,byline} from '../course-subjects.js?v=1';
+import {start} from './start.js?v=audit-fixes-1';
+import {esc,F,db,SEC,GR,LV,colSnap,lessonsOf,schoolAllowed,isOffline,readCopy,saveHome,listScaffold,star} from './shared.js?v=independent-install-1';
+import {SUBJECTS as SUBJ,courseStaff,byline,formatHint} from '../course-subjects.js?v=course-format-1';
 import {facultyMatch} from '../home-faculty-row.js?v=4';
 import {teacherAvatar} from '../teacher-strip.js?v=home-saved-avatar-1';
 import {courseListView} from '../learning-list.js?v=staff-courses-1';
@@ -34,7 +34,7 @@ start('list',S=>{
   const [next,virtual]=await Promise.all([req.resume.html,vis.some(c=>courseStaff(c))?import('../virtual-teachers.js?v=staff-courses-1'):null]);
   if(!valid())return '';
   const card=c=>{const staff=courseStaff(c),name=byline(c),art=staff?virtual?.facultyPortrait(staff.id):name?facultyMatch(name)?.art:null,face=art?`<img src="${art}" alt="" width="64" height="64" loading="lazy" decoding="async">`:teacherAvatar({id:c.teacherUid||('t'+(c.teacherName||'')),name:c.teacherName||''});const grade=GR[c.section]?.[c.grade]||'',term=String(c.term??''),label=term==='1'?'الترم الأول':term==='2'?'الترم الثاني':term==='na'?'غير مرتبط بترم دراسي':'';
-  return `<div class="card click bbb-ccard" data-act="course" data-id="${esc(c.id)}" data-text="${esc((c.title+' '+(c.description||'')).toLowerCase())}"><div class="bbb-ccard-body"><b>${esc(c.title)}</b>${grade?`<small>${esc(grade)}</small>`:''}${label?`<small data-course-term>${label}</small>`:''}${name?`<small class="bbb-ccard-t">${esc(name)}</small>`:''}</div>${star(S,'c:'+c.id,'c',c.title)}<div class="bbb-ccard-art">${face}</div></div>`;};
+  return `<div class="card click bbb-ccard" data-act="course" data-id="${esc(c.id)}" data-text="${esc((c.title+' '+(c.description||'')).toLowerCase())}"><button class="bbb-ccard-body bbb-card-action" type="button"><b dir="auto">${esc(c.title)}</b>${grade?`<small>${esc(grade)}</small>`:''}${label?`<small data-course-term>${label}</small>`:''}${formatHint(c)?`<small data-course-format>${formatHint(c)}</small>`:''}${name?`<small class="bbb-ccard-t">${esc(name)}</small>`:''}</button>${star(S,'c:'+c.id,'c',c.title)}<div class="bbb-ccard-art">${face}</div></div>`;};
   return courseListView({S,vis,SEC,GR,LV,SUBJ,esc,top:listScaffold(S)+next,q,card,byline});
  }
  return {view,prepare:uid=>{if(!isOffline())requests(uid);},reset:()=>{pending=null;}};

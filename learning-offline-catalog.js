@@ -1,4 +1,4 @@
-import {cachedSubject,knownSubject,SUBJECTS} from './course-subjects.js?v=1';
+import {cachedSubject,knownSubject,SUBJECTS} from './course-subjects.js?v=course-format-1';
 export function catalogView({S,SEC,GR,esc,copy}){
   const rows=(copy?.courses||[]).filter(c=>c.section===S.section&&(S.grade==='all'||c.grade===S.grade)&&(!knownSubject(S.subject)||cachedSubject(c)===S.subject));
   const title=knownSubject(S.subject)?`كورسات ${SUBJECTS[S.subject]}`:SEC[S.section]||'';

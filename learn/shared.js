@@ -1,6 +1,6 @@
-import * as F from '../fb.js?v=school-plus-directory-1';
+import * as F from '../fb.js?v=auth-reset-1';
 import {LOGO} from '../logo.js';
-import {knownSubject} from '../course-subjects.js?v=1';
+import {knownSubject} from '../course-subjects.js?v=course-format-1';
 export {F};
 export const {auth,db}=F;
 export const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -30,7 +30,7 @@ export function listScaffold(S){
  const streak=n>0?`<div class="card streak">🔥 ${n} ${n===1?'يوم':'أيام'} ورا بعض</div>`:'';
  const standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
- const install=standalone?'':S.installPrompt?'<div class="card"><div class="row"><span>📱 ثبّت Bit by Bit على موبايلك واشتغل من غير متصفح</span><button class="ok sm" data-act="install">ثبّت التطبيق</button></div></div>':ios&&!S.iosHintOff?'<div class="card"><b>📱 ثبّت التطبيق</b><div class="mut">من سفاري: دوس زرار المشاركة (Share) وبعدين اختار "إضافة إلى الشاشة الرئيسية" (Add to Home Screen).</div><button class="sec sm" data-act="ioshide" style="margin-top:6px">تمام</button></div>':'';
+ const install=standalone?'':S.installPrompt?'<div class="card"><div class="row"><span>📱 ثبّت Bit by Bit وافتحه من الشاشة الرئيسية</span><button class="ok sm" data-act="install">ثبّت التطبيق</button></div></div>':ios&&!S.iosHintOff?'<div class="card"><b>📱 ثبّت التطبيق</b><div class="mut">من سفاري: دوس زرار المشاركة (Share) وبعدين اختار "إضافة إلى الشاشة الرئيسية" (Add to Home Screen).</div><button class="sec sm" data-act="ioshide" style="margin-top:6px">تمام</button></div>':'';
  return install+streak;
 }
 export function clearCopies(){try{for(const k of Object.values(keys))localStorage.removeItem(k);}catch{}}

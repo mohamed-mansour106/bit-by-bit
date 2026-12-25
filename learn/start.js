@@ -1,5 +1,5 @@
 import {clearStudy} from './study/store.mjs?v=1';
-import {F,auth,db,esc,header,nav,learn,legacy,parseList,isOffline,same,ST,LV,clearCopies} from './shared.js?v=independent-1';
+import {F,auth,db,esc,header,nav,learn,legacy,parseList,isOffline,same,ST,LV,clearCopies} from './shared.js?v=independent-install-1';
 const renderError='حصلت مشكلة في التحميل. جرّب تاني أو افتح النسخة الحالية.';
 const validId=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(x);
 export function start(view,create){
