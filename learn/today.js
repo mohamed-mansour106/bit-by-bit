@@ -1,5 +1,5 @@
-import {esc,GR,learn} from './shared.js?v=independent-1';
-import {SUBJECTS,knownSubject} from '../course-subjects.js?v=1';
+import {esc,GR,learn} from './shared.js?v=independent-install-1';
+import {SUBJECTS,knownSubject} from '../course-subjects.js?v=course-format-1';
 const nf=new Intl.NumberFormat('ar-EG');
 const compass='<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M10.8 5.2 9.4 9.4 5.2 10.8 6.6 6.6z"/></svg>';
 const flame='<svg width="10" height="12" viewBox="0 0 12 14" fill="currentColor" aria-hidden="true"><path d="M6.4 0c.7 3.4 3 4.4 3 7.1 1-.5 1.4-1.3 1.5-2.2 2.9 5.8-.8 9.1-5.1 9.1C2 14 0 11.8 0 8.5c0-2.8 2.4-4.6 3.3-5.8.1 1.2.4 2 1 2.5C5.7 3.5 6.2 1.7 6.4 0Z"/></svg>';
