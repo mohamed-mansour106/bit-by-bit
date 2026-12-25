@@ -1,6 +1,6 @@
 // Role-aware service cards. UI only: dashboards and Firestore rules enforce permissions.
 const followUp = ['follow-up','هل تبحث عن متابع؟','التفاصيل لاحقًا.'];
-const help = ['help','هل تبحث عن حل لمشكلة؟','خدمة لطلب المساعدة من إدارة Bit by Bit.'];
+const help = ['help','هل تبحث عن حل لمشكلة؟','خطوات لحل المشاكل الشائعة من غير ما تبعت طلب.',undefined,'افتح مركز المساعدة'];
 const oneOff = ['online-session','احجزلي حصة اونلاين','حصة واحدة أونلاين مع مدرس، بدل المتابعة مع مدرس مخصص. متاح للمعاينة فقط.'];
 function tutorCard(role, from){
   if(role==='admin')return ['tutor-admin','إدارة طلبات الحصص الخصوصية','راجع طلبات الطلاب، وافق عليها وانشرها للمدرسين، وأكّد الحصص بعد اقتراح الموعد.',`services/tutor-booking.html?from=${from}`,'افتح لوحة الإدارة'];
