@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ar-EG" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy"
+  content="default-src 'none'; style-src 'self'; script-src 'self' https://www.gstatic.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; img-src 'self' data: https:; form-action 'self'; object-src 'none'; base-uri 'self'">
+<title>حجوزات الحصص الخصوصية | Bit by Bit</title>
+<link rel="stylesheet" href="./tutor-booking.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="head-row">
+      <bdi class="brand" dir="ltr">Bit by Bit</bdi>
+      <button type="button" id="langToggle" class="lang-btn" aria-label="Switch language">EN</button>
+    </div>
+    <h1 id="pageTitle">حجوزات الحصص الخصوصية</h1>
+    <p id="pageSubtitle">تابع طلبات الحصص وحالتها من مكان واحد.</p>
+  </header>
+  <main>
+    <p id="status" class="status" role="status" aria-live="polite" hidden></p>
+    <div id="view">
+      <section class="card state-card"><p class="muted">جارٍ التحميل…</p></section>
+    </div>
+    <noscript><section class="card state-card"><p>هذه الصفحة تحتاج إلى تفعيل JavaScript.</p></section></noscript>
+  </main>
+</div>
+<script type="module" src="./tutor-booking.js"></script>
+</body>
+</html>

@@ -69,5 +69,342 @@ service cloud.firestore {
         && pid == request.auth.uid + '_' + request.resource.data.courseId;
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
+
+    // ------------------------------------------------------------------
+    // Private tutoring booking
+    //
+    // Privacy split: tutorRequestsPrivate holds guardian contact details
+    // and notes and is readable only by its owner student and the admin
+    // (teachers can never read it). tutorRequestsPublic is the sanitised
+    // copy the admin publishes on approval; it has no guardian fields and
+    // no notes. The meeting link reaches the student only through
+    // tutorConfirmations, created by the admin after a teacher proposal.
+    // ------------------------------------------------------------------
+
+    function isStudent() {
+      return signedIn() && exists(userDoc(request.auth.uid))
+        && get(userDoc(request.auth.uid)).data.role == 'student';
+    }
+
+    function strBetween(v, lo, hi) {
+      return v is string && v.size() >= lo && v.size() <= hi;
+    }
+
+    function validEmail(v) {
+      return strBetween(v, 3, 150)
+        && v.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    function validSubject(v) {
+      return v in ['english', 'arabic', 'math', 'science', 'physics',
+        'chemistry', 'biology', 'history', 'geography', 'french', 'german',
+        'other'];
+    }
+
+    function validLessonType(v) {
+      return v in ['online', 'in_person'];
+    }
+
+    // Weekday names as submitted by the request form: Saturday .. Friday.
+    function validPreferredDays(v) {
+      return v is list && v.size() >= 1 && v.size() <= 7
+        && v.hasOnly(['Saturday', 'Sunday', 'Monday', 'Tuesday',
+          'Wednesday', 'Thursday', 'Friday']);
+    }
+
+    // Only https Zoom (zoom.us or a subdomain) or Google Meet links.
+    function validMeetingLink(v) {
+      return strBetween(v, 1, 500)
+        && (v.matches('^https://([a-zA-Z0-9-]+\\.)*zoom\\.us(/[^\\s]*)?$')
+          || v.matches('^https://meet\\.google\\.com(/[^\\s]*)?$'));
+    }
+
+    // True when an update touches no fields outside `fields`.
+    function diffOnly(fields) {
+      return request.resource.data.diff(resource.data)
+        .affectedKeys().hasOnly(fields);
+    }
+
+    function tutorPrivatePath(id) {
+      return /databases/$(database)/documents/tutorRequestsPrivate/$(id);
+    }
+    function tutorPublicPath(id) {
+      return /databases/$(database)/documents/tutorRequestsPublic/$(id);
+    }
+    function tutorProposalPath(id) {
+      return /databases/$(database)/documents/tutorProposals/$(id);
+    }
+
+    // Public copy must reproduce the private doc's identity fields.
+    // Callers check exists(tutorPrivatePath(id)) first.
+    function publicMatchesPrivate(id) {
+      let priv = get(tutorPrivatePath(id)).data;
+      return request.resource.data.studentUid == priv.uid
+        && request.resource.data.studentName == priv.studentName
+        && request.resource.data.grade == priv.grade
+        && request.resource.data.subject == priv.subject
+        && request.resource.data.lessonType == priv.lessonType
+        && request.resource.data.preferredDays == priv.preferredDays
+        && request.resource.data.preferredTime == priv.preferredTime;
+    }
+
+    // Confirmation must reproduce the proposal, with the student taken
+    // from the public request. Callers check both docs exist first.
+    function confirmationMatches(id) {
+      let prop = get(tutorProposalPath(id)).data;
+      let pub = get(tutorPublicPath(id)).data;
+      return request.resource.data.teacherUid == prop.teacherUid
+        && request.resource.data.teacherName == prop.teacherName
+        && request.resource.data.lessonAt == prop.proposedAt
+        && request.resource.data.meetingLink == prop.meetingLink
+        && request.resource.data.studentUid == pub.studentUid;
+    }
+
+    // 1) Private request: guardian details + notes. Owner student + admin
+    //    only; teachers never.
+    match /tutorRequestsPrivate/{id} {
+      allow get, list: if signedIn()
+        && (resource.data.uid == request.auth.uid || isAdmin());
+
+      allow create: if isStudent()
+        && request.resource.data.keys().size() == 14
+        && request.resource.data.keys().hasOnly(['uid', 'studentName',
+          'grade', 'guardianName', 'guardianEmail', 'guardianPhone',
+          'subject', 'lessonType', 'preferredDays', 'preferredTime',
+          'notes', 'status', 'createdAt', 'updatedAt'])
+        && request.resource.data.uid == request.auth.uid
+        && strBetween(request.resource.data.studentName, 1, 100)
+        && strBetween(request.resource.data.grade, 1, 100)
+        && strBetween(request.resource.data.guardianName, 1, 100)
+        && validEmail(request.resource.data.guardianEmail)
+        && strBetween(request.resource.data.guardianPhone, 1, 30)
+        && validSubject(request.resource.data.subject)
+        && validLessonType(request.resource.data.lessonType)
+        && validPreferredDays(request.resource.data.preferredDays)
+        && strBetween(request.resource.data.preferredTime, 1, 300)
+        && strBetween(request.resource.data.notes, 0, 1000)
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      // Admin moves the request through its lifecycle (status only).
+      // Owner student may only cancel from an early state.
+      allow update: if request.resource.data.updatedAt == request.time
+        && diffOnly(['status', 'updatedAt'])
+        && (
+          (isAdmin() && request.resource.data.status in ['pending',
+            'available', 'claimed', 'proposed', 'confirmed', 'completed',
+            'cancelled', 'rejected'])
+          || (signedIn() && resource.data.uid == request.auth.uid
+            && resource.data.status in ['pending', 'available', 'claimed',
+              'proposed']
+            && request.resource.data.status == 'cancelled')
+        );
+
+      allow delete: if false;
+    }
+
+    // 2) Public (sanitised) request, same id as the private doc. Created
+    //    by the admin on approval; identity fields must copy the private
+    //    doc exactly. No guardian fields, no notes.
+    match /tutorRequestsPublic/{id} {
+      allow get, list: if isAdmin()
+        || (signedIn() && resource.data.studentUid == request.auth.uid)
+        || (isTeacher() && (resource.data.status == 'available'
+          || resource.data.teacherUid == request.auth.uid));
+
+      allow create: if isAdmin()
+        && request.resource.data.keys().size() == 14
+        && request.resource.data.keys().hasOnly(['studentUid',
+          'studentName', 'grade', 'subject', 'lessonType', 'preferredDays',
+          'preferredTime', 'status', 'teacherUid', 'teacherName',
+          'createdAt', 'updatedAt', 'claimedAt', 'completedAt'])
+        && strBetween(request.resource.data.studentUid, 1, 128)
+        && strBetween(request.resource.data.studentName, 1, 100)
+        && strBetween(request.resource.data.grade, 1, 100)
+        && validSubject(request.resource.data.subject)
+        && validLessonType(request.resource.data.lessonType)
+        && validPreferredDays(request.resource.data.preferredDays)
+        && strBetween(request.resource.data.preferredTime, 1, 300)
+        && request.resource.data.status == 'available'
+        && request.resource.data.teacherUid == null
+        && request.resource.data.teacherName == null
+        && request.resource.data.claimedAt == null
+        && request.resource.data.completedAt == null
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && exists(tutorPrivatePath(id))
+        && publicMatchesPrivate(id);
+
+      // Every update is diff-restricted, so identity fields (studentUid,
+      // studentName, grade, subject, lessonType, preferredDays,
+      // preferredTime, createdAt) can never change after creation.
+      allow update: if request.resource.data.updatedAt == request.time
+        && (
+          // (a) Teacher claims an available request. The client must do
+          //     this in a transaction so two teachers cannot both win;
+          //     rules alone reject the second claim because the status
+          //     is no longer 'available'.
+          (isTeacher()
+            && resource.data.status == 'available'
+            && request.resource.data.status == 'claimed'
+            && request.resource.data.teacherUid == request.auth.uid
+            && strBetween(request.resource.data.teacherName, 1, 100)
+            && request.resource.data.claimedAt == request.time
+            && diffOnly(['status', 'teacherUid', 'teacherName',
+              'claimedAt', 'updatedAt']))
+          // (b) Assigned teacher marks the request proposed.
+          || (isTeacher()
+            && resource.data.status in ['claimed', 'proposed']
+            && resource.data.teacherUid == request.auth.uid
+            && request.resource.data.status == 'proposed'
+            && diffOnly(['status', 'updatedAt']))
+          // (c) Assigned teacher completes a confirmed lesson.
+          || (isTeacher()
+            && resource.data.status == 'confirmed'
+            && resource.data.teacherUid == request.auth.uid
+            && request.resource.data.status == 'completed'
+            && request.resource.data.completedAt == request.time
+            && diffOnly(['status', 'updatedAt', 'completedAt']))
+          // (d) Owner student cancels before confirmation.
+          || (signedIn()
+            && resource.data.studentUid == request.auth.uid
+            && resource.data.status in ['available', 'claimed', 'proposed']
+            && request.resource.data.status == 'cancelled'
+            && diffOnly(['status', 'updatedAt']))
+          // (e) Admin lifecycle control. completedAt may only be set
+          //     (to now) when completing.
+          || (isAdmin()
+            && request.resource.data.status in ['available', 'claimed',
+              'proposed', 'confirmed', 'completed', 'cancelled',
+              'rejected']
+            && diffOnly(['status', 'updatedAt', 'completedAt'])
+            && (request.resource.data.completedAt
+                == resource.data.completedAt
+              || (request.resource.data.status == 'completed'
+                && request.resource.data.completedAt == request.time)))
+        );
+
+      allow delete: if false;
+    }
+
+    // 3) Teacher proposal (id == request id). Holds the meeting link
+    //    before confirmation; the student cannot read it.
+    match /tutorProposals/{id} {
+      allow get, list: if isAdmin()
+        || (signedIn() && resource.data.teacherUid == request.auth.uid);
+
+      allow create: if isTeacher()
+        && request.resource.data.keys().size() == 8
+        && request.resource.data.keys().hasOnly(['requestId',
+          'teacherUid', 'teacherName', 'proposedAt', 'meetingLink',
+          'status', 'createdAt', 'updatedAt'])
+        && request.resource.data.requestId == id
+        && request.resource.data.teacherUid == request.auth.uid
+        && strBetween(request.resource.data.teacherName, 1, 100)
+        && request.resource.data.proposedAt is timestamp
+        && request.resource.data.proposedAt > request.time
+        && validMeetingLink(request.resource.data.meetingLink)
+        && request.resource.data.status == 'proposed'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && exists(tutorPublicPath(id))
+        && get(tutorPublicPath(id)).data.teacherUid == request.auth.uid
+        && get(tutorPublicPath(id)).data.status in ['claimed', 'proposed'];
+
+      allow update: if request.resource.data.updatedAt == request.time
+        && (
+          // Assigned teacher revises time/link, including re-proposing
+          // after an admin rejection (status returns to 'proposed').
+          (isTeacher()
+            && resource.data.teacherUid == request.auth.uid
+            && resource.data.status in ['proposed', 'rejected']
+            && request.resource.data.status == 'proposed'
+            && exists(tutorPublicPath(id))
+            && get(tutorPublicPath(id)).data.teacherUid == request.auth.uid
+            && get(tutorPublicPath(id)).data.status in ['claimed', 'proposed']
+            && request.resource.data.proposedAt is timestamp
+            && request.resource.data.proposedAt > request.time
+            && validMeetingLink(request.resource.data.meetingLink)
+            && diffOnly(['proposedAt', 'meetingLink', 'status', 'updatedAt']))
+          // Admin confirms or rejects the proposal.
+          || (isAdmin()
+            && resource.data.status == 'proposed'
+            && request.resource.data.status in ['confirmed', 'rejected']
+            && diffOnly(['status', 'updatedAt']))
+        );
+
+      allow delete: if false;
+    }
+
+    // 4) Confirmation (id == request id). Created by the admin from the
+    //    proposal; this is the first doc that exposes the meeting link
+    //    to the student.
+    match /tutorConfirmations/{id} {
+      allow get, list: if isAdmin()
+        || (signedIn() && (resource.data.studentUid == request.auth.uid
+          || resource.data.teacherUid == request.auth.uid));
+
+      allow create: if isAdmin()
+        && request.resource.data.keys().size() == 9
+        && request.resource.data.keys().hasOnly(['requestId',
+          'studentUid', 'teacherUid', 'teacherName', 'lessonAt',
+          'meetingLink', 'status', 'createdAt', 'updatedAt'])
+        && request.resource.data.requestId == id
+        && strBetween(request.resource.data.studentUid, 1, 128)
+        && strBetween(request.resource.data.teacherUid, 1, 128)
+        && strBetween(request.resource.data.teacherName, 1, 100)
+        && request.resource.data.lessonAt is timestamp
+        && validMeetingLink(request.resource.data.meetingLink)
+        && request.resource.data.status == 'confirmed'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && exists(tutorProposalPath(id))
+        && exists(tutorPublicPath(id))
+        && confirmationMatches(id);
+
+      allow update: if request.resource.data.updatedAt == request.time
+        && diffOnly(['status', 'updatedAt'])
+        && resource.data.status == 'confirmed'
+        && (
+          (request.resource.data.status == 'completed'
+            && (isAdmin() || (isTeacher()
+              && resource.data.teacherUid == request.auth.uid)))
+          || (request.resource.data.status == 'cancelled' && isAdmin())
+        );
+
+      allow delete: if false;
+    }
+
+    // 5) Notification outbox. Admin only. A future email integration
+    //    (Cloud Function / external sender) consumes pending_send rows;
+    //    creating a row does not by itself send anything.
+    match /tutorNotifications/{id} {
+      allow get, list: if isAdmin();
+
+      allow create: if isAdmin()
+        && request.resource.data.keys().size() == 10
+        && request.resource.data.keys().hasOnly(['type', 'requestId',
+          'guardianEmail', 'studentName', 'teacherName', 'lessonAt',
+          'meetingLink', 'status', 'createdAt', 'updatedAt'])
+        && request.resource.data.type == 'guardian_lesson_confirmed'
+        && strBetween(request.resource.data.requestId, 1, 200)
+        && validEmail(request.resource.data.guardianEmail)
+        && strBetween(request.resource.data.studentName, 1, 100)
+        && strBetween(request.resource.data.teacherName, 1, 100)
+        && request.resource.data.lessonAt is timestamp
+        && validMeetingLink(request.resource.data.meetingLink)
+        && request.resource.data.status == 'pending_send'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.status in ['pending_send', 'sent',
+          'failed', 'cancelled']
+        && diffOnly(['status', 'updatedAt']);
+
+      allow delete: if false;
+    }
   }
 }
