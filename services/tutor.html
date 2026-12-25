@@ -121,4 +121,6 @@ const subjects={"english":"اللغة الإنجليزية","arabic":"اللغة
 const back=document.getElementById('back');const from=new URLSearchParams(location.search).get('from');const homes={'learn-home':'../learn/home.html','learn-student':'../learn/mine.html','classic-home':'../?classic=1','classic-student':'../?open=mine&classic=1','teacher':'../?open=teach&classic=1'};if(Object.hasOwn(homes,from))back.setAttribute('href',homes[from]);
 const subject=new URLSearchParams(location.search).get('subject');if(Object.hasOwn(homes,from)){for(const a of document.querySelectorAll('.subject')){const u=new URL(a.href);u.searchParams.set('from',from);a.href=u.href;}document.getElementById('all').href='tutor.html?from='+encodeURIComponent(from);}
 if(Object.hasOwn(subjects,subject)){const title=subjects[subject];document.getElementById('title').textContent=title;document.title=title+' | Bit by Bit';document.getElementById('intro').textContent=subject==='english'?'التواصل مع الإدارة لولي الأمر فقط.':'صفحة المادة';document.getElementById('subjects').hidden=true;document.getElementById(subject==='english'?'english':'soon').hidden=false;document.getElementById('all').hidden=false;}
-</script></body></html>
+</script>
+<script type="module" src="./tutor-request.js"></script>
+</body></html>
