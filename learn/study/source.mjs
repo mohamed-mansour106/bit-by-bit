@@ -1,5 +1,5 @@
-import {F,auth,db,GR,legacy} from '../shared.js?v=independent-1';
-import {SUBJECTS,knownSubject,courseStaff} from '../../course-subjects.js?v=1';
+import {F,auth,db,GR,legacy} from '../shared.js?v=independent-install-1';
+import {SUBJECTS,knownSubject,courseStaff} from '../../course-subjects.js?v=course-format-1';
 import {studyOptions,termLessons} from './catalog.mjs?v=1';
 import {studyEnglishBook} from '../../learning-books.js?v=library-subject-1';
 import {HOSTED} from '../../hosted-data.js';

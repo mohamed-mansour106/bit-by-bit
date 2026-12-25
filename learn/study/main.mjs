@@ -1,6 +1,6 @@
 import {plan,ics,nowAt,add,weekday,hhmm} from './engine.mjs?v=1';
 import {studyStore,KEY} from './store.mjs?v=1';
-import {F,auth,GR,SUBJECTS,verifiedStudent,publishedCourses,choices,loadGroup,pathname} from './source.mjs?v=1';
+import {F,auth,GR,SUBJECTS,verifiedStudent,publishedCourses,choices,loadGroup,pathname} from './source.mjs?v=2';
 const $=id=>document.getElementById(id), tz0='Africa/Cairo', date=d=>new Date(`${d}T12:00:00Z`);
 const Fmt=(d,op)=>new Intl.DateTimeFormat('ar-EG',{timeZone:'UTC',...op}).format(date(d));
 const n=x=>new Intl.NumberFormat('ar-EG').format(x), time=x=>hhmm(x).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
