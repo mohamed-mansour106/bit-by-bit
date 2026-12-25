@@ -89,6 +89,9 @@ const I18N = {
     makeTeacher: "تعيين كمعلم",
     makeStudent: "تعيين كطالب",
     confirmRole: "تغيير دور هذا المستخدم؟",
+    dialogConfirm: "تأكيد",
+    dialogCancel: "إلغاء",
+    dialogTitle: "Bit by Bit",
     roleChangedOk: "تم تغيير الدور.",
     wantsTeacher: "يريد أن يصبح معلمًا",
     roleStudent: "طالب",
@@ -203,6 +206,9 @@ const I18N = {
     makeTeacher: "Make teacher",
     makeStudent: "Make student",
     confirmRole: "Change this user's role?",
+    dialogConfirm: "Confirm",
+    dialogCancel: "Cancel",
+    dialogTitle: "Bit by Bit",
     roleChangedOk: "Role updated.",
     wantsTeacher: "Wants to become a teacher",
     roleStudent: "Student",
@@ -346,6 +352,69 @@ async function runAction(button, fn, successKey) {
     if (button) button.disabled = false;
     throw err;
   }
+}
+
+// ---------- Custom confirmation dialog (replaces native confirm) ----------
+
+let dialogOpen = false;
+
+function confirmDialog(message, { danger = false, confirmLabel = null } = {}) {
+  if (dialogOpen) return Promise.resolve(false);
+  dialogOpen = true;
+  const previouslyFocused = document.activeElement;
+  return new Promise((resolve) => {
+    const backdrop = document.createElement("div");
+    backdrop.className = "dialog-backdrop";
+    backdrop.innerHTML = `
+      <div class="dialog-card${danger ? " danger" : ""}" role="alertdialog" aria-modal="true"
+           aria-label="${esc(t("dialogTitle"))}" aria-describedby="dialogMessage">
+        <div class="dialog-icon" aria-hidden="true">${danger
+          ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 7v6"/><circle cx="12" cy="16.8" r=".4" fill="currentColor"/></svg>'
+          : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>'}</div>
+        <p class="dialog-message" id="dialogMessage"></p>
+        <div class="dialog-actions">
+          <button type="button" class="btn ghost dialog-cancel"></button>
+          <button type="button" class="btn dialog-confirm${danger ? " danger" : ""}"></button>
+        </div>
+      </div>`;
+    backdrop.querySelector(".dialog-message").textContent = message;
+    const cancelBtn = backdrop.querySelector(".dialog-cancel");
+    const confirmBtn = backdrop.querySelector(".dialog-confirm");
+    cancelBtn.textContent = t("dialogCancel");
+    confirmBtn.textContent = confirmLabel ?? t("dialogConfirm");
+    document.body.appendChild(backdrop);
+    document.body.classList.add("dialog-locked");
+    requestAnimationFrame(() => backdrop.classList.add("show"));
+
+    const close = (result) => {
+      document.removeEventListener("keydown", onKey, true);
+      backdrop.classList.remove("show");
+      document.body.classList.remove("dialog-locked");
+      setTimeout(() => backdrop.remove(), 180);
+      dialogOpen = false;
+      if (previouslyFocused?.isConnected) previouslyFocused.focus({ preventScroll: true });
+      resolve(result);
+    };
+    const onKey = (event) => {
+      if (event.key === "Escape") { event.preventDefault(); close(false); }
+      if (event.key === "Tab") {
+        const focusables = [cancelBtn, confirmBtn];
+        const index = focusables.indexOf(document.activeElement);
+        event.preventDefault();
+        const next = event.shiftKey
+          ? focusables[(index <= 0 ? focusables.length : index) - 1]
+          : focusables[(index + 1) % focusables.length];
+        next.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey, true);
+    backdrop.addEventListener("mousedown", (event) => {
+      if (event.target === backdrop) close(false);
+    });
+    cancelBtn.addEventListener("click", () => close(false));
+    confirmBtn.addEventListener("click", () => close(true));
+    (danger ? cancelBtn : confirmBtn).focus({ preventScroll: true });
+  });
 }
 
 // ---------- Shell / auth ----------
@@ -525,7 +594,7 @@ function renderStudent() {
 }
 
 async function studentCancel(id, button) {
-  if (!window.confirm(t("confirmCancel"))) return;
+  if (!(await confirmDialog(t("confirmCancel"), { danger: true }))) return;
   const entry = state.student.find((e) => e.id === id);
   await runAction(button, async () => {
     const batch = F.writeBatch(db);
@@ -714,7 +783,7 @@ async function teacherPropose(id, form) {
 }
 
 async function teacherComplete(confirmationId, requestId, button) {
-  if (!window.confirm(t("confirmComplete"))) return;
+  if (!(await confirmDialog(t("confirmComplete")))) return;
   await runAction(button, async () => {
     const batch = F.writeBatch(db);
     batch.update(F.doc(db, "tutorConfirmations", confirmationId), {
@@ -916,7 +985,7 @@ async function adminApprove(id, button) {
 }
 
 async function adminReject(id, button) {
-  if (!window.confirm(t("confirmReject"))) return;
+  if (!(await confirmDialog(t("confirmReject"), { danger: true }))) return;
   await runAction(button, async () => {
     await F.updateDoc(F.doc(db, "tutorRequestsPrivate", id), {
       status: "rejected", updatedAt: F.serverTimestamp(),
@@ -926,7 +995,7 @@ async function adminReject(id, button) {
 }
 
 async function adminConfirm(id, button) {
-  if (!window.confirm(t("confirmBookingQ"))) return;
+  if (!(await confirmDialog(t("confirmBookingQ"), { confirmLabel: t("confirmBooking") }))) return;
   const { priv, pub, proposal } = adminEntry(id);
   const teacherUid = pub?.teacherUid ?? proposal.teacherUid;
   const teacherName = pub?.teacherName ?? proposal.teacherName ?? "";
@@ -973,7 +1042,7 @@ async function adminConfirm(id, button) {
 }
 
 async function adminRejectProposal(id, button) {
-  if (!window.confirm(t("confirmRejectProposal"))) return;
+  if (!(await confirmDialog(t("confirmRejectProposal"), { danger: true }))) return;
   const { priv, pub, proposal } = adminEntry(id);
   await runAction(button, async () => {
     const batch = F.writeBatch(db);
@@ -992,7 +1061,7 @@ async function adminRejectProposal(id, button) {
 }
 
 async function adminCancel(id, button) {
-  if (!window.confirm(t("confirmCancel"))) return;
+  if (!(await confirmDialog(t("confirmCancel"), { danger: true }))) return;
   const { priv, pub, conf } = adminEntry(id);
   await runAction(button, async () => {
     const batch = F.writeBatch(db);
@@ -1008,7 +1077,7 @@ async function adminCancel(id, button) {
 }
 
 async function adminComplete(id, button) {
-  if (!window.confirm(t("confirmComplete"))) return;
+  if (!(await confirmDialog(t("confirmComplete")))) return;
   const { priv, pub, conf } = adminEntry(id);
   await runAction(button, async () => {
     const batch = F.writeBatch(db);
@@ -1027,7 +1096,7 @@ async function adminComplete(id, button) {
 }
 
 async function adminToggleRole(uid, currentRole, button) {
-  if (!window.confirm(t("confirmRole"))) return;
+  if (!(await confirmDialog(t("confirmRole")))) return;
   await runAction(button, async () => {
     await F.updateDoc(F.doc(db, "users", uid), {
       role: currentRole === "teacher" ? "student" : "teacher",

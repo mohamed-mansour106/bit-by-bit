@@ -67,3 +67,21 @@ textarea.box{min-height:64px;resize:vertical}
   .btn{flex:1 1 auto}
   .toolbar .btn{flex:none}
 }
+
+/* Custom confirmation dialog */
+body.dialog-locked{overflow:hidden}
+.dialog-backdrop{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(36,18,48,.55);backdrop-filter:blur(3px);opacity:0;transition:opacity .18s ease}
+.dialog-backdrop.show{opacity:1}
+.dialog-card{width:100%;max-width:400px;background:#fff;border-radius:22px;padding:28px 24px 22px;text-align:center;box-shadow:0 24px 60px rgba(36,18,48,.35);transform:translateY(14px) scale(.97);transition:transform .18s ease;position:relative;overflow:hidden}
+.dialog-backdrop.show .dialog-card{transform:none}
+.dialog-card::before{content:"";position:absolute;inset:0 0 auto;height:6px;background:linear-gradient(120deg,#742367,#452068)}
+.dialog-card.danger::before{background:linear-gradient(120deg,#a8294b,#7c1d38)}
+.dialog-icon{width:62px;height:62px;margin:4px auto 14px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(120deg,#742367,#452068);color:#fff;box-shadow:0 10px 24px rgba(82,34,104,.35)}
+.dialog-card.danger .dialog-icon{background:linear-gradient(120deg,#a8294b,#7c1d38);box-shadow:0 10px 24px rgba(168,41,75,.35)}
+.dialog-icon svg{width:30px;height:30px}
+.dialog-message{margin:0 0 22px;font-size:17px;font-weight:700;line-height:1.65;color:#241a29}
+.dialog-actions{display:flex;gap:10px}
+.dialog-actions .btn{flex:1;min-height:50px;border-radius:13px;font-size:16px}
+@media (prefers-reduced-motion:reduce){
+  .dialog-backdrop,.dialog-card{transition:none}
+}
