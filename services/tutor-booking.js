@@ -678,10 +678,14 @@ async function teacherPropose(id, form) {
   }
   await runAction(button, async () => {
     // Proposal id = request id: one live proposal per request, easy to revise.
+    // Decide create-vs-update from the already-loaded teacher state, NOT
+    // getDoc: the security rules read resource.data.teacherUid, which
+    // errors (permission-denied) when the proposal doc does not exist yet,
+    // so a getDoc existence check can never succeed for a first proposal.
     const proposalRef = F.doc(db, "tutorProposals", id);
-    const existing = await F.getDoc(proposalRef);
+    const existing = state.teacher?.proposals?.get(id);
     const batch = F.writeBatch(db);
-    if (existing.exists()) {
+    if (existing) {
       batch.update(proposalRef, {
         proposedAt: F.Timestamp.fromDate(when),
         meetingLink,
