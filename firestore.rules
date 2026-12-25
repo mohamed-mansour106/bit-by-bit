@@ -2,6 +2,235 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // Candidate only. Separate classroom access; no widening of users or existing courses.
+    function bbcUid(x) { return x is string && x.matches('^[A-Za-z0-9_-]{1,128}$'); }
+    function bbcId(x) { return x is string && x.matches('^[A-Za-z0-9_-]{12,40}$'); }
+    function bbcText(x,n) { return x is string && x.size() >= 2 && x.size() <= n; }
+    function bbcOnly(d,keys) { return d.keys().hasAll(keys) && d.keys().hasOnly(keys); }
+    function bbcRoom(r) { return /databases/$(database)/documents/bbbClassrooms/$(r); }
+    function bbcMember(r,s) { return /databases/$(database)/documents/bbbClassrooms/$(r)/bbbClassMembers/$(s); }
+    function bbcIndex(r,s) { return /databases/$(database)/documents/bbbClassroomIndex/$(s)/rooms/$(r); }
+    function bbcExam(r,e) { return /databases/$(database)/documents/bbbClassrooms/$(r)/exams/$(e); }
+    function bbcKey(r,e) { return /databases/$(database)/documents/bbbClassrooms/$(r)/keys/$(e); }
+    function bbcCourse(c) { return /databases/$(database)/documents/courses/$(c); }
+    function bbcEnroll(c,s) { return /databases/$(database)/documents/enrollments/$(s + '_' + c); }
+    function bbcSubmission(r,e,s) { return /databases/$(database)/documents/bbbClassrooms/$(r)/exams/$(e)/submissions/$(s); }
+    function bbcResult(r,e,s) { return /databases/$(database)/documents/bbbClassrooms/$(r)/exams/$(e)/results/$(s); }
+    function bbcHistory(s,r,e) { return /databases/$(database)/documents/bbbClassroomGradeHistory/$(s)/results/$(r + '~' + e); }
+    function bbcReceipt(r,e,s) { return /databases/$(database)/documents/bbbClassrooms/$(r)/exams/$(e)/receipts/$(s); }
+    function bbcOwner(r) { return isTeacher() && get(bbcRoom(r)).data.owner == request.auth.uid; }
+    function bbcEligible(t,s,c) {
+      let u = get(userDoc(s)).data;
+      let course = get(bbcCourse(c)).data;
+      let en = get(bbcEnroll(c,s)).data;
+      return bbcUid(s) && bbcUid(c) && t != s && u.role == 'student' && course.teacherUid == t
+        && en.uid == s && en.courseId == c && en.teacherUid == t && course.published == true
+        && (course.get('schoolTypes', []).size() == 0 || u.get('schoolType', '') in course.schoolTypes);
+    }
+    function bbcActiveMember(r,s) {
+      let room = get(bbcRoom(r)).data;
+      let member = get(bbcMember(r,s)).data;
+      return room.open == true && member.studentUid == s && get(userDoc(room.owner)).data.role == 'teacher'
+        && bbcEligible(room.owner,s,member.anchorCourse);
+    }
+    function bbcViewMember(r) { return signedIn() && bbcActiveMember(r,request.auth.uid); }
+    function bbcColumn(col,n,totalLimit) {
+      return col is list && col.size() == n && col.join('').size() <= totalLimit;
+    }
+    function bbcQuestions(q) {
+      let size = q.prompts.size();
+      return q is map && bbcOnly(q,['prompts','a','b','c']) && size >= 2 && size <= 6
+        && bbcColumn(q.prompts,size,1200) && bbcColumn(q.a,size,600)
+        && bbcColumn(q.b,size,600) && bbcColumn(q.c,size,600);
+    }
+    function bbcAnswers(a,n) { return a is list && a.size() == n && a.hasOnly([0,1,2]); }
+    function bbcExamWithKey(r,e,d) {
+      let k = getAfter(bbcKey(r,e)).data;
+      return bbcOnly(d,['title','questions','due','at']) && bbcText(d.title,72)
+        && d.at == request.time && bbcDue(d.due) && bbcQuestions(d.questions)
+        && k.at == request.time && k.due == d.due && bbcAnswers(k.answers,d.questions.prompts.size());
+    }
+    function bbcKeyWithExam(r,e,d) {
+      let ex = getAfter(bbcExam(r,e)).data;
+      return bbcOnly(d,['answers','due','at']) && d.at == request.time && ex.at == request.time
+        && d.due == ex.due && bbcAnswers(d.answers,ex.questions.prompts.size());
+    }
+    function bbcValidSubmission(r,e,d) {
+      let exam = get(bbcExam(r,e)).data;
+      return bbcOnly(d,['picks','at']) && d.at == request.time && (exam.due == null || exam.due > request.time)
+        && bbcAnswers(d.picks,exam.questions.prompts.size());
+    }
+    function bbcPoint(a,b,i) { return a.size() > i && a[i] == b[i] ? 1 : 0; }
+    function bbcScore(r,e,s,d) {
+      let k = get(bbcKey(r,e)).data.answers;
+      let a = get(bbcSubmission(r,e,s)).data;
+      let points = bbcPoint(k,a.picks,0) + bbcPoint(k,a.picks,1) + bbcPoint(k,a.picks,2)
+        + bbcPoint(k,a.picks,3) + bbcPoint(k,a.picks,4) + bbcPoint(k,a.picks,5);
+      return bbcOnly(d,['score','total','submitted']) && d.submitted == a.at
+        && d.total == k.size() && d.score is int && d.score == points;
+    }
+    function bbcDue(x) { return x == null || (x is timestamp && x > request.time && x <= request.time + duration.value(60,'d')); }
+    function bbcMeeting(x) {
+      return x is string && x.size() <= 100 && (x.matches('^https://meet[.]google[.]com/[a-z]{3}-[a-z]{4}-[a-z]{3}$') || x.matches('^https://zoom[.]us/j/[0-9]{9,11}$'));
+    }
+    function bbcMaySchedule(r,d) {
+      return bbcOwner(r) && get(bbcRoom(r)).data.open == true
+        && bbcOnly(d,['title','day','time','zone','meeting','at']) && bbcText(d.title,72)
+        && d.day is int && d.day >= 0 && d.day <= 6 && d.zone in ['Africa/Cairo','Asia/Dubai']
+        && d.time is string && d.time.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')
+        && bbcMeeting(d.meeting) && d.at == request.time;
+    }
+
+    match /bbbClassrooms/{r} {
+      allow get: if bbcOwner(r) || bbcViewMember(r);
+      allow list: if request.query.limit <= 30 && isTeacher() && resource.data.owner == request.auth.uid;
+      // Old clients and classrooms may omit schoolGrade; current clients require it at creation.
+      allow create: if bbcId(r) && isTeacher() && (bbcOnly(request.resource.data,['owner','title','created','open'])
+        || (bbcOnly(request.resource.data,['owner','title','created','open','schoolGrade'])
+          && request.resource.data.schoolGrade in ['kg1','kg2','primary-1','primary-2','primary-3','primary-4','primary-5','primary-6',
+            'prep-1','prep-2','prep-3','secondary-1','secondary-2','secondary-3']))
+        && request.resource.data.owner == request.auth.uid && bbcText(request.resource.data.title,72)
+        && request.resource.data.open == true && request.resource.data.created == request.time;
+      allow update: if bbcOwner(r) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','open'])
+        && bbcText(request.resource.data.title,72) && request.resource.data.open is bool;
+      // Separate owner-only grade edit. Do not change any other room field in this operation.
+      allow update: if bbcOwner(r)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['schoolGrade'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasAll(['schoolGrade'])
+        && request.resource.data.schoolGrade in ['kg1','kg2','primary-1','primary-2','primary-3','primary-4','primary-5','primary-6',
+          'prep-1','prep-2','prep-3','secondary-1','secondary-2','secondary-3'];
+      match /bbbClassMembers/{s} {
+        allow get: if bbcOwner(r) || (signedIn() && request.auth.uid == s && bbcViewMember(r));
+        allow list: if request.query.limit <= 50 && bbcOwner(r);
+        allow create, update: if bbcOwner(r) && get(bbcRoom(r)).data.open == true
+          && bbcOnly(request.resource.data,['studentUid','roomId','anchorCourse','at'])
+          && request.resource.data.studentUid == s && request.resource.data.roomId == r && request.resource.data.at == request.time
+          && bbcEligible(request.auth.uid,s,request.resource.data.anchorCourse)
+          && existsAfter(bbcIndex(r,s)) && getAfter(bbcIndex(r,s)).data.at == request.time;
+        allow delete: if bbcOwner(r) && !existsAfter(bbcIndex(r,s));
+      }
+      match /classSessions/{slot} {
+        allow get: if bbcOwner(r) || bbcViewMember(r);
+        allow list: if request.query.limit <= 20 && (bbcOwner(r) || bbcViewMember(r));
+        allow create, update: if bbcId(slot) && bbcMaySchedule(r,request.resource.data);
+        allow delete: if bbcOwner(r);
+      }
+      match /classCourses/{c} {
+        allow get: if bbcOwner(r) || bbcViewMember(r);
+        allow list: if request.query.limit <= 30 && (bbcOwner(r) || bbcViewMember(r));
+        allow create: if bbcOwner(r) && get(bbcRoom(r)).data.open == true && bbcUid(c)
+          && bbcOnly(request.resource.data,['courseId','at']) && request.resource.data.courseId == c && request.resource.data.at == request.time
+          && exists(bbcCourse(c)) && get(bbcCourse(c)).data.published == true;
+        allow delete: if bbcOwner(r);
+      }
+      match /exams/{e} {
+        allow get: if bbcOwner(r) || bbcViewMember(r);
+        allow list: if request.query.limit <= 30 && (bbcOwner(r) || bbcViewMember(r));
+        allow create: if bbcId(e) && bbcOwner(r) && get(bbcRoom(r)).data.open == true
+          && bbcExamWithKey(r,e,request.resource.data);
+        match /submissions/{s} {
+          allow get: if signedIn() && request.auth.uid == s && bbcViewMember(r);
+          allow create: if signedIn() && request.auth.uid == s && bbcViewMember(r)
+            && bbcValidSubmission(r,e,request.resource.data)
+            && getAfter(bbcReceipt(r,e,s)).data.at == request.time;
+        }
+        // Receipts expose only who submitted and when to the owner. Only the learner can read the separate picks.
+        match /receipts/{s} {
+          allow get: if bbcOwner(r) || (signedIn() && request.auth.uid == s && bbcViewMember(r));
+          allow list: if request.query.limit <= 50 && bbcOwner(r);
+          allow create: if signedIn() && request.auth.uid == s && bbcViewMember(r)
+            && bbcOnly(request.resource.data,['at']) && request.resource.data.at == request.time
+            && getAfter(bbcSubmission(r,e,s)).data.at == request.time;
+        }
+        match /results/{s} {
+          allow get: if bbcOwner(r) || (signedIn() && request.auth.uid == s);
+          allow list: if request.query.limit <= 50 && bbcOwner(r);
+          allow create: if signedIn() && (request.auth.uid == s || bbcOwner(r))
+            && bbcActiveMember(r,s) && bbcScore(r,e,s,request.resource.data)
+            && !exists(bbcHistory(s,r,e)) && existsAfter(bbcHistory(s,r,e));
+        }
+      }
+      match /keys/{e} {
+        allow get: if bbcOwner(r);
+        allow create: if bbcId(e) && bbcOwner(r) && get(bbcRoom(r)).data.open == true
+          && bbcKeyWithExam(r,e,request.resource.data);
+      }
+    }
+
+    // A learner's own historical grades remain visible after roster removal. No picks or keys are copied.
+    match /bbbClassroomGradeHistory/{s}/results/{id} {
+      function matchesNewResult(d) {
+        let old = bbcResult(d.roomId,d.examId,s);
+        let v = getAfter(old).data;
+        return !exists(old) && v.score == d.score && v.total == d.total && v.submitted == d.submitted
+          && d.examTitle == get(bbcExam(d.roomId,d.examId)).data.title
+          && bbcText(d.examTitle,72);
+      }
+      allow get: if signedIn() && request.auth.uid == s;
+      allow list: if signedIn() && request.auth.uid == s && request.query.limit <= 50;
+      allow create: if signedIn()
+        && bbcOnly(request.resource.data,['roomId','examId','examTitle','score','total','submitted'])
+        && bbcId(request.resource.data.roomId) && bbcId(request.resource.data.examId)
+        && id == request.resource.data.roomId + '~' + request.resource.data.examId
+        && matchesNewResult(request.resource.data);
+    }
+
+    // Student discovery contains only a pointer owned by that student, paired with a membership.
+    match /bbbClassroomIndex/{s}/rooms/{r} {
+      allow get: if signedIn() && request.auth.uid == s;
+      allow list: if signedIn() && request.auth.uid == s && request.query.limit <= 30;
+      allow create, update: if bbcOwner(r) && bbcUid(s) && bbcOnly(request.resource.data,['roomId','at'])
+        && request.resource.data.roomId == r && request.resource.data.at == request.time
+        && existsAfter(bbcMember(r,s)) && getAfter(bbcMember(r,s)).data.at == request.time;
+      allow delete: if bbcOwner(r) && !existsAfter(bbcMember(r,s));
+    }
+
+    // Teacher-owned, course-scoped live appointments.
+    match /courses/{courseId}/liveAppointments/{sessionId} {
+      function liveProfile() {
+        return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      }
+      function liveCourse() {
+        return get(/databases/$(database)/documents/courses/$(courseId)).data;
+      }
+      function liveEnrollment() {
+        return get(/databases/$(database)/documents/enrollments/$(request.auth.uid + '_' + courseId)).data;
+      }
+      function mayManageLive() {
+        return request.auth != null && liveCourse().teacherUid == request.auth.uid && liveProfile().role == 'teacher';
+      }
+      function mayReadLive() {
+        return request.auth != null
+          && (mayManageLive() || (liveCourse().published == true && liveProfile().role == 'student'
+            && liveEnrollment().uid == request.auth.uid && liveEnrollment().courseId == courseId
+            && (liveProfile().get('schoolType', '') == ''
+              || liveCourse().get('schoolTypes', []).size() == 0
+              || liveProfile().schoolType in liveCourse().schoolTypes)));
+      }
+      function validLiveInput(d) {
+        return d.keys().hasOnly(['title','teacherName','days','zone','time','meeting','createdAt','updatedAt'])
+          && d.keys().hasAll(['title','teacherName','days','zone','time','meeting','createdAt','updatedAt'])
+          && d.title is string && d.title.size() > 0 && d.title.size() <= 70
+          && d.teacherName is string && d.teacherName.size() > 0 && d.teacherName.size() <= 60
+          && d.teacherName == liveProfile().name
+          && d.days is list && d.days.size() >= 1 && d.days.size() <= 7
+          && d.days.hasOnly([0,1,2,3,4,5,6]) && d.days.toSet().size() == d.days.size()
+          && d.zone in ['Africa/Cairo','Asia/Dubai']
+          && d.time is string && d.time.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')
+          && d.meeting is string && d.meeting.size() <= 100
+          && (d.meeting.matches('^https://meet[.]google[.]com/[a-z]{3}-[a-z]{4}-[a-z]{3}$')
+            || d.meeting.matches('^https://zoom[.]us/j/[0-9]{9,11}$'))
+          && d.updatedAt == request.time;
+      }
+      allow get: if mayReadLive();
+      allow list: if mayReadLive() && request.query.limit <= 30;
+      allow create: if mayManageLive() && liveCourse().published == true && validLiveInput(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if mayManageLive() && liveCourse().published == true && validLiveInput(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if mayManageLive();
+    }
+
     function signedIn() { return request.auth != null; }
     function userDoc(uid) { return /databases/$(database)/documents/users/$(uid); }
     function isTeacher() {
@@ -28,9 +257,36 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create: if signedIn() && request.auth.uid == uid
         && request.resource.data.role == 'student'
-        && request.resource.data.keys().hasOnly(['name', 'email', 'role', 'wantsTeacher']);
+        && request.resource.data.keys().hasOnly(['name', 'email', 'role', 'wantsTeacher','directoryConsent'])
+        && (!('directoryConsent' in request.resource.data)
+          || (request.resource.data.directoryConsent == true && request.resource.data.wantsTeacher == true));
       allow update: if signedIn() && (
-        (request.auth.uid == uid && request.resource.data.role == resource.data.role) || isAdmin());
+        (request.auth.uid == uid && request.resource.data.role == resource.data.role)
+        || (isAdmin() && (resource.data.role != 'teacher' || request.resource.data.role == 'teacher'
+          || !existsAfter(bbbTeacherDirectoryDoc(uid)))));
+    }
+
+    // Bit by Bit: approved display name and optional preset portrait only. Account docs stay private.
+    function bbbTeacherDirectoryDoc(uid) {
+      return /databases/$(database)/documents/bbbTeacherDirectory/$(uid);
+    }
+    match /bbbTeacherDirectory/{uid} {
+      allow get: if signedIn();
+      allow list: if signedIn() && request.query.limit <= 30;
+      function eligibleListing() {
+        let profile = getAfter(userDoc(uid)).data;
+        let d = request.resource.data;
+        let n = d.name;
+        return d.keys().hasOnly(['name', 'avatar']) && n is string
+          && n.size() >= 2 && n.size() <= 60 && n.matches('^[^@0-9٠-٩۰-۹<>\\r\\n]+$') && n == profile.name && n != profile.email
+          && profile.role == 'teacher'
+          && (!('avatar' in d) || (d.avatar is string
+            && d.avatar.matches('^avatar-([1-9]|1[0-9]|2[0-4])$')
+            && 'profileAvatar' in profile && d.avatar == profile.profileAvatar));
+      }
+      allow create, update: if signedIn() && eligibleListing()
+        && (request.auth.uid == uid || (isAdmin() && getAfter(userDoc(uid)).data.directoryConsent == true));
+      allow delete: if signedIn() && (request.auth.uid == uid || isAdmin());
     }
 
     match /courses/{cid} {
@@ -48,6 +304,51 @@ service cloud.firestore {
           || isAdmin());
         allow write: if isTeacher()
           && get(/databases/$(database)/documents/courses/$(cid)).data.teacherUid == request.auth.uid;
+
+        // One teacher-authored worked example per lesson. No student content.
+        match /workedExamples/{exampleId} {
+          function boardCourse() { return get(/databases/$(database)/documents/courses/$(cid)).data; }
+          function boardLessonExists() { return exists(/databases/$(database)/documents/courses/$(cid)/lessons/$(lid)); }
+          function boardOwner() { return isTeacher() && boardCourse().teacherUid == request.auth.uid; }
+          function boardLearner() {
+            let p = get(userDoc(request.auth.uid)).data;
+            let c = boardCourse();
+            let e = get(bbcEnroll(cid,request.auth.uid)).data;
+            return p.role == 'student' && c.published == true
+              && e.uid == request.auth.uid && e.courseId == cid && e.teacherUid == c.teacherUid
+              && (p.get('schoolType', '') == '' || c.get('schoolTypes', []).size() == 0 || p.schoolType in c.schoolTypes);
+          }
+          function validBoardWrite() {
+            let r = request.resource.data;
+            return r.keys().hasOnly(['body','rev','updatedBy','updatedAt'])
+              && r.body is string && r.body.size() > 0 && r.body.size() <= 55000
+              && r.rev is int && r.rev > 0 && r.updatedBy == request.auth.uid && r.updatedAt == request.time;
+          }
+
+          allow get: if signedIn() && exampleId == 'default' && boardLessonExists() && (boardOwner() || boardLearner());
+          allow create: if exampleId == 'default' && boardLessonExists() && boardOwner() && validBoardWrite() && request.resource.data.rev == 1;
+          allow update: if exampleId == 'default' && boardLessonExists() && boardOwner() && validBoardWrite()
+            && request.resource.data.rev == resource.data.rev + 1;
+        }
+
+        match /comments/{cmid} {
+          allow read: if signedIn() && (
+            get(/databases/$(database)/documents/courses/$(cid)).data.published == true
+            || get(/databases/$(database)/documents/courses/$(cid)).data.teacherUid == request.auth.uid
+            || isAdmin());
+          allow create: if signedIn()
+            && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'ts'])
+            && request.resource.data.uid == request.auth.uid
+            && request.resource.data.text is string
+            && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500
+            && request.resource.data.name is string && request.resource.data.name.size() <= 60
+            && request.resource.data.ts == request.time
+            && get(/databases/$(database)/documents/courses/$(cid)).data.published == true;
+          allow delete: if signedIn() && (
+            resource.data.uid == request.auth.uid
+            || get(/databases/$(database)/documents/courses/$(cid)).data.teacherUid == request.auth.uid
+            || isAdmin());
+        }
       }
     }
 
@@ -55,90 +356,298 @@ service cloud.firestore {
       allow get: if signedIn() && eid.matches(request.auth.uid + '_.*');
       allow list: if signedIn() && (resource.data.uid == request.auth.uid
         || resource.data.teacherUid == request.auth.uid);
-      allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid
-        && eid == request.auth.uid + '_' + request.resource.data.courseId
+      allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid && eid == request.auth.uid + '_' + request.resource.data.courseId
         && request.resource.data.teacherUid
           == get(/databases/$(database)/documents/courses/$(request.resource.data.courseId)).data.teacherUid;
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
-    match /progress/{pid} {
-      allow get: if signedIn() && pid.matches(request.auth.uid + '_.*');
-      allow list: if signedIn() && resource.data.uid == request.auth.uid;
-      allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid
-        && pid == request.auth.uid + '_' + request.resource.data.courseId;
-      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    // Bit by Bit: teacher dashboard rules.
+    function bbbDashSignedIn() { return request.auth != null; }
+    function bbbDashUserDoc(uid) { return /databases/$(database)/documents/users/$(uid); }
+    function bbbDashIsTeacher() {
+      return bbbDashSignedIn() && exists(bbbDashUserDoc(request.auth.uid))
+        && get(bbbDashUserDoc(request.auth.uid)).data.role == 'teacher';
+    }
+    function bbbDashIsAdmin() {
+      return bbbDashSignedIn()
+        && exists(/databases/$(database)/documents/settings/app)
+        && get(/databases/$(database)/documents/settings/app).data.adminUid == request.auth.uid;
+    }
+
+    // Student-private follow settings and a separate anonymous teacher-facing row.
+    // Both records are created and removed together. Student UIDs never appear in teacher rows.
+    function bbbDashIsStudent(uid) {
+      return bbbDashSignedIn() && request.auth.uid == uid
+        && get(bbbDashUserDoc(uid)).data.role == 'student';
+    }
+    function bbbDashCourseDoc(cid) { return /databases/$(database)/documents/courses/$(cid); }
+    function bbbDashFollowSetting(sid, tid) { return /databases/$(database)/documents/studentTeacherFollows/$(sid)/teachers/$(tid); }
+    function bbbDashFollowerRow(tid, rid) { return /databases/$(database)/documents/teacherFollowers/$(tid)/entries/$(rid); }
+    match /studentTeacherFollows/{sid}/teachers/{tid} {
+      allow read: if bbbDashSignedIn() && request.auth.uid == sid;
+      allow create: if bbbDashIsStudent(sid) && tid != sid
+        && get(bbbDashUserDoc(tid)).data.role == 'teacher'
+        && request.resource.data.keys().hasOnly(['rowId', 'courseId', 'shareName'])
+        && request.resource.data.shareName is bool
+        && request.resource.data.courseId is string
+        && request.resource.data.rowId is string
+        && request.resource.data.rowId.matches('^[A-Za-z0-9]{20}$')
+        && ((request.resource.data.courseId == '' && exists(bbbTeacherDirectoryDoc(tid)))
+          || (request.resource.data.courseId != ''
+            && get(bbbDashCourseDoc(request.resource.data.courseId)).data.teacherUid == tid
+            && get(bbbDashCourseDoc(request.resource.data.courseId)).data.published == true))
+        && !exists(bbbDashFollowerRow(tid, request.resource.data.rowId))
+        && existsAfter(bbbDashFollowerRow(tid, request.resource.data.rowId));
+      allow update: if bbbDashSignedIn() && request.auth.uid == sid
+        && (bbbDashIsStudent(sid) || request.resource.data.shareName == false)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['shareName'])
+        && request.resource.data.shareName is bool
+        && request.resource.data.shareName == (getAfter(bbbDashFollowerRow(tid, resource.data.rowId)).data.displayName != '');
+      allow delete: if bbbDashSignedIn() && request.auth.uid == sid && !existsAfter(bbbDashFollowerRow(tid, resource.data.rowId));
+    }
+    match /teacherFollowers/{tid}/entries/{rid} {
+      allow read: if bbbDashIsTeacher() && request.auth.uid == tid;
+      function mySetting() { return bbbDashFollowSetting(request.auth.uid, tid); }
+      function validName() {
+        let name = request.resource.data.displayName;
+        return request.resource.data.keys().hasOnly(['displayName']) && name is string
+          && getAfter(mySetting()).data.shareName == (name != '')
+          && (name == '' || (name.size() <= 60 && !name.matches('.*[@0-9٠-٩۰-۹].*')
+            && name == get(bbbDashUserDoc(request.auth.uid)).data.name
+            && name != get(bbbDashUserDoc(request.auth.uid)).data.email));
+      }
+      allow create: if bbbDashSignedIn() && bbbDashIsStudent(request.auth.uid) && validName()
+        && !exists(mySetting()) && getAfter(mySetting()).data.rowId == rid;
+      allow update: if bbbDashSignedIn() && (bbbDashIsStudent(request.auth.uid) || request.resource.data.displayName == '') && validName()
+        && get(mySetting()).data.rowId == rid && getAfter(mySetting()).data.rowId == rid;
+      allow delete: if bbbDashSignedIn()
+        && get(mySetting()).data.rowId == rid && !existsAfter(mySetting());
+    }
+
+    match /teacherLiveRequests/{rid} {
+      allow read: if bbbDashIsAdmin() || (bbbDashIsTeacher() && resource.data.teacherUid == request.auth.uid);
+      allow create: if bbbDashIsTeacher()
+        && request.resource.data.keys().hasOnly(['teacherUid', 'courseId', 'courseTitle', 'startAt', 'zone', 'duration', 'goals', 'status', 'createdAt'])
+        && request.resource.data.teacherUid == request.auth.uid
+        && request.resource.data.courseId is string
+        && get(bbbDashCourseDoc(request.resource.data.courseId)).data.teacherUid == request.auth.uid
+        && get(bbbDashCourseDoc(request.resource.data.courseId)).data.published == true
+        && request.resource.data.courseTitle == get(bbbDashCourseDoc(request.resource.data.courseId)).data.title
+        && request.resource.data.startAt is timestamp && request.resource.data.startAt > request.time
+        && request.resource.data.zone in ['Africa/Cairo', 'Asia/Dubai']
+        && request.resource.data.duration in [30, 45, 60, 90]
+        && request.resource.data.goals is string && request.resource.data.goals.size() > 0 && request.resource.data.goals.size() <= 600
+        && request.resource.data.status == 'pending' && request.resource.data.createdAt == request.time;
+      allow update: if bbbDashIsAdmin() && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedAt'])
+        && request.resource.data.status in ['approved', 'declined'] && request.resource.data.reviewedAt == request.time;
+    }
+
+    match /teacherServiceRequests/{rid} {
+      allow read: if bbbDashIsAdmin() || (bbbDashIsTeacher() && resource.data.teacherUid == request.auth.uid);
+      allow create: if bbbDashIsTeacher()
+        && request.resource.data.keys().hasOnly(['teacherUid', 'category', 'details', 'status', 'createdAt'])
+        && request.resource.data.teacherUid == request.auth.uid
+        && request.resource.data.category in ['ad', 'design', 'books']
+        && request.resource.data.details is string && request.resource.data.details.size() > 0 && request.resource.data.details.size() <= 600
+        && request.resource.data.status == 'pending' && request.resource.data.createdAt == request.time;
+      allow update: if bbbDashIsAdmin() && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedAt'])
+        && request.resource.data.status == 'reviewed' && request.resource.data.reviewedAt == request.time;
+    }
+
+    // Bit by Bit: private tutor lesson requests.
+    // Only the student who owns the request and the admin can read guardian information.
+
+    function tutorIsStudent() {
+      return signedIn()
+        && exists(userDoc(request.auth.uid))
+        && get(userDoc(request.auth.uid)).data.role == 'student';
+    }
+
+    function tutorValidRequest(d) {
+      return d.keys().hasAll([
+          'uid',
+          'studentName',
+          'grade',
+          'guardianName',
+          'guardianEmail',
+          'guardianPhone',
+          'subject',
+          'lessonType',
+          'preferredDays',
+          'preferredTime',
+          'notes',
+          'status',
+          'createdAt'
+        ])
+        && d.keys().hasOnly([
+          'uid',
+          'studentName',
+          'grade',
+          'guardianName',
+          'guardianEmail',
+          'guardianPhone',
+          'subject',
+          'lessonType',
+          'preferredDays',
+          'preferredTime',
+          'notes',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && (!('updatedAt' in d) || d.updatedAt == request.time)
+        && d.uid == request.auth.uid
+        && d.studentName is string
+        && d.studentName.size() >= 2
+        && d.studentName.size() <= 100
+        && d.grade is string
+        && d.grade.size() >= 1
+        && d.grade.size() <= 80
+        && d.guardianName is string
+        && d.guardianName.size() >= 2
+        && d.guardianName.size() <= 100
+        && d.guardianEmail is string
+        && d.guardianEmail.size() >= 5
+        && d.guardianEmail.size() <= 150
+        && d.guardianEmail.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$')
+        && d.guardianPhone is string
+        && d.guardianPhone.size() <= 30
+        && d.subject in [
+          'english',
+          'arabic',
+          'math',
+          'science',
+          'physics',
+          'chemistry',
+          'biology',
+          'history',
+          'geography',
+          'french',
+          'german',
+          'other'
+        ]
+        && d.lessonType in ['online', 'in_person']
+        && d.preferredDays is list
+        && d.preferredDays.size() >= 1
+        && d.preferredDays.size() <= 7
+        && d.preferredDays.hasOnly([
+          'Saturday',
+          'Sunday',
+          'Monday',
+          'Tuesday',
+          'Wednesday',
+          'Thursday',
+          'Friday'
+        ])
+        && d.preferredTime is string
+        && d.preferredTime.size() >= 1
+        && d.preferredTime.size() <= 300
+        && d.notes is string
+        && d.notes.size() <= 1000
+        && d.status == 'pending'
+        && d.createdAt == request.time;
+    }
+
+    match /tutorRequestsPrivate/{requestId} {
+      // Student creates their own request only.
+      allow create: if tutorIsStudent()
+        && tutorValidRequest(request.resource.data);
+
+      // Private guardian details are never readable by teachers.
+      allow get: if isAdmin()
+        || (signedIn() && resource.data.uid == request.auth.uid);
+
+      // Student queries must be restricted to their own UID.
+      allow list: if isAdmin()
+        || (signedIn()
+          && resource.data.uid == request.auth.uid);
+
+      // Admin moves the request through its lifecycle (status only).
+      // Owner student may only cancel from an early state. Guardian
+      // fields can never be edited after creation.
+      allow update: if request.resource.data.updatedAt == request.time
+        && request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly(['status', 'updatedAt'])
+        && (
+          (isAdmin() && request.resource.data.status in ['pending',
+            'available', 'claimed', 'proposed', 'confirmed', 'completed',
+            'cancelled', 'rejected'])
+          || (signedIn() && resource.data.uid == request.auth.uid
+            && resource.data.status in ['pending', 'available', 'claimed',
+              'proposed']
+            && request.resource.data.status == 'cancelled')
+        );
+      allow delete: if isAdmin();
     }
 
     // ------------------------------------------------------------------
     // Private tutoring booking
     //
-    // Privacy split: tutorRequestsPrivate holds guardian contact details
-    // and notes and is readable only by its owner student and the admin
-    // (teachers can never read it). tutorRequestsPublic is the sanitised
+    // Privacy split: tutorRequestsPrivate (rules above) holds guardian
+    // contact details and notes and is readable only by its owner
+    // student and the admin (teachers can never read it).
+    // tutorRequestsPublic is the sanitised
     // copy the admin publishes on approval; it has no guardian fields and
     // no notes. The meeting link reaches the student only through
     // tutorConfirmations, created by the admin after a teacher proposal.
     // ------------------------------------------------------------------
 
-    function isStudent() {
-      return signedIn() && exists(userDoc(request.auth.uid))
-        && get(userDoc(request.auth.uid)).data.role == 'student';
-    }
-
-    function strBetween(v, lo, hi) {
+    function tbkStrBetween(v, lo, hi) {
       return v is string && v.size() >= lo && v.size() <= hi;
     }
 
-    function validEmail(v) {
-      return strBetween(v, 3, 150)
+    function tbkValidEmail(v) {
+      return tbkStrBetween(v, 3, 150)
         && v.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
     }
 
-    function validSubject(v) {
+    function tbkValidSubject(v) {
       return v in ['english', 'arabic', 'math', 'science', 'physics',
         'chemistry', 'biology', 'history', 'geography', 'french', 'german',
         'other'];
     }
 
-    function validLessonType(v) {
+    function tbkValidLessonType(v) {
       return v in ['online', 'in_person'];
     }
 
     // Weekday names as submitted by the request form: Saturday .. Friday.
-    function validPreferredDays(v) {
+    function tbkValidPreferredDays(v) {
       return v is list && v.size() >= 1 && v.size() <= 7
         && v.hasOnly(['Saturday', 'Sunday', 'Monday', 'Tuesday',
           'Wednesday', 'Thursday', 'Friday']);
     }
 
     // Only https Zoom (zoom.us or a subdomain) or Google Meet links.
-    function validMeetingLink(v) {
-      return strBetween(v, 1, 500)
+    function tbkValidMeetingLink(v) {
+      return tbkStrBetween(v, 1, 500)
         && (v.matches('^https://([a-zA-Z0-9-]+\\.)*zoom\\.us(/[^\\s]*)?$')
           || v.matches('^https://meet\\.google\\.com(/[^\\s]*)?$'));
     }
 
     // True when an update touches no fields outside `fields`.
-    function diffOnly(fields) {
+    function tbkDiffOnly(fields) {
       return request.resource.data.diff(resource.data)
         .affectedKeys().hasOnly(fields);
     }
 
-    function tutorPrivatePath(id) {
+    function tbkTutorPrivatePath(id) {
       return /databases/$(database)/documents/tutorRequestsPrivate/$(id);
     }
-    function tutorPublicPath(id) {
+    function tbkTutorPublicPath(id) {
       return /databases/$(database)/documents/tutorRequestsPublic/$(id);
     }
-    function tutorProposalPath(id) {
+    function tbkTutorProposalPath(id) {
       return /databases/$(database)/documents/tutorProposals/$(id);
     }
 
     // Public copy must reproduce the private doc's identity fields.
-    // Callers check exists(tutorPrivatePath(id)) first.
-    function publicMatchesPrivate(id) {
-      let priv = get(tutorPrivatePath(id)).data;
+    // Callers check exists(tbkTutorPrivatePath(id)) first.
+    function tbkPublicMatchesPrivate(id) {
+      let priv = get(tbkTutorPrivatePath(id)).data;
       return request.resource.data.studentUid == priv.uid
         && request.resource.data.studentName == priv.studentName
         && request.resource.data.grade == priv.grade
@@ -150,9 +659,9 @@ service cloud.firestore {
 
     // Confirmation must reproduce the proposal, with the student taken
     // from the public request. Callers check both docs exist first.
-    function confirmationMatches(id) {
-      let prop = get(tutorProposalPath(id)).data;
-      let pub = get(tutorPublicPath(id)).data;
+    function tbkConfirmationMatches(id) {
+      let prop = get(tbkTutorProposalPath(id)).data;
+      let pub = get(tbkTutorPublicPath(id)).data;
       return request.resource.data.teacherUid == prop.teacherUid
         && request.resource.data.teacherName == prop.teacherName
         && request.resource.data.lessonAt == prop.proposedAt
@@ -160,51 +669,7 @@ service cloud.firestore {
         && request.resource.data.studentUid == pub.studentUid;
     }
 
-    // 1) Private request: guardian details + notes. Owner student + admin
-    //    only; teachers never.
-    match /tutorRequestsPrivate/{id} {
-      allow get, list: if signedIn()
-        && (resource.data.uid == request.auth.uid || isAdmin());
-
-      allow create: if isStudent()
-        && request.resource.data.keys().size() == 14
-        && request.resource.data.keys().hasOnly(['uid', 'studentName',
-          'grade', 'guardianName', 'guardianEmail', 'guardianPhone',
-          'subject', 'lessonType', 'preferredDays', 'preferredTime',
-          'notes', 'status', 'createdAt', 'updatedAt'])
-        && request.resource.data.uid == request.auth.uid
-        && strBetween(request.resource.data.studentName, 1, 100)
-        && strBetween(request.resource.data.grade, 1, 100)
-        && strBetween(request.resource.data.guardianName, 1, 100)
-        && validEmail(request.resource.data.guardianEmail)
-        && strBetween(request.resource.data.guardianPhone, 1, 30)
-        && validSubject(request.resource.data.subject)
-        && validLessonType(request.resource.data.lessonType)
-        && validPreferredDays(request.resource.data.preferredDays)
-        && strBetween(request.resource.data.preferredTime, 1, 300)
-        && strBetween(request.resource.data.notes, 0, 1000)
-        && request.resource.data.status == 'pending'
-        && request.resource.data.createdAt == request.time
-        && request.resource.data.updatedAt == request.time;
-
-      // Admin moves the request through its lifecycle (status only).
-      // Owner student may only cancel from an early state.
-      allow update: if request.resource.data.updatedAt == request.time
-        && diffOnly(['status', 'updatedAt'])
-        && (
-          (isAdmin() && request.resource.data.status in ['pending',
-            'available', 'claimed', 'proposed', 'confirmed', 'completed',
-            'cancelled', 'rejected'])
-          || (signedIn() && resource.data.uid == request.auth.uid
-            && resource.data.status in ['pending', 'available', 'claimed',
-              'proposed']
-            && request.resource.data.status == 'cancelled')
-        );
-
-      allow delete: if false;
-    }
-
-    // 2) Public (sanitised) request, same id as the private doc. Created
+    // 1) Public (sanitised) request, same id as the private doc. Created
     //    by the admin on approval; identity fields must copy the private
     //    doc exactly. No guardian fields, no notes.
     match /tutorRequestsPublic/{id} {
@@ -219,13 +684,13 @@ service cloud.firestore {
           'studentName', 'grade', 'subject', 'lessonType', 'preferredDays',
           'preferredTime', 'status', 'teacherUid', 'teacherName',
           'createdAt', 'updatedAt', 'claimedAt', 'completedAt'])
-        && strBetween(request.resource.data.studentUid, 1, 128)
-        && strBetween(request.resource.data.studentName, 1, 100)
-        && strBetween(request.resource.data.grade, 1, 100)
-        && validSubject(request.resource.data.subject)
-        && validLessonType(request.resource.data.lessonType)
-        && validPreferredDays(request.resource.data.preferredDays)
-        && strBetween(request.resource.data.preferredTime, 1, 300)
+        && tbkStrBetween(request.resource.data.studentUid, 1, 128)
+        && tbkStrBetween(request.resource.data.studentName, 2, 100)
+        && tbkStrBetween(request.resource.data.grade, 1, 80)
+        && tbkValidSubject(request.resource.data.subject)
+        && tbkValidLessonType(request.resource.data.lessonType)
+        && tbkValidPreferredDays(request.resource.data.preferredDays)
+        && tbkStrBetween(request.resource.data.preferredTime, 1, 300)
         && request.resource.data.status == 'available'
         && request.resource.data.teacherUid == null
         && request.resource.data.teacherName == null
@@ -233,8 +698,8 @@ service cloud.firestore {
         && request.resource.data.completedAt == null
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time
-        && exists(tutorPrivatePath(id))
-        && publicMatchesPrivate(id);
+        && exists(tbkTutorPrivatePath(id))
+        && tbkPublicMatchesPrivate(id);
 
       // Every update is diff-restricted, so identity fields (studentUid,
       // studentName, grade, subject, lessonType, preferredDays,
@@ -249,36 +714,36 @@ service cloud.firestore {
             && resource.data.status == 'available'
             && request.resource.data.status == 'claimed'
             && request.resource.data.teacherUid == request.auth.uid
-            && strBetween(request.resource.data.teacherName, 1, 100)
+            && tbkStrBetween(request.resource.data.teacherName, 1, 100)
             && request.resource.data.claimedAt == request.time
-            && diffOnly(['status', 'teacherUid', 'teacherName',
+            && tbkDiffOnly(['status', 'teacherUid', 'teacherName',
               'claimedAt', 'updatedAt']))
           // (b) Assigned teacher marks the request proposed.
           || (isTeacher()
             && resource.data.status in ['claimed', 'proposed']
             && resource.data.teacherUid == request.auth.uid
             && request.resource.data.status == 'proposed'
-            && diffOnly(['status', 'updatedAt']))
+            && tbkDiffOnly(['status', 'updatedAt']))
           // (c) Assigned teacher completes a confirmed lesson.
           || (isTeacher()
             && resource.data.status == 'confirmed'
             && resource.data.teacherUid == request.auth.uid
             && request.resource.data.status == 'completed'
             && request.resource.data.completedAt == request.time
-            && diffOnly(['status', 'updatedAt', 'completedAt']))
+            && tbkDiffOnly(['status', 'updatedAt', 'completedAt']))
           // (d) Owner student cancels before confirmation.
           || (signedIn()
             && resource.data.studentUid == request.auth.uid
             && resource.data.status in ['available', 'claimed', 'proposed']
             && request.resource.data.status == 'cancelled'
-            && diffOnly(['status', 'updatedAt']))
+            && tbkDiffOnly(['status', 'updatedAt']))
           // (e) Admin lifecycle control. completedAt may only be set
           //     (to now) when completing.
           || (isAdmin()
             && request.resource.data.status in ['available', 'claimed',
               'proposed', 'confirmed', 'completed', 'cancelled',
               'rejected']
-            && diffOnly(['status', 'updatedAt', 'completedAt'])
+            && tbkDiffOnly(['status', 'updatedAt', 'completedAt'])
             && (request.resource.data.completedAt
                 == resource.data.completedAt
               || (request.resource.data.status == 'completed'
@@ -288,7 +753,7 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // 3) Teacher proposal (id == request id). Holds the meeting link
+    // 2) Teacher proposal (id == request id). Holds the meeting link
     //    before confirmation; the student cannot read it.
     match /tutorProposals/{id} {
       allow get, list: if isAdmin()
@@ -301,16 +766,16 @@ service cloud.firestore {
           'status', 'createdAt', 'updatedAt'])
         && request.resource.data.requestId == id
         && request.resource.data.teacherUid == request.auth.uid
-        && strBetween(request.resource.data.teacherName, 1, 100)
+        && tbkStrBetween(request.resource.data.teacherName, 1, 100)
         && request.resource.data.proposedAt is timestamp
         && request.resource.data.proposedAt > request.time
-        && validMeetingLink(request.resource.data.meetingLink)
+        && tbkValidMeetingLink(request.resource.data.meetingLink)
         && request.resource.data.status == 'proposed'
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time
-        && exists(tutorPublicPath(id))
-        && get(tutorPublicPath(id)).data.teacherUid == request.auth.uid
-        && get(tutorPublicPath(id)).data.status in ['claimed', 'proposed'];
+        && exists(tbkTutorPublicPath(id))
+        && get(tbkTutorPublicPath(id)).data.teacherUid == request.auth.uid
+        && get(tbkTutorPublicPath(id)).data.status in ['claimed', 'proposed'];
 
       allow update: if request.resource.data.updatedAt == request.time
         && (
@@ -320,24 +785,24 @@ service cloud.firestore {
             && resource.data.teacherUid == request.auth.uid
             && resource.data.status in ['proposed', 'rejected']
             && request.resource.data.status == 'proposed'
-            && exists(tutorPublicPath(id))
-            && get(tutorPublicPath(id)).data.teacherUid == request.auth.uid
-            && get(tutorPublicPath(id)).data.status in ['claimed', 'proposed']
+            && exists(tbkTutorPublicPath(id))
+            && get(tbkTutorPublicPath(id)).data.teacherUid == request.auth.uid
+            && get(tbkTutorPublicPath(id)).data.status in ['claimed', 'proposed']
             && request.resource.data.proposedAt is timestamp
             && request.resource.data.proposedAt > request.time
-            && validMeetingLink(request.resource.data.meetingLink)
-            && diffOnly(['proposedAt', 'meetingLink', 'status', 'updatedAt']))
+            && tbkValidMeetingLink(request.resource.data.meetingLink)
+            && tbkDiffOnly(['proposedAt', 'meetingLink', 'status', 'updatedAt']))
           // Admin confirms or rejects the proposal.
           || (isAdmin()
             && resource.data.status == 'proposed'
             && request.resource.data.status in ['confirmed', 'rejected']
-            && diffOnly(['status', 'updatedAt']))
+            && tbkDiffOnly(['status', 'updatedAt']))
         );
 
       allow delete: if false;
     }
 
-    // 4) Confirmation (id == request id). Created by the admin from the
+    // 3) Confirmation (id == request id). Created by the admin from the
     //    proposal; this is the first doc that exposes the meeting link
     //    to the student.
     match /tutorConfirmations/{id} {
@@ -351,20 +816,20 @@ service cloud.firestore {
           'studentUid', 'teacherUid', 'teacherName', 'lessonAt',
           'meetingLink', 'status', 'createdAt', 'updatedAt'])
         && request.resource.data.requestId == id
-        && strBetween(request.resource.data.studentUid, 1, 128)
-        && strBetween(request.resource.data.teacherUid, 1, 128)
-        && strBetween(request.resource.data.teacherName, 1, 100)
+        && tbkStrBetween(request.resource.data.studentUid, 1, 128)
+        && tbkStrBetween(request.resource.data.teacherUid, 1, 128)
+        && tbkStrBetween(request.resource.data.teacherName, 1, 100)
         && request.resource.data.lessonAt is timestamp
-        && validMeetingLink(request.resource.data.meetingLink)
+        && tbkValidMeetingLink(request.resource.data.meetingLink)
         && request.resource.data.status == 'confirmed'
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time
-        && exists(tutorProposalPath(id))
-        && exists(tutorPublicPath(id))
-        && confirmationMatches(id);
+        && exists(tbkTutorProposalPath(id))
+        && exists(tbkTutorPublicPath(id))
+        && tbkConfirmationMatches(id);
 
       allow update: if request.resource.data.updatedAt == request.time
-        && diffOnly(['status', 'updatedAt'])
+        && tbkDiffOnly(['status', 'updatedAt'])
         && resource.data.status == 'confirmed'
         && (
           (request.resource.data.status == 'completed'
@@ -376,7 +841,7 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // 5) Notification outbox. Admin only. A future email integration
+    // 4) Notification outbox. Admin only. A future email integration
     //    (Cloud Function / external sender) consumes pending_send rows;
     //    creating a row does not by itself send anything.
     match /tutorNotifications/{id} {
@@ -388,12 +853,12 @@ service cloud.firestore {
           'guardianEmail', 'studentName', 'teacherName', 'lessonAt',
           'meetingLink', 'status', 'createdAt', 'updatedAt'])
         && request.resource.data.type == 'guardian_lesson_confirmed'
-        && strBetween(request.resource.data.requestId, 1, 200)
-        && validEmail(request.resource.data.guardianEmail)
-        && strBetween(request.resource.data.studentName, 1, 100)
-        && strBetween(request.resource.data.teacherName, 1, 100)
+        && tbkStrBetween(request.resource.data.requestId, 1, 200)
+        && tbkValidEmail(request.resource.data.guardianEmail)
+        && tbkStrBetween(request.resource.data.studentName, 1, 100)
+        && tbkStrBetween(request.resource.data.teacherName, 1, 100)
         && request.resource.data.lessonAt is timestamp
-        && validMeetingLink(request.resource.data.meetingLink)
+        && tbkValidMeetingLink(request.resource.data.meetingLink)
         && request.resource.data.status == 'pending_send'
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
@@ -402,9 +867,17 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time
         && request.resource.data.status in ['pending_send', 'sent',
           'failed', 'cancelled']
-        && diffOnly(['status', 'updatedAt']);
+        && tbkDiffOnly(['status', 'updatedAt']);
 
       allow delete: if false;
+    }
+
+    match /progress/{pid} {
+      allow get: if signedIn() && pid.matches(request.auth.uid + '_.*');
+      allow list: if signedIn() && resource.data.uid == request.auth.uid;
+      allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid
+        && pid == request.auth.uid + '_' + request.resource.data.courseId;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
   }
 }
