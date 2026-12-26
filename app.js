@@ -575,7 +575,7 @@ function cmHtml(list, cid, lid, me, ownerUid, isAdmin, err) {
   return `<div class="card"><h3 style="margin-top:0">💬 اسأل أو علّق على الدرس</h3><div class="mut" style="margin-bottom:6px">لو حاجة وقفت قدامك في الدرس اكتب سؤالك هنا والمدرس أو زميل يرد عليك.</div><form data-form="addcomment" data-id="${esc(cid)}" data-lid="${esc(lid)}"><textarea name="text" maxlength="500" dir="auto" style="min-height:70px" placeholder="اكتب سؤالك أو تعليقك (لحد 500 حرف)" required></textarea><button type="submit">إرسال</button></form><div style="margin-top:10px">${rows}</div></div>`;
 }
 
-const vLesson=(shared=false)=>import('./learning-lesson.js?v=review-cards-5').then(m=>m.lessonView(shared,{S,F,db,eid,lessonsOf,auth,sharing,offline,offlineFor,dlgHtml,ytId,safeUrl,parseQuiz,esc}));
+const vLesson=(shared=false)=>import('./learning-lesson.js?v=drawing-1').then(m=>m.lessonView(shared,{S,F,db,eid,lessonsOf,auth,sharing,offline,offlineFor,dlgHtml,ytId,safeUrl,parseQuiz,esc}));
 
 async function teacherRoute(view,p=S.p){
   const uid=auth.currentUser?.uid;
@@ -967,6 +967,11 @@ const ACT = {
   localPdfOpen:async (d,el)=>{if(offlineUid()&&['sums','offline'].includes(S.view))await localPdf.open(el);},
   localPdfRemove:async (d,el)=>{if(offlineUid()&&['sums','offline'].includes(S.view)){await localPdf.clear(offlineUid());return render();}},
   openpdf: d => openPdf(d.u, d.t),
+  opendrawing: async (d, el) => {
+    if(!['lesson','sharedlesson'].includes(S.view)||!el.closest('[data-lesson-drawing]'))return;
+    const {openDrawing}=await import('./lesson-drawing.js?v=1');
+    if(el.isConnected)openDrawing({title:document.querySelector('[data-drawing-lesson-title]')?.textContent,trigger:el});
+  },
   series: d => go('series', { id: d.id }),
   episode:d=>{if(validLearnId(d.id)&&/^[1-9][0-9]{0,2}$/.test(d.lid))go('episode',{id:d.id,lid:d.lid});},
   retryOnline: () => { if(navigator.onLine) location.reload();else {say('لسه الاتصال مش متاح. جرّب تاني لما النت يرجع.');render();} },
