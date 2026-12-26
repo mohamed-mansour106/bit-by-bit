@@ -9,7 +9,7 @@ import { localLessons } from './offline.js?v=maple-e02-1';
 import { localCourses, offlineCourseView } from './learning-offline-course.js?v=1';
 import {teacherRailSlot,hydrateTeacherRail,mountTeacherRail,teacherAvatar} from './teacher-strip.js?v=home-saved-avatar-1';
 import {readerRecap, mountReaderRecap} from './reader-recap.js?v=1';
-import { lessonSampler, watchAndFollow, resourceCard, mobilePdfLabel } from './growth-pilot.js?v=guest-family-1';
+import { lessonSampler, watchAndFollow, resourceCard, mobilePdfLabel } from './growth-pilot.js?v=guest-subjects-1';
 import { makeSharing, readShareAddress, shareAddress, updateShareAddress } from './sharing.js?v=directory-3d-1';
 import { walkthroughCard } from './home-walkthrough.js';
 import * as F from './fb.js?v=auth-reset-1';
@@ -1316,6 +1316,12 @@ document.addEventListener('input', e => {
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.installPrompt = e; if (S.user&&!document.querySelector('dialog[open]')) render(); });
 window.addEventListener('appinstalled', () => { S.installPrompt = null; if (S.user&&!document.querySelector('dialog[open]')) render(); });
 document.addEventListener('change', e => {
+  if(e.target.matches?.('[data-bbb-sample-subject]')&&!S.user&&S.view==='auth'){
+    const card=e.target.closest('#bbb-open-sample');if(!card)return;
+    const value=e.target.value;card.outerHTML=lessonSampler(value);
+    $app.querySelector('[data-bbb-sample-subject]')?.focus({preventScroll:true});return;
+  }
+
   dashboard.onChange(e);
   if(e.target.name==='subject'&&['newcourse','savecourse'].includes(e.target.form?.dataset.form))refreshStaff(e.target.form);
   if (e.target.name !== 'section') return;
