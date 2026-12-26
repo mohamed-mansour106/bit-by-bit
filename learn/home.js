@@ -21,13 +21,15 @@ function redesignedHome(n, next, support, rail) {
   const nextTile = next ? `<button type="button" class="bbb-home-next" data-act="lesson" data-id="${esc(next.cid)}" data-lid="${esc(next.lid)}"><span>${homeIcon('play')}</span><span><b>الدرس التالي</b><small dir="auto">${esc(next.title)}</small></span></button>` : `<button type="button" class="bbb-home-next" data-act="nav" data-v="mine"><span>${homeIcon('play')}</span><span><b>كورساتي</b><small>تابع دروسك وتقدّمك</small></span></button>`;
   const feature = (view,label,icon,{sub='',action='nav',wide=false}={}) => `<button type="button" class="${wide?'bbb-home-next':'bbb-home-tile'} bbb-home-feature" data-act="${action}" data-v="${view}"><span>${homeIcon(icon)}</span><span class="bbb-feature-label"><b>${label}</b>${sub?`<small dir="auto">${sub}</small>`:''}</span></button>`;
   return `<main class="bbb-home"><section class="bbb-subject-banner" aria-labelledby="bbb-home-title"><div><p class="bbb-home-tag">تعلّم مع <bdi>Bit by Bit</bdi></p><h1 id="bbb-home-title">كل مادة، خطوة بخطوة</h1><p class="bbb-banner-caption">اختار صفك وابدأ بالمواد المتاحة.</p><a class="bbb-home-cta" href="#bbb-home-stages">اختار صفك</a></div><img src="subject-banner-mentor.webp" alt="" width="164" height="200" fetchpriority="high"></section>
-    <a class="bbb-home-study-link" href="${esc(location.pathname+location.search)}#bbb-home-continue">كمّل مذاكرتك ↓</a>
-    ${S.profile?.role&&!S.cached?schoolFeatures(S)+servicesCards('home',S.admin?'admin':S.profile?.role):''}
-    <section class="card bbb-home-teachers" aria-label="المدرسين">${rail||homeFacultyFallback()}${facultyDirectoryButton()}</section>
     ${walkthroughCard()}
+    <section class="card bbb-home-teachers" aria-label="المدرسين">${rail||homeFacultyFallback()}${facultyDirectoryButton()}</section>
+    ${S.profile?.role&&!S.cached?schoolFeatures(S):''}
     <section aria-labelledby="bbb-home-stages"><div class="bbb-home-heading"><h2 id="bbb-home-stages" tabindex="-1">المراحل التعليمية</h2><small>إنجليزي للمدارس المصرية</small></div><div class="bbb-home-stages">${homeStages.map(stage).join('')}</div></section>
+    <a class="bbb-home-study-link" href="${esc(location.pathname+location.search)}#bbb-home-continue">كمّل مذاكرتك ↓</a>
     <section aria-labelledby="bbb-home-continue"><div class="bbb-home-heading"><h2 id="bbb-home-continue" tabindex="-1">أكمل التعلّم</h2><a href="${esc(location.pathname+location.search)}#bbb-home-features">كل الخصائص</a></div>${nextTile}<div class="bbb-home-shortcuts">${tile('books','الكتب','book')}${tile('sums','الملخصات','note')}${tile('games','الألعاب','game')}${!S.cached&&!offlineFor()?tile('offline','دروسي أوفلاين','download'):''}</div></section>
-    <section aria-labelledby="bbb-home-features"><div class="bbb-home-heading"><h2 id="bbb-home-features" tabindex="-1">كل الخصائص</h2></div><div class="bbb-home-features">${feature('skills',SEC.skills,'skills',{action:'section',sub:`${n('skills')} كورس`})}${feature('series','المسلسلات','series')}${n('none')?feature('none','كورسات تانية','book',{action:'section',sub:`${n('none')} كورس`}):''}${feature('exam','اختبار تحديد المستوى','exam',{sub:'English Exam',wide:true})}</div>${support}${watchAndFollow()}</section></main>`;
+    <section aria-labelledby="bbb-home-features"><div class="bbb-home-heading"><h2 id="bbb-home-features" tabindex="-1">كل الخصائص</h2></div><div class="bbb-home-features">${feature('skills',SEC.skills,'skills',{action:'section',sub:`${n('skills')} كورس`})}${feature('series','المسلسلات','series')}${n('none')?feature('none','كورسات تانية','book',{action:'section',sub:`${n('none')} كورس`}):''}${feature('exam','اختبار تحديد المستوى','exam',{sub:'English Exam',wide:true})}</div>${support}</section>
+    ${S.profile?.role&&!S.cached?servicesCards('home',S.admin?'admin':S.profile?.role):''}
+    ${watchAndFollow()}</main>`;
 }
 
 function offlineHome(copy) {
