@@ -1,12 +1,12 @@
 // Keep one coherent offline shell per deployed app version. The worker fetches only static files.
-const VERSION = 'bbb-shell-audit-fixes-1';
+const VERSION = 'bbb-shell-guest-family-1';
 const root = new URL(self.registration.scope);
 const url = path => new URL(path, root).href;
 const servicePages=new Set(['tutor','follow-up','help'].map(id=>url(`services/${id}.html`)));
 const shell = [
  './learn/study/store.mjs?v=1',
- './virtual-follow.js?v=1', './', './app.js?v=audit-fixes-1','./services-cards.js?v=2','./learning-motion.js?v=1','./independent-entry.js?v=3', './course-subjects.js?v=course-format-1', './teacher-account-profile.js?v=2', './profile-avatars-3d.js?v=1', './profile-avatars-3d.webp', './teacher-popups.js?v=1', './home-faculty-row.js?v=4','./real-teachers.js?v=directory-3d-1', './offline.js?v=maple-e02-1', './reader-recap.js?v=1',
- './growth-pilot.js?v=20261218a', './sharing.js?v=directory-3d-1', './home-walkthrough.js',
+ './virtual-follow.js?v=1', './', './app.js?v=guest-family-1','./services-cards.js?v=2','./learning-motion.js?v=1','./independent-entry.js?v=3', './course-subjects.js?v=course-format-1', './teacher-account-profile.js?v=2', './profile-avatars-3d.js?v=1', './profile-avatars-3d.webp', './teacher-popups.js?v=1', './home-faculty-row.js?v=4','./real-teachers.js?v=directory-3d-1', './offline.js?v=maple-e02-1', './reader-recap.js?v=1',
+ './growth-pilot.js?v=guest-family-1', './sharing.js?v=directory-3d-1', './home-walkthrough.js',
  './fb.js?v=auth-reset-1', './firebase-config.js', './logo.js', './classes-logo.webp', './loading-page.css?v=1', './learning-offline-course.js?v=1', './learning-offline-pdf.js?v=1', './learning-offline-shelf.js?v=3', './learning-offline-lesson.js?v=2',
  './teacher-dashboard.js?v=real-teachers-1', './teacher-strip.js?v=home-saved-avatar-1', './teacher-strip.js?v=course-card-1',
  './teacher-strip.css?v=teacher-filter-menu-2', './icon.svg', './manifest.webmanifest',
