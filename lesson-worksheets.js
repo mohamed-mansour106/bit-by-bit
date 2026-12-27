@@ -8,15 +8,15 @@ export function isWorksheetUrl(value) {
 }
 const FOLD_HEADING = /^[^\n]{2,40}$/;
 const foldHeading = line => FOLD_HEADING.test(line) && !/[.؟!،:;…]$/.test(line) && !/^[•*-]/.test(line) && line.split(/\s+/).length <= 6;
-function foldParagraphs(lines, esc) {
+function foldParagraphs(lines, esc, linkify) {
   let out = '', list = '';
   const flushList = () => { if (list) { out += `<ul class="fold-list">${list}</ul>`; list = ''; } };
   for (const raw of lines) {
     const line = raw.trim();
     if (!line) continue;
-    if (/^[•*-]\s*/.test(line)) { list += `<li>${esc(line.replace(/^[•*-]\s*/, ''))}</li>`; continue; }
+    if (/^[•*-]\s*/.test(line)) { list += `<li>${linkify(line.replace(/^[•*-]\s*/, ''))}</li>`; continue; }
     flushList();
-    out += `<p>${esc(line)}</p>`;
+    out += `<p>${linkify(line)}</p>`;
   }
   flushList();
   return out;
@@ -45,8 +45,17 @@ export function lessonWorksheetBody(value, esc) {
     }
     return out + esc(text.slice(end));
   };
+  const linkify = text => {
+    let end = 0, out = '';
+    for (const match of text.matchAll(WORKSHEET)) {
+      if (!isWorksheetUrl(match[1])) continue;
+      out += esc(text.slice(end, match.index)) + `<button class="sec" style="min-height:44px;margin-block:3px" type="button" data-act="openworksheet" data-u="${esc(match[1])}">افتح ورقة الشغل</button>`;
+      end = match.index + match[0].length;
+    }
+    return out + esc(text.slice(end));
+  };
   const folds = sections.filter(s => s.title);
-  if (!folds.length) return withLinks(body);
-  const intro = sections[0] && !sections[0].title ? foldParagraphs(sections[0].lines, esc) : '';
-  return intro + folds.map(s => `<details class="lesson-fold"><summary>${esc(s.title)}</summary><div class="fold-body">${foldParagraphs(s.lines, esc)}</div></details>`).join('');
+  if (!folds.length) return foldParagraphs(body.split(/\r?\n/), esc, linkify);
+  const intro = sections[0] && !sections[0].title ? foldParagraphs(sections[0].lines, esc, linkify) : '';
+  return intro + folds.map(s => `<details class="lesson-fold"><summary>${esc(s.title)}</summary><div class="fold-body">${foldParagraphs(s.lines, esc, linkify)}</div></details>`).join('');
 }
