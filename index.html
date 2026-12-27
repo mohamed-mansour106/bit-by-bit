@@ -167,7 +167,25 @@ button[data-act="shareLessonNow"]:focus-visible{outline:2px solid #f2e8ff;outlin
 </style>
 <link rel="stylesheet" href="loading-page.css?v=1">
 </head>
-<body><template id="bbb-public-intro"><section class="bbb-public-intro" aria-labelledby="bbb-public-title"><h1 id="bbb-public-title"><bdi>Bit by Bit</bdi> | كورسات مجانية لكل مواد المدارس في مصر</h1><p>اتعلم مجانًا مع Bit by Bit. دروس لطلاب الابتدائي والإعدادي والثانوي في مصر في كل المواد، إنجليزي متاح دلوقتي وباقي المواد بتنزل تباعًا، مع اختبارات قصيرة وكتب وملخصات للمراجعة.</p></section></template><style>[data-restore-retry][hidden]{display:none}[data-restore-home] .bbb-home-stage{min-height:72px}</style>
+<body><template id="bbb-public-intro"><section class="bbb-public-intro" aria-labelledby="bbb-public-title"><h1 id="bbb-public-title"><bdi>Bit by Bit</bdi> | كورسات مجانية لكل مواد المدارس في مصر</h1><p>اتعلم مجانًا مع Bit by Bit. دروس لطلاب الابتدائي والإعدادي والثانوي في مصر في كل المواد، إنجليزي متاح دلوقتي وباقي المواد بتنزل تباعًا، مع اختبارات قصيرة وكتب وملخصات للمراجعة.</p></section></template><style>[data-restore-retry][hidden]{display:none}[data-restore-home] .bbb-home-stage{min-height:72px}
+@keyframes bbbCardIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes bbbRevDraw{to{stroke-dashoffset:0}}
+@keyframes bbbGlow{0%,100%{opacity:.45}50%{opacity:.85}}
+@keyframes bbbSheen{0%{transform:translateX(-140%)}55%,100%{transform:translateX(240%)}}
+#clist>.bbb-ccard{animation:bbbCardIn .34s cubic-bezier(.2,.7,.3,1) both}
+#clist>.bbb-ccard:nth-child(2){animation-delay:.05s}
+#clist>.bbb-ccard:nth-child(3){animation-delay:.1s}
+#clist>.bbb-ccard:nth-child(4){animation-delay:.15s}
+#clist>.bbb-ccard:nth-child(5){animation-delay:.2s}
+#clist>.bbb-ccard:nth-child(n+6){animation-delay:.24s}
+.bbb-ccard-art{position:relative}
+.bbb-ccard-art::after{content:"";position:absolute;left:0;right:0;bottom:0;height:38%;background:linear-gradient(180deg,transparent,rgba(126,224,192,.18));animation:bbbGlow 4.6s ease-in-out infinite;pointer-events:none}
+[data-rev-card]{animation:bbbCardIn .4s cubic-bezier(.2,.7,.3,1) both}
+[data-rev-card] .revtick{stroke-dasharray:34;stroke-dashoffset:34;animation:bbbRevDraw .85s .3s ease forwards}
+[data-rev-card] .revstart{position:relative;overflow:hidden}
+[data-rev-card] .revstart::after{content:"";position:absolute;top:0;bottom:0;left:0;width:45%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.4),transparent);animation:bbbSheen 3.8s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){#clist>.bbb-ccard,[data-rev-card],.bbb-ccard-art::after,[data-rev-card] .revstart::after{animation:none!important}[data-rev-card] .revtick{animation:none!important;stroke-dashoffset:0}}
+</style>
 <template id="bbb-classes-loading"><main class="bbb-classes-loading" data-classes-loading aria-labelledby="bbb-classes-loading-title"><div class="bbb-classes-loading-inner"><div class="bbb-classes-loading-icon"><img class="bbb-classes-brand" src="classes-logo.webp" width="438" height="153" alt="Bit by Bit"><svg viewBox="0 0 64 56" width="154" height="135" aria-hidden="true" focusable="false"><path d="M10 40q22-7 44 0v8q-22 5-44 0z" fill="#0b1628"/><circle cx="32" cy="27" r="22" fill="#263c58"/><path d="M8 38c9-4 17-3 24 2 7-5 15-6 24-2v10c-9-3-17-2-24 3-7-5-15-6-24-3z" fill="#82c5ee"/><path d="M10 32c9-4 15-3 22 2 7-5 13-6 22-2v12c-9-3-15-2-22 3-7-5-13-6-22-3z" fill="#c5f7e7"/><path d="M32 35v11m-17-9 10 2m14 0 10-2" fill="none" stroke="#285a61" stroke-width="1.5" stroke-linecap="round"/><g class="bbb-mote m1"><rect x="17" y="15" width="8" height="8" rx="2.5" fill="#97f0d5"/></g><g class="bbb-mote m2"><rect x="29" y="5" width="7" height="7" rx="2" fill="#85c6ff"/></g><g class="bbb-mote m3"><rect x="41" y="15" width="7" height="7" rx="2" fill="#ffdb8f"/></g></svg></div><h1 id="bbb-classes-loading-title">صفحة تحميل</h1><p role="status" data-class-load-status>بنحمّل الفصول…</p><a class="booklink" data-class-load-retry href="" hidden>حاول تاني</a></div></main></template><template id="bbb-restore-home">
 <header><img src="icon.svg" alt="Bit by Bit"><div><b><bdi dir="ltr">Bit by Bit</bdi></b><span>كورسات لمواد مختلفة</span></div></header>
 <main class="bbb-home" data-restore-home>
