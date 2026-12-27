@@ -12,7 +12,7 @@ const primaryLegacy=grade=>[...core,...(['g1','g2'].includes(grade)?['discover']
 const prepLegacy=[...core,'science','social','religion','computing'];
 const secondaryLater=['arabic','english','math','religion','history','geography','physics','chemistry','biology','secondlang'];
 const nf=new Intl.NumberFormat('ar-EG');
-export function subjectGrid({title,stage,grade,count=0,counts={},esc,offline=false,partial=false,mode='courses'}){
+export function subjectGrid({title,stage,grade,term=null,count=0,counts={},note='',esc,offline=false,partial=false,mode='courses'}){
  const reference=stage==='primary'&&['g3','g6'].includes(grade)?primary:stage==='prep'&&grade==='g1'?prep:stage==='secondary'&&grade==='g1'?secondary1:null;
  const keys=reference||(stage==='foundation'?(grade==='kg'?[...core,'discover']:['english']):stage==='primary'?primaryLegacy(grade):stage==='prep'?prepLegacy:secondaryLater);
  const labels=reference?subjects:legacy;
@@ -22,5 +22,6 @@ export function subjectGrid({title,stage,grade,count=0,counts={},esc,offline=fal
  const card=id=>{const [label,,color]=labels[id]||legacy[id]||[SUBJECTS[id],'','#dcefe6']; const n=library?(id==='english'?count:0):counts[id]||0,ready=n>0;
  const tag=ready?'button':'div', wording=ready?(library?libraryCount:n===1?'كورس متاح':`${nf.format(n)} كورسات`):id==='english'&&offline&&partial?'مش ظاهر في النسخة المحفوظة':'قريبًا';
  return `<${tag} data-subject="${id}" ${ready?`type="button" data-act="${act}"`:''} class="bbb-subject-tile${ready?' bbb-subject-ready':''}">${subjectIcon(id,color)}<strong><bdi>${label}</bdi></strong><small>${wording}</small></${tag}>`;};
- return `<main class="bbb-grade-screen" data-subject-grid><div class="bbb-grade-title"><button aria-label="رجوع للصفوف" type="button" data-act="${back}">→</button><h1>مواد ${esc(title)}</h1></div><p class="mut bbb-subject-intro">${offline?library?'القائمة محفوظة. فتح المصادر على الإنترنت محتاج نت.':'الكورسات الظاهرة من النسخة المحفوظة. فتح درس جديد محتاج نت.':library?(mode==='books'?'اختار مادة عشان تشوف كتبها.':'اختار مادة عشان تشوف ملخصاتها.'):'اختار مادة عشان تشوف الكورسات المتاحة.'}</p><div class="bbb-subject-grid">${active.map(card).join('')}</div></main>`;
+ const termTag=library?'':term==='1'?'الترم الأول':term==='2'?'الترم التاني':'';
+ return `<main class="bbb-grade-screen" data-subject-grid><div class="bbb-grade-title"><button aria-label="رجوع للصفوف" type="button" data-act="${back}">→</button><h1>مواد ${esc(title)}</h1></div>${termTag?`<p class="bbb-term-tag" data-term-tag>${esc(termTag)}</p>`:''}<p class="mut bbb-subject-intro">${offline?library?'القائمة محفوظة. فتح المصادر على الإنترنت محتاج نت.':'الكورسات الظاهرة من النسخة المحفوظة. فتح درس جديد محتاج نت.':library?(mode==='books'?'اختار مادة عشان تشوف كتبها.':'اختار مادة عشان تشوف ملخصاتها.'):'اختار مادة عشان تشوف الكورسات المتاحة.'}</p>${note?`<p class="mut bbb-subject-note" data-term-note>${esc(note)}</p>`:''}<div class="bbb-subject-grid">${active.map(card).join('')}</div></main>`;
 }

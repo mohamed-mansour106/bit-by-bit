@@ -198,6 +198,7 @@ function readLearningAddress(){
   if(['teacher','course','lesson','stage'].some(k=>u.searchParams.has(k))||v.length!==1||!learningViews.includes(v[0])||level.length>1||grade.length>1)return null;
   const [view]=v, [k]=level, g=grade[0]||'all';
   const staff=u.searchParams.getAll('staff'),subjects=u.searchParams.getAll('subject'),pick=u.searchParams.getAll('pick');
+  const termRaw=u.searchParams.getAll('term'),term=termRaw.length===1&&['1','2'].includes(termRaw[0])?termRaw[0]:null;
   if(pick.length&&(!libraryMode(view)||pick.length!==1||pick[0]!=='1'||!grade.length))return null;
   if(subjects.length&&((view!=='list'&&!libraryMode(view))||subjects.length!==1||(view==='list'?!knownSubject(subjects[0]):subjects[0]!=='english')||g==='all'||!stageKeys.includes(k)))return null;
   if(view==='faculty')return !c.length&&!l.length&&!level.length&&!grade.length&&staff.length<=1&&(!staff.length||/^[a-z]{2,20}$/.test(staff[0]))?{view,staff:staff[0]}:null;
@@ -213,7 +214,7 @@ function readLearningAddress(){
   if(view==='series')return c.length<=1&&(!c.length||validLearnId(c[0]))&&!l.length&&!level.length&&!grade.length?{view,id:c[0]}:null;
   if(c.length||l.length)return null;
   if(simpleViews.includes(view))return !level.length&&!grade.length?{view}:null;
-  if(view==='subjects')return stageKeys.includes(k)&&g!=='all'&&validGrade(k,g)?{view,level:k,grade:g}:null;
+  if(view==='subjects')return stageKeys.includes(k)&&g!=='all'&&validGrade(k,g)?{view,level:k,grade:g,...(term?{term}:{})}:null;
   if(view==='list')return validSection(k)&&validGrade(k,g)?{view,level:k,grade:g,subject:subjects[0]}:null;
   if(!libraryMode(view)||(!k&&grade.length)||(k&&!stageKeys.includes(k)))return null;
   const lg=libraryGradeCode(k,g);
@@ -243,7 +244,7 @@ function learningURL(view,p,u){
   if(view==='game'||view==='episode'){u.searchParams.set('c',p.id);u.searchParams.set('l',p.lid);}
   if(view==='series'&&p.id)u.searchParams.set('c',p.id);
   if(selectCourseViews.includes(view)&&validLearnId(p.course)){u.searchParams.set('c',p.course);if(view==='teacherquiz'&&validLearnId(p.lesson))u.searchParams.set('l',p.lesson);}
-  if(['list','subjects'].includes(view)){u.searchParams.set('level',S.section);if(S.grade!=='all')u.searchParams.set('grade',S.grade);if(view==='list'&&S.grade!=='all'&&knownSubject(S.subject))u.searchParams.set('subject',S.subject);}
+  if(['list','subjects'].includes(view)){u.searchParams.set('level',S.section);if(S.grade!=='all')u.searchParams.set('grade',S.grade);if(view==='subjects'&&['1','2'].includes(p.term))u.searchParams.set('term',p.term);if(view==='list'&&S.grade!=='all'&&knownSubject(S.subject))u.searchParams.set('subject',S.subject);}
   if(view==='books'&&S.bk)u.searchParams.set('level',S.bk);
   if(view==='sums'&&S.sm)u.searchParams.set('level',S.sm);
   if(libraryMode(view)&&S.libGrade&&S.libGrade!=='all'){u.searchParams.set('grade',S.libGrade);u.searchParams.set('pick','1');if(S.libSubject==='english')u.searchParams.set('subject','english');}
@@ -502,16 +503,27 @@ async function vGrades(){
   const [{gradePicker},rows]=await Promise.all([import('./grade-picker.js?v=1'),colSnap(stageQuery)]);
   return gradePicker({stage,label,grades:GR[stage],courses:visibleCourses(rows,school),art:homeArt});
 }
+function termPicker({title,esc}){
+ const book=t=>{const c=t==='1'?{a:'#1f5c4d',b:'#2b7a65',ink:'#eafff7',ribbon:'#7ee0c0'}:{a:'#4a3f7a',b:'#63549c',ink:'#f2edff',ribbon:'#b9a7ff'};
+  return `<svg class="bbb-term-book" viewBox="0 0 120 92" aria-hidden="true" focusable="false"><ellipse cx="58" cy="83" rx="45" ry="5" fill="#000" opacity=".28"/><rect x="17" y="20" width="96" height="60" rx="5" fill="#e7eef7"/><rect x="24" y="68" width="82" height="1.6" rx=".8" fill="#c7d3e4"/><rect x="24" y="72" width="82" height="1.6" rx=".8" fill="#c7d3e4"/><rect x="24" y="76" width="66" height="1.6" rx=".8" fill="#d5deeb"/><rect x="8" y="10" width="96" height="62" rx="7" fill="${c.a}"/><rect x="8" y="10" width="96" height="9" rx="6" fill="${c.b}"/><rect x="15" y="23" width="82" height="42" rx="5" fill="none" stroke="rgba(255,255,255,.22)"/><rect x="96" y="10" width="8" height="62" rx="3" fill="rgba(0,0,0,.3)"/><path d="M23 10h10v19l-5-5-5 5z" fill="${c.ribbon}"/><text x="56" y="45" text-anchor="middle" font-size="17" font-weight="700" fill="${c.ink}" style="font-family:inherit">${t==='1'?'ترم أول':'ترم تاني'}</text><rect x="34" y="52" width="44" height="2.6" rx="1.3" fill="${c.ink}" opacity=".5"/><rect x="40" y="58" width="32" height="2.6" rx="1.3" fill="${c.ink}" opacity=".32"/></svg>`;};
+ const card=(t,label,sub)=>`<button type="button" class="bbb-term-card" data-act="openTerm" data-t="${t}">${book(t)}<span class="bbb-term-copy"><strong>${label}</strong><small>${sub}</small></span></button>`;
+ return `<main class="bbb-grade-screen" data-term-picker><div class="bbb-grade-title"><button aria-label="رجوع للصفوف" type="button" data-act="returnSubjectsGrade">→</button><h1>${esc(title)}</h1></div><p class="mut bbb-subject-intro">اختار الترم عشان تشوف مواده.</p><div class="bbb-term-grid">${card('1','الترم الأول','المواد اللي بتتدرس من سبتمبر ليناير')}${card('2','الترم التاني','بينزل قبل بداية الترم التاني')}</div></main>`;
+}
+}
+const courseTerm=c=>c.term==='2'?'2':c.term==='na'?'both':'1';
 async function vSubjects(){
  const stage=S.section,grade=S.grade,title=GR[stage]?.[grade];
  if(!title||!stageKeys.includes(stage))return '';
+ const term=['1','2'].includes(S.p?.term)?S.p.term:null;
+ if(!term)return termPicker({title,esc});
  const offline=offlineFor(),copy=offline?readHomeCopy(S.user?.uid):null;
  const school=(!S.admin&&S.profile?.role!=='teacher')?S.profile?.schoolType:null;
  const query=()=>F.query(F.collection(db,'courses'),F.where('published','==',true),F.where('section','==',stage));
- const [{subjectGrid},rows]=await Promise.all([import('./subject-grid.js?v=3'),offline?(copy?.courses||[]):colSnap(query()).then(rows=>visibleCourses(rows,school))]);
- const qualified=rows.filter(c=>c.section===stage&&c.grade===grade);
+ const [{subjectGrid},rows]=await Promise.all([import('./subject-grid.js?v=term-tag-1'),offline?(copy?.courses||[]):colSnap(query()).then(rows=>visibleCourses(rows,school))]);
+ const qualified=rows.filter(c=>c.section===stage&&c.grade===grade&&(offline||courseTerm(c)===term||courseTerm(c)==='both'));
  const counts=Object.create(null);for(const c of qualified){const key=offline?cachedSubject(c):c.subject||'english';if(knownSubject(key))counts[key]=(counts[key]||0)+1;}
- return subjectGrid({title,stage,grade,counts,esc,offline,partial:!!copy?.partial||qualified.some(c=>offline&&!cachedSubject(c))});
+ const note=offline?'النسخة المحفوظة بتعرض كل المواد من غير تقسيم ترم.':term==='2'&&!qualified.length?'منهج الترم التاني بينزل قبل بداية الترم.':'';
+ return subjectGrid({title,stage,grade,term,counts,note,esc,offline,partial:!!copy?.partial||qualified.some(c=>offline&&!cachedSubject(c))});
 }
 async function vHome() {
   const sequence=renderTicket,uid=S.user?.uid, scoped=canCopyCatalog()&&!S.cached&&auth.currentUser?.uid===uid&&S.profile?.role==='student'&&!S.admin;
@@ -746,8 +758,8 @@ function libraryRow(grid,type,stage,grade,title,i,count,content){
  const amount=offlineFor()&&count?`${count} ${type==='books'?'كتب في القايمة':'مصادر في القايمة'} · الفتح محتاج نت`:info;
  return `<button type="button" class="bbb-grade-row" data-act="pickLibraryGrade" data-v="${esc(grade)}" data-library-grade="${type}-${stage}-${grade}" data-available="${!!count}"><span><strong>${esc(title)}</strong><small>${esc(amount)}</small></span>${homeArt(i+2)}</button>`;
 }
-const vBooks=async()=>{if(!S.bk)return libraryLanding();const [{booksView},{subjectGrid}]=await Promise.all([import('./learning-books.js?v=library-subject-1'),import('./subject-grid.js?v=3')]);return libraryCrumb(S.bk)+booksView({S,SEC,GR,mySt,soon,stBar,linkRow,libraryRow:libraryRow.bind(null,subjectGrid),offline:offlineFor()});};
-const vSums=async()=>{const gallery=await import('./lesson-review-cards.js?v=batch-5').then(m=>m.reviewGallery(esc,S.sm||null,offlineFor())).catch(()=>'');if(!S.sm)return libraryLanding()+gallery;const [{summariesView},{subjectGrid}]=await Promise.all([import('./learning-summaries.js?v=library-subject-1'),import('./subject-grid.js?v=3')]);return libraryCrumb(S.sm)+gallery+await summariesView({S,SEC,GR,mySt,soon,stBar,linkRow,esc,safeUrl,mobilePdfLabel,starBtn,libraryRow:libraryRow.bind(null,subjectGrid),offline:offlineFor(),localPdfCard:S.sm==='primary'&&(!S.libGrade||S.libGrade==='all')?await localPdf.card({offline:offlineFor()}):''});};
+const vBooks=async()=>{if(!S.bk)return libraryLanding();const [{booksView},{subjectGrid}]=await Promise.all([import('./learning-books.js?v=library-subject-1'),import('./subject-grid.js?v=term-tag-1')]);return libraryCrumb(S.bk)+booksView({S,SEC,GR,mySt,soon,stBar,linkRow,libraryRow:libraryRow.bind(null,subjectGrid),offline:offlineFor()});};
+const vSums=async()=>{const gallery=await import('./lesson-review-cards.js?v=batch-5').then(m=>m.reviewGallery(esc,S.sm||null,offlineFor())).catch(()=>'');if(!S.sm)return libraryLanding()+gallery;const [{summariesView},{subjectGrid}]=await Promise.all([import('./learning-summaries.js?v=library-subject-1'),import('./subject-grid.js?v=term-tag-1')]);return libraryCrumb(S.sm)+gallery+await summariesView({S,SEC,GR,mySt,soon,stBar,linkRow,esc,safeUrl,mobilePdfLabel,starBtn,libraryRow:libraryRow.bind(null,subjectGrid),offline:offlineFor(),localPdfCard:S.sm==='primary'&&(!S.libGrade||S.libGrade==='all')?await localPdf.card({offline:offlineFor()}):''});};
 const offlineShelfView=async()=>(await localPdf.card({offline:offlineFor(),shelf:true}))+await offline.shelf(await coursePacks.list().catch(()=>[]));
 let teacherFlow=null;
 function closeTeacherPopup(){const old=teacherFlow;teacherFlow=null;if(!old)return;S.hist=old.hist;S.view='teach';S.p={};S.msg='';void render().then(()=>{if(S.view==='teach')$app.querySelector(`[data-act=teacherPopup][data-key=${old.key}]`)?.focus();});}
@@ -937,6 +949,7 @@ const ACT = {
     S.section=d.stage;S.grade=d.v;S.filter='all';S.subject='all';S.teacher='all';S.fo={};S.q='';S.hist=[];
     go('subjects');
   },
+  openTerm: d => {const t=String(d.t||'');if(!['1','2'].includes(t))return;if(S.view!=='subjects'||!stageKeys.includes(S.section)||S.grade==='all'||!validGrade(S.section,S.grade))return;go('subjects',{level:S.section,grade:S.grade,term:t});},
   openCourseSubject: d => {if(S.view==='subjects'&&stageKeys.includes(S.section)&&S.grade!=='all'&&validGrade(S.section,S.grade)&&(!offlineFor()||availableOffline('list'))){if(!knownSubject(d.subject))return;S.subject=d.subject;S.filter='all';S.teacher='all';S.q='';S.fo={};if(!openIndependent('list'))go('list');}},
   returnSubjectsGrade: () => {if(S.view==='subjects')learningParent();},
   gact: async d => (await gamesModule()).gAct(d, { S, go, render, markStudyDay }),
