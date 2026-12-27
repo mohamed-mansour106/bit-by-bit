@@ -159,6 +159,20 @@ export function boot(data) {
     const checked = !exam && !!state.checked[i];
     const disabled = checked;
 
+    if (q.audio) {
+      const box = el('div', 'audiobox');
+      box.append(el('p', 'small', 'اسمع التسجيل الأول، وبعدها جاوب.'));
+      const a = document.createElement('audio');
+      a.controls = true; a.preload = 'none'; a.src = q.audio;
+      a.setAttribute('playsinline', '');
+      a.setAttribute('aria-label', 'التسجيل الصوتي');
+      a.style.width = '100%';
+      a.addEventListener('error', () => { if (!box.querySelector('.audionote')) box.append(el('p', 'small audionote', 'التسجيل مش شغال دلوقتي. جرّب تحدّث الصفحة، ولو لسه مش شغال كمّل الأسئلة من غير الصوت.')); });
+      box.append(a);
+      card.append(box);
+    }
+    if (q.passage) card.append(el('p', 'passage', q.passage));
+
     if (q.t === 'open') return writingCard(q, i, card);
     if (q.rule) card.append(el('p', 'eyebrow', q.rule));
 
