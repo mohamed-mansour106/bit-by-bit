@@ -513,7 +513,7 @@ const courseTerm=c=>c.term==='2'?'2':c.term==='na'?'both':'1';
 async function vSubjects(){
  const stage=S.section,grade=S.grade,title=GR[stage]?.[grade];
  if(!title||!stageKeys.includes(stage))return '';
- const term=['1','2'].includes(S.p?.term)?S.p.term:null;
+ const urlTerm=(()=>{const t=new URL(location.href).searchParams.getAll('term');return t.length===1&&['1','2'].includes(t[0])?t[0]:null;})();const term=['1','2'].includes(S.p?.term)?S.p.term:urlTerm;
  if(!term)return termPicker({title,esc});
  const offline=offlineFor(),copy=offline?readHomeCopy(S.user?.uid):null;
  const school=(!S.admin&&S.profile?.role!=='teacher')?S.profile?.schoolType:null;
