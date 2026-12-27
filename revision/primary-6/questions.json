@@ -1,0 +1,383 @@
+{
+ "grade": "primary-6",
+ "title": "سادسة ابتدائي",
+ "term": "1",
+ "subject": "english",
+ "courseUrl": "https://mohamed-mansour106.github.io/bit-by-bit/?course=3ShpediECDqhnUdY9261",
+ "questions": [
+  {
+   "id": "p6-q01",
+   "q": "My father ______ (buy) souvenirs every time he travels.",
+   "why": "Present simple. Habits, routines and facts: My father buys souvenirs when he travels. he / she / it + -s / -es: buys, visits, watches. Time words: every day, on Mondays, usually, never.",
+   "rule": "Present simple",
+   "lesson": {
+    "title": "Unit 1: Amazing Places in Egypt",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=3ShpediECDqhnUdY9261&lesson=jS9MEeHteCXyxYVJWIr6"
+   },
+   "t": "text",
+   "accepts": [
+    "buys"
+   ]
+  },
+  {
+   "id": "p6-q02",
+   "q": "Look! The children ______ (snorkel) near the coral reef.",
+   "why": "Present continuous. am / is / are + verb-ing for actions happening now: Look! The children are snorkelling. Time words: now, at the moment, Look!, Listen! Spelling: run -> running, make -> making, swim -> swimming. Question: Are the children planting basil? Yes, they are.",
+   "rule": "Present continuous",
+   "lesson": {
+    "title": "Unit 2: Our Nature",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=3ShpediECDqhnUdY9261&lesson=9dxC7Kn8aR21VMJwoS8P"
+   },
+   "t": "text",
+   "accepts": [
+    "are snorkelling"
+   ]
+  },
+  {
+   "id": "p6-q03",
+   "q": "A paramedic ______ (can) help people in an emergency.",
+   "why": "can / can't / able to. can + base verb for ability: A paramedic can help people in an emergency. Negative: can't (cannot). Question: Can you swim? be able to = can, and it works in other tenses: She was able to fix the pipe.",
+   "rule": "can / can't / able to",
+   "lesson": {
+    "title": "Unit 3: Community Builders",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=3ShpediECDqhnUdY9261&lesson=lKuAm2vcf6jSQHPfD8sJ"
+   },
+   "t": "text",
+   "accepts": [
+    "can"
+   ]
+  },
+  {
+   "id": "p6-q04",
+   "q": "You ______ (should) turn off the tap while you brush your teeth.",
+   "why": "should / shouldn't · must / mustn't. should / shouldn't = advice: You should turn off the tap. must = strong obligation: We must protect our water. mustn't = it is forbidden: You mustn't waste water. All four take the base verb.",
+   "rule": "should / must",
+   "lesson": {
+    "title": "Unit 4: Resources Around Us",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=3ShpediECDqhnUdY9261&lesson=GYkNbHqM2ceqckttAWqx"
+   },
+   "t": "text",
+   "accepts": [
+    "should"
+   ]
+  },
+  {
+   "id": "p6-q05",
+   "q": "We ______ (must not) waste water.",
+   "why": "should / shouldn't · must / mustn't. should / shouldn't = advice: You should turn off the tap. must = strong obligation: We must protect our water. mustn't = it is forbidden: You mustn't waste water. All four take the base verb.",
+   "rule": "should / must",
+   "lesson": {
+    "title": "Unit 4: Resources Around Us",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=3ShpediECDqhnUdY9261&lesson=GYkNbHqM2ceqckttAWqx"
+   },
+   "t": "text",
+   "accepts": [
+    "mustn't"
+   ]
+  },
+  {
+   "id": "p6-q06",
+   "q": "Last week we ______ (visit) the Grand Egyptian Museum.",
+   "why": "Past simple. Regular: + -ed (visit -> visited, stop -> stopped). Irregular: buy -> bought, take -> took, make -> made. Negative: didn't + base verb. Question: Did you visit the exhibition? was / were for the verb be: The tour was long. They were tired. Say the ending: played /d/, washed /t/, visited /ɪd/.",
+   "rule": "Past simple",
+   "lesson": {
+    "title": "Unit 5: Made in Egypt",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=3ShpediECDqhnUdY9261&lesson=4PwaSvHHCkdnyn64Zxqu"
+   },
+   "t": "text",
+   "accepts": [
+    "visited"
+   ]
+  },
+  {
+   "id": "p6-q07",
+   "q": "Look! It ______ outside.",
+   "why": "Present continuous. am / is / are + verb-ing for actions happening now: Look! The children are snorkelling. Time words: now, at the moment, Look!, Listen! Spelling: run -> running, make -> making, swim -> swimming. Question: Are the children planting basil? Yes, they are.",
+   "rule": "Present continuous",
+   "lesson": {
+    "title": "Unit 2: Our Nature",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=3ShpediECDqhnUdY9261&lesson=9dxC7Kn8aR21VMJwoS8P"
+   },
+   "t": "mcq",
+   "choices": [
+    "rains",
+    "is raining"
+   ],
+   "ai": 1
+  },
+  {
+   "id": "p6-q08",
+   "q": "She ______ speak three languages.",
+   "why": "can / can't / able to. can + base verb for ability: A paramedic can help people in an emergency. Negative: can't (cannot). Question: Can you swim? be able to = can, and it works in other tenses: She was able to fix the pipe.",
+   "rule": "can / can't / able to",
+   "lesson": {
+    "title": "Unit 3: Community Builders",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=3ShpediECDqhnUdY9261&lesson=lKuAm2vcf6jSQHPfD8sJ"
+   },
+   "t": "mcq",
+   "choices": [
+    "can",
+    "can to"
+   ],
+   "ai": 0
+  },
+  {
+   "id": "p6-q09",
+   "q": "You ______ eat in the classroom. It is not allowed.",
+   "why": "should / shouldn't · must / mustn't. should / shouldn't = advice: You should turn off the tap. must = strong obligation: We must protect our water. mustn't = it is forbidden: You mustn't waste water. All four take the base verb.",
+   "rule": "should / must",
+   "lesson": {
+    "title": "Unit 4: Resources Around Us",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=3ShpediECDqhnUdY9261&lesson=GYkNbHqM2ceqckttAWqx"
+   },
+   "t": "mcq",
+   "choices": [
+    "mustn't",
+    "should"
+   ],
+   "ai": 0
+  },
+  {
+   "id": "p6-q10",
+   "q": "You ______ ask the guide if you don't understand.",
+   "why": "should / shouldn't · must / mustn't. should / shouldn't = advice: You should turn off the tap. must = strong obligation: We must protect our water. mustn't = it is forbidden: You mustn't waste water. All four take the base verb.",
+   "rule": "should / must",
+   "lesson": {
+    "title": "Unit 4: Resources Around Us",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=3ShpediECDqhnUdY9261&lesson=GYkNbHqM2ceqckttAWqx"
+   },
+   "t": "mcq",
+   "choices": [
+    "should",
+    "shouldn't"
+   ],
+   "ai": 0
+  },
+  {
+   "id": "p6-q11",
+   "q": "He don't visit ancient sites.",
+   "why": "Present simple. Habits, routines and facts: My father buys souvenirs when he travels. he / she / it + -s / -es: buys, visits, watches. Time words: every day, on Mondays, usually, never.",
+   "rule": "Present simple",
+   "lesson": {
+    "title": "Unit 1: Amazing Places in Egypt",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=3ShpediECDqhnUdY9261&lesson=jS9MEeHteCXyxYVJWIr6"
+   },
+   "t": "text",
+   "accepts": [
+    "He doesn't visit ancient sites."
+   ]
+  },
+  {
+   "id": "p6-q12",
+   "q": "She is run in the playground now.",
+   "why": "Present continuous. am / is / are + verb-ing for actions happening now: Look! The children are snorkelling. Time words: now, at the moment, Look!, Listen! Spelling: run -> running, make -> making, swim -> swimming. Question: Are the children planting basil? Yes, they are.",
+   "rule": "Present continuous",
+   "lesson": {
+    "title": "Unit 2: Our Nature",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=3ShpediECDqhnUdY9261&lesson=9dxC7Kn8aR21VMJwoS8P"
+   },
+   "t": "text",
+   "accepts": [
+    "She is running in the playground now."
+   ]
+  },
+  {
+   "id": "p6-q13",
+   "q": "They didn't went to the exhibition.",
+   "why": "Past simple. Regular: + -ed (visit -> visited, stop -> stopped). Irregular: buy -> bought, take -> took, make -> made. Negative: didn't + base verb. Question: Did you visit the exhibition? was / were for the verb be: The tour was long. They were tired. Say the ending: played /d/, washed /t/, visited /ɪd/.",
+   "rule": "Past simple",
+   "lesson": {
+    "title": "Unit 5: Made in Egypt",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=3ShpediECDqhnUdY9261&lesson=4PwaSvHHCkdnyn64Zxqu"
+   },
+   "t": "text",
+   "accepts": [
+    "They didn't go to the exhibition."
+   ]
+  },
+  {
+   "id": "p6-q14",
+   "q": "A place where an animal naturally lives is its ______.",
+   "why": "Key word from Unit 2 Our Nature. Read the whole sentence to see which word from the box fits the meaning.",
+   "rule": "Present continuous",
+   "lesson": {
+    "title": "Unit 2: Our Nature",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=3ShpediECDqhnUdY9261&lesson=9dxC7Kn8aR21VMJwoS8P"
+   },
+   "t": "text",
+   "accepts": [
+    "habitat"
+   ]
+  },
+  {
+   "id": "p6-q15",
+   "q": "Factories can ______ the water and the air.",
+   "why": "Key word from Unit 4 Resources Around Us. Read the whole sentence to see which word from the box fits the meaning.",
+   "rule": "should / must",
+   "lesson": {
+    "title": "Unit 4: Resources Around Us",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=3ShpediECDqhnUdY9261&lesson=GYkNbHqM2ceqckttAWqx"
+   },
+   "t": "text",
+   "accepts": [
+    "pollute"
+   ]
+  },
+  {
+   "id": "p6-q16",
+   "q": "There is a ______ in the pipe, so water is dripping.",
+   "why": "Key word from Unit 6 The Water Savers. Read the whole sentence to see which word from the box fits the meaning.",
+   "rule": "Parts of a story",
+   "lesson": {
+    "title": "Unit 6: The Water Savers",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=3ShpediECDqhnUdY9261&lesson=z5nlOWEXGGIoUFbVYUVh"
+   },
+   "t": "text",
+   "accepts": [
+    "leak"
+   ]
+  },
+  {
+   "id": "p6-q17",
+   "q": "The firefighter was very ______ and saved the child.",
+   "why": "Key word from Unit 3 Community Builders. Read the whole sentence to see which word from the box fits the meaning.",
+   "rule": "can / can't / able to",
+   "lesson": {
+    "title": "Unit 3: Community Builders",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=3ShpediECDqhnUdY9261&lesson=lKuAm2vcf6jSQHPfD8sJ"
+   },
+   "t": "text",
+   "accepts": [
+    "brave"
+   ]
+  },
+  {
+   "id": "p6-q18",
+   "q": "Write the question for this answer: The children are planting basil.",
+   "why": "Write a complete sentence and check the word order and the verb form.",
+   "rule": "Present continuous",
+   "lesson": {
+    "title": "Unit 2: Our Nature",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=3ShpediECDqhnUdY9261&lesson=9dxC7Kn8aR21VMJwoS8P"
+   },
+   "t": "open",
+   "model": "Are the children planting basil?"
+  },
+  {
+   "id": "p6-q19",
+   "q": "Make this sentence negative: You must waste water.",
+   "why": "Write a complete sentence and check the word order and the verb form.",
+   "rule": "should / must",
+   "lesson": {
+    "title": "Unit 4: Resources Around Us",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=3ShpediECDqhnUdY9261&lesson=GYkNbHqM2ceqckttAWqx"
+   },
+   "t": "open",
+   "model": "You mustn't waste water."
+  },
+  {
+   "id": "p6-q20",
+   "q": "Write two sentences about how you save water at home. Use should or must.",
+   "why": "Write a complete sentence and check the word order and the verb form.",
+   "rule": "Parts of a story",
+   "lesson": {
+    "title": "Unit 6: The Water Savers",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=3ShpediECDqhnUdY9261&lesson=z5nlOWEXGGIoUFbVYUVh"
+   },
+   "t": "open",
+   "model": "e.g. We should fix every leak in the house. We must turn off the tap while we brush our teeth."
+  },
+  {
+   "id": "p6-x0",
+   "q": "Water is precious, so we (1) ______ waste it. There is a (2) ______ in the pipe under the sink, and water is dripping. We (3) ______ call a plumber and fix it. My brother may (4) ______ a lot of water when he washes the car.",
+   "why": "Choose the word from the box that fits the meaning of the sentence.",
+   "rule": "Read and complete",
+   "t": "cloze",
+   "parts": [
+    [
+     "mustn't"
+    ],
+    [
+     "leak"
+    ],
+    [
+     "should"
+    ],
+    [
+     "waste"
+    ]
+   ],
+   "wordBox": [
+    "mustn't",
+    "leak",
+    "should",
+    "waste"
+   ]
+  },
+  {
+   "id": "p6-x11",
+   "q": "we visited the grand egyptian museum last week",
+   "why": "Capital letter at the start, capital letters for names, and the right end mark.",
+   "rule": "Punctuate",
+   "t": "text",
+   "accepts": [
+    "We visited the Grand Egyptian Museum last week."
+   ]
+  },
+  {
+   "id": "p6-x12",
+   "q": "must i turn off the tap",
+   "why": "Capital letter at the start, capital letters for names, and the right end mark.",
+   "rule": "Punctuate",
+   "t": "text",
+   "accepts": [
+    "Must I turn off the tap?"
+   ]
+  },
+  {
+   "id": "p6-x2",
+   "q": "Match each word with its meaning.",
+   "why": "Match by meaning, not by the first letter.",
+   "rule": "Match",
+   "t": "matching",
+   "left": [
+    "habitat",
+    "pollute",
+    "souvenir",
+    "paramedic"
+   ],
+   "right": [
+    "a. something you buy to remember a place",
+    "b. the natural home of an animal or plant",
+    "c. a person who gives first aid in an emergency",
+    "d. to make the air or water dirty"
+   ],
+   "key": [
+    1,
+    3,
+    0,
+    2
+   ]
+  },
+  {
+   "id": "p6-x31",
+   "q": "are / the children / planting / basil",
+   "why": "Find the subject first, then the verb, then the rest.",
+   "rule": "Rearrange",
+   "t": "text",
+   "accepts": [
+    "The children are planting basil."
+   ]
+  },
+  {
+   "id": "p6-x32",
+   "q": "didn't / they / the exhibition / visit",
+   "why": "Find the subject first, then the verb, then the rest.",
+   "rule": "Rearrange",
+   "t": "text",
+   "accepts": [
+    "They didn't visit the exhibition."
+   ]
+  }
+ ]
+}
