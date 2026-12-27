@@ -6,13 +6,47 @@ export function isWorksheetUrl(value) {
   if (typeof value !== 'string' || !OWN_RELEASE.test(value)) return false;
   return new URL(value).href === value;
 }
+const FOLD_HEADING = /^[^\n]{2,40}$/;
+const foldHeading = line => FOLD_HEADING.test(line) && !/[.؟!،:;…]$/.test(line) && !/^[•*-]/.test(line) && line.split(/\s+/).length <= 6;
+function foldParagraphs(lines, esc) {
+  let out = '', list = '';
+  const flushList = () => { if (list) { out += `<ul class="fold-list">${list}</ul>`; list = ''; } };
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (/^[•*-]\s*/.test(line)) { list += `<li>${esc(line.replace(/^[•*-]\s*/, ''))}</li>`; continue; }
+    flushList();
+    out += `<p>${esc(line)}</p>`;
+  }
+  flushList();
+  return out;
+}
 export function lessonWorksheetBody(value, esc) {
   const body = String(value ?? '');
-  let end = 0, out = '';
-  for (const match of body.matchAll(WORKSHEET)) {
-    if (!isWorksheetUrl(match[1])) continue;
-    out += esc(body.slice(end, match.index)) + `<button class="sec" style="min-height:44px;margin-block:3px" type="button" data-act="openworksheet" data-u="${esc(match[1])}">افتح ورقة الشغل</button>`;
-    end = match.index + match[0].length;
+  const sections = [];
+  let current = { title: '', lines: [] };
+  for (const raw of body.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (line && foldHeading(line) && current.lines.length) {
+      sections.push(current);
+      current = { title: line, lines: [] };
+      continue;
+    }
+    if (line && foldHeading(line) && !current.lines.length && !current.title) { current.title = line; continue; }
+    current.lines.push(raw);
   }
-  return out + esc(body.slice(end));
+  sections.push(current);
+  const withLinks = text => {
+    let end = 0, out = '';
+    for (const match of text.matchAll(WORKSHEET)) {
+      if (!isWorksheetUrl(match[1])) continue;
+      out += esc(text.slice(end, match.index)) + `<button class="sec" style="min-height:44px;margin-block:3px" type="button" data-act="openworksheet" data-u="${esc(match[1])}">افتح ورقة الشغل</button>`;
+      end = match.index + match[0].length;
+    }
+    return out + esc(text.slice(end));
+  };
+  const folds = sections.filter(s => s.title);
+  if (!folds.length) return withLinks(body);
+  const intro = sections[0] && !sections[0].title ? foldParagraphs(sections[0].lines, esc) : '';
+  return intro + folds.map(s => `<details class="lesson-fold"><summary>${esc(s.title)}</summary><div class="fold-body">${foldParagraphs(s.lines, esc)}</div></details>`).join('');
 }

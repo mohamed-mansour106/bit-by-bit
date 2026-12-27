@@ -1,4 +1,4 @@
-import {isWorksheetUrl} from './lesson-worksheets.js?v=2';
+import {isWorksheetUrl} from './lesson-worksheets.js?v=3';
 import {clearStudy} from './learn/study/store.mjs?v=1';
 import {makeVirtualFollow,discardVirtualFollow} from './virtual-follow.js?v=1';
 import {servicesCards} from './services-cards.js?v=2';
