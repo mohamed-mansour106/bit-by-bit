@@ -344,7 +344,8 @@ const isTeacher = () => S.profile && S.profile.role === 'teacher';
 function dlgHtml(t) {
   const rows = String(t || '').split('\n').map(x => x.trim()).filter(Boolean); if (!rows.length) return '';
   const who = []; const cols = ['#ff8a65', '#4dd0e1', '#ffd54f', '#a5d6a7'];
-  return '<div class="card dlg" dir="ltr" style="text-align:left"><h3 style="margin-top:0">Dialogue</h3>' + rows.map(r => { const m = r.match(/^([^:]{1,24}):\s*(.*)$/); if (!m) return '<div>' + esc(r) + '</div>'; let k = who.indexOf(m[1]); if (k < 0) { who.push(m[1]); k = who.length - 1; } return '<div style="margin:6px 0"><b style="color:' + cols[k % cols.length] + '">' + esc(m[1]) + ':</b> ' + esc(m[2]) + '</div>'; }).join('') + '</div>';
+  const arabic = /[\u0600-\u06FF]/.test(String(t || ''));
+  return '<div class="card dlg" dir="' + (arabic ? 'rtl' : 'ltr') + '" style="text-align:' + (arabic ? 'right' : 'left') + '"><h3 style="margin-top:0">' + (arabic ? 'الحوار' : 'Dialogue') + '</h3>' + rows.map(r => { const m = r.match(/^([^:]{1,24}):\s*(.*)$/); if (!m) return '<div>' + esc(r) + '</div>'; let k = who.indexOf(m[1]); if (k < 0) { who.push(m[1]); k = who.length - 1; } return '<div style="margin:6px 0"><b style="color:' + cols[k % cols.length] + '">' + esc(m[1]) + ':</b> ' + esc(m[2]) + '</div>'; }).join('') + '</div>';
 }
 function lessonRows(cid, lessons, done, fn) {
   if (!lessons.some(l => l.unit)) return lessons.map(fn).join('');
