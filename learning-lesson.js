@@ -23,7 +23,7 @@ export async function lessonView(shared,{S,F,db,eid,lessonsOf,auth,sharing,offli
   const isDone = done.includes(lid);
   const source=typeof l.videoUrl==='string'?l.videoUrl.trim():'';
   const yid=ytId(source);
-  const mp4=/^https:\/\/github\.com\/mohamed-mansour106\/bit-by-bit\/releases\/download\/[\w.\-]+\/[\w.\-]+\.mp4$/.test(source)?source:null;
+  const mp4=/^https:\/\/(?:github\.com\/mohamed-mansour106\/bit-by-bit\/releases\/download\/[\w.\-]+\/[\w.\-]+\.mp4|mohamed-mansour106\.github\.io\/bit-by-bit\/[\w.\-%()]+\.mp4)$/.test(source)?source:null;
   const link=!yid&&!mp4&&source?safeUrl(source):null;
   const external=(url,label)=>`<p class="mut"><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${label}</a></p>`;
   const vid=mp4?`<div class="vid"><video controls playsinline preload="none" src="${esc(mp4)}" style="position:absolute;inset:0;width:100%;height:100%;background:#000"></video></div>`:yid?`<div class="vid"><iframe title="فيديو الدرس" src="https://www.youtube-nocookie.com/embed/${yid}" allowfullscreen loading="lazy"></iframe></div>${external('https://www.youtube.com/watch?v='+yid,'لو الفيديو ما اشتغلش، افتحه على يوتيوب')}`:link?external(link,'رابط الفيديو'):'<div class="card mut" data-lesson-no-video>الدرس ده مفيهوش فيديو، تقدر تكمل من الشرح اللي تحت.</div>';

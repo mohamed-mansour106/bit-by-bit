@@ -178,7 +178,7 @@ function updateGradeAddress(view,p,viaBack){
     u.searchParams.delete('stage');history.replaceState(history.state,'',u);
   }
 }
-const learningKeys=['open','c','l','level','grade','staff','subject','pick'];
+const learningKeys=['open','c','l','level','grade','staff','subject','pick','term'];
 const detailViews=['course','lesson','quiz','offlineLesson','editcourse','editlesson','cert'];
 const simpleViews=['mine','offline','games','exam','teach','teacherlesson','teacherfollowers','teacherlive','teacherrequestreview','studentfollows','admin','appointments','teacherappointments','classhistory','classrooms'];
 const singleCourseViews=['course','editcourse','cert'];
@@ -296,12 +296,12 @@ function openIndependent(view,{replace=false}={}) {
   return true;
 }
 function useShareTarget() { const target=S.sharePending; S.sharePending=null; return target; }
-function afterSignIn() { const target=useShareTarget()||readLearningAddress(), stage=readGradeAddress(); if(target){applyLearningFilters(target);go(target.view,{id:target.id,lid:target.lid,course:target.course,lesson:target.lesson,staff:target.staff},true);} else if(stage&&!offlineFor())go('grades',{stage},true);else go('home'); }
+function afterSignIn() { const target=useShareTarget()||readLearningAddress(), stage=readGradeAddress(); if(target){applyLearningFilters(target);go(target.view,{id:target.id,lid:target.lid,course:target.course,lesson:target.lesson,staff:target.staff,term:target.term},true);} else if(stage&&!offlineFor())go('grades',{stage},true);else go('home'); }
 window.addEventListener('popstate',()=>{
   if(!S.user||S.cached)return;
   if(teacherFlow){closeTeacherPopup();return;}
   if(offlineFor()){const target=offlineLanding(readLearningAddress(),readShareAddress(location.href));S.hist=[];if(target.view==='home')S.section='all';applyLearningFilters(target);go(target.view,{id:target.id,lid:target.lid,stage:target.stage,staff:target.staff},true);return;}
-  const learn=readLearningAddress()||readShareAddress(location.href); if(learn){applyLearningFilters(learn);S.hist=[];go(learn.view,{id:learn.id,lid:learn.lid,course:learn.course,lesson:learn.lesson,staff:learn.staff},true);return;}
+  const learn=readLearningAddress()||readShareAddress(location.href); if(learn){applyLearningFilters(learn);S.hist=[];go(learn.view,{id:learn.id,lid:learn.lid,course:learn.course,lesson:learn.lesson,staff:learn.staff,term:learn.term},true);return;}
   const prev=history.state?.bbbLearnFrom;if(prev&&['home','mine'].includes(prev.view)&&!readGradeAddress()){S.section=prev.section;S.grade=prev.grade;S.hist=[];go(prev.view,{},true);return;}
   const stage=readGradeAddress();
   if(stage){S.hist=[];go('grades',{stage},true);}
@@ -587,7 +587,7 @@ function cmHtml(list, cid, lid, me, ownerUid, isAdmin, err) {
   return `<div class="card"><h3 style="margin-top:0">💬 اسأل أو علّق على الدرس</h3><div class="mut" style="margin-bottom:6px">لو حاجة وقفت قدامك في الدرس اكتب سؤالك هنا والمدرس أو زميل يرد عليك.</div><form data-form="addcomment" data-id="${esc(cid)}" data-lid="${esc(lid)}"><textarea name="text" maxlength="500" dir="auto" style="min-height:70px" placeholder="اكتب سؤالك أو تعليقك (لحد 500 حرف)" required></textarea><button type="submit">إرسال</button></form><div style="margin-top:10px">${rows}</div></div>`;
 }
 
-const vLesson=(shared=false)=>import('./learning-lesson.js?v=worksheet-3').then(m=>m.lessonView(shared,{S,F,db,eid,lessonsOf,auth,sharing,offline,offlineFor,dlgHtml,ytId,safeUrl,parseQuiz,esc}));
+const vLesson=(shared=false)=>import('./learning-lesson.js?v=page-mp4-1').then(m=>m.lessonView(shared,{S,F,db,eid,lessonsOf,auth,sharing,offline,offlineFor,dlgHtml,ytId,safeUrl,parseQuiz,esc}));
 
 async function teacherRoute(view,p=S.p){
   const uid=auth.currentUser?.uid;
