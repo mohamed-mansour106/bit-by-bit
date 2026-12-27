@@ -3,16 +3,68 @@
  "title": "خامسة ابتدائي",
  "term": "1",
  "subject": "english",
- "courseUrl": "https://mohamed-mansour106.github.io/bit-by-bit/?course=OrF9Cykd46r2zulyvmE1",
+ "courseUrl": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw",
  "questions": [
+  {
+   "id": "p5-L1",
+   "t": "mcq",
+   "q": "1. The family travelled to Siwa by car.",
+   "choices": [
+    "True",
+    "False"
+   ],
+   "ai": 1,
+   "why": "The script says they travelled by bus.",
+   "rule": "Listening",
+   "audio": "listening.mp3"
+  },
+  {
+   "id": "p5-L2",
+   "t": "mcq",
+   "q": "2. They arrived in the evening.",
+   "choices": [
+    "True",
+    "False"
+   ],
+   "ai": 0,
+   "why": "The script says so directly.",
+   "rule": "Listening",
+   "audio": "listening.mp3"
+  },
+  {
+   "id": "p5-L3",
+   "t": "mcq",
+   "q": "3. They ate dates in the old town.",
+   "choices": [
+    "True",
+    "False"
+   ],
+   "ai": 0,
+   "why": "The script says so directly.",
+   "rule": "Listening",
+   "audio": "listening.mp3"
+  },
+  {
+   "id": "p5-L4",
+   "t": "mcq",
+   "q": "4. They stayed in Siwa for a week.",
+   "choices": [
+    "True",
+    "False"
+   ],
+   "ai": 1,
+   "why": "The script says three days.",
+   "rule": "Listening",
+   "audio": "listening.mp3"
+  },
   {
    "id": "p5-q01",
    "q": "He ______ (usually / walk) to school.",
    "why": "Adverbs of frequency. always -> usually -> often -> sometimes -> rarely -> never. Before the main verb: He usually walks to school. After the verb be: She is never late. Question: How often do you play football?",
    "rule": "Adverbs of frequency",
    "lesson": {
-    "title": "Unit 1: Food, Nature, and Culture",
-    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=OrF9Cykd46r2zulyvmE1&lesson=WSUqyRQirrkyUo5x50GU"
+    "title": "الدرس 1: Life Along the Nile - الحياة على ضفاف النيل",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=HW4FcwK1Gr4X7Jm7ryGD"
    },
    "t": "text",
    "accepts": [
@@ -25,8 +77,8 @@
    "why": "Adverbs of frequency. always -> usually -> often -> sometimes -> rarely -> never. Before the main verb: He usually walks to school. After the verb be: She is never late. Question: How often do you play football?",
    "rule": "Adverbs of frequency",
    "lesson": {
-    "title": "Unit 1: Food, Nature, and Culture",
-    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=OrF9Cykd46r2zulyvmE1&lesson=WSUqyRQirrkyUo5x50GU"
+    "title": "الدرس 1: Life Along the Nile - الحياة على ضفاف النيل",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=HW4FcwK1Gr4X7Jm7ryGD"
    },
    "t": "text",
    "accepts": [
@@ -39,8 +91,8 @@
    "why": "Past simple: affirmative, negative, questions, Wh- questions. Regular: verb + -ed - visit -> visited, stop -> stopped, study -> studied. Irregular: go -> went, see -> saw, eat -> ate, catch -> caught, fly -> flew. Negative: didn't + base verb - She didn't go. Question: Did + subject + base verb? - Did they visit the mu",
    "rule": "Past simple",
    "lesson": {
-    "title": "Unit 3: When Nature Changes",
-    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=OrF9Cykd46r2zulyvmE1&lesson=R85AKWASg5d4OekQJaLV"
+    "title": "الدرس 1: Weather Wonders and Warnings - الطقس وتحذيراته",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=L5t5Aq7x4CF0vc68BrpT"
    },
    "t": "text",
    "accepts": [
@@ -53,8 +105,8 @@
    "why": "Past simple: affirmative, negative, questions, Wh- questions. Regular: verb + -ed - visit -> visited, stop -> stopped, study -> studied. Irregular: go -> went, see -> saw, eat -> ate, catch -> caught, fly -> flew. Negative: didn't + base verb - She didn't go. Question: Did + subject + base verb? - Did they visit the mu",
    "rule": "Past simple",
    "lesson": {
-    "title": "Unit 3: When Nature Changes",
-    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=OrF9Cykd46r2zulyvmE1&lesson=R85AKWASg5d4OekQJaLV"
+    "title": "الدرس 1: Weather Wonders and Warnings - الطقس وتحذيراته",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=L5t5Aq7x4CF0vc68BrpT"
    },
    "t": "text",
    "accepts": [
@@ -67,8 +119,8 @@
    "why": "Past simple: affirmative, negative, questions, Wh- questions. Regular: verb + -ed - visit -> visited, stop -> stopped, study -> studied. Irregular: go -> went, see -> saw, eat -> ate, catch -> caught, fly -> flew. Negative: didn't + base verb - She didn't go. Question: Did + subject + base verb? - Did they visit the mu",
    "rule": "Past simple",
    "lesson": {
-    "title": "Unit 3: When Nature Changes",
-    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=OrF9Cykd46r2zulyvmE1&lesson=R85AKWASg5d4OekQJaLV"
+    "title": "الدرس 1: Weather Wonders and Warnings - الطقس وتحذيراته",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=L5t5Aq7x4CF0vc68BrpT"
    },
    "t": "text",
    "accepts": [
@@ -81,8 +133,8 @@
    "why": "Past simple: affirmative, negative, questions, Wh- questions. Regular: verb + -ed - visit -> visited, stop -> stopped, study -> studied. Irregular: go -> went, see -> saw, eat -> ate, catch -> caught, fly -> flew. Negative: didn't + base verb - She didn't go. Question: Did + subject + base verb? - Did they visit the mu Two gaps: fill both.",
    "rule": "Past simple",
    "lesson": {
-    "title": "Unit 3: When Nature Changes",
-    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=OrF9Cykd46r2zulyvmE1&lesson=R85AKWASg5d4OekQJaLV"
+    "title": "الدرس 1: Weather Wonders and Warnings - الطقس وتحذيراته",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=L5t5Aq7x4CF0vc68BrpT"
    },
    "t": "fill_two",
    "parts": [
@@ -101,8 +153,8 @@
    "why": "a / an and some / any. a before a consonant sound (a book), an before a vowel sound (an apple, an hour). some in positive sentences (We need some eggs). any in negatives and questions (There isn't any milk. Do we have any eggs?). Two gaps: fill both.",
    "rule": "a / an and some / any",
    "lesson": {
-    "title": "Unit 2: My Healthy Body",
-    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=OrF9Cykd46r2zulyvmE1&lesson=CaUgd1dGOVhNPVxOFz7I"
+    "title": "الدرس 1: Sports for Better Health - الرياضة لصحة أحسن",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=T7YgX7KWKMHw5gLtrhJr"
    },
    "t": "fill_two",
    "parts": [
@@ -124,8 +176,8 @@
    "why": "a / an and some / any. a before a consonant sound (a book), an before a vowel sound (an apple, an hour). some in positive sentences (We need some eggs). any in negatives and questions (There isn't any milk. Do we have any eggs?).",
    "rule": "a / an and some / any",
    "lesson": {
-    "title": "Unit 2: My Healthy Body",
-    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=OrF9Cykd46r2zulyvmE1&lesson=CaUgd1dGOVhNPVxOFz7I"
+    "title": "الدرس 1: Sports for Better Health - الرياضة لصحة أحسن",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=T7YgX7KWKMHw5gLtrhJr"
    },
    "t": "mcq",
    "choices": [
@@ -140,8 +192,8 @@
    "why": "a / an and some / any. a before a consonant sound (a book), an before a vowel sound (an apple, an hour). some in positive sentences (We need some eggs). any in negatives and questions (There isn't any milk. Do we have any eggs?).",
    "rule": "a / an and some / any",
    "lesson": {
-    "title": "Unit 2: My Healthy Body",
-    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=OrF9Cykd46r2zulyvmE1&lesson=CaUgd1dGOVhNPVxOFz7I"
+    "title": "الدرس 1: Sports for Better Health - الرياضة لصحة أحسن",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=T7YgX7KWKMHw5gLtrhJr"
    },
    "t": "mcq",
    "choices": [
@@ -156,8 +208,8 @@
    "why": "Prepositions of time: in, on, at. in + months, years, seasons, parts of the day: in July, in 2026, in winter, in the morning. on + days and dates: on Sunday, on 3 May. at + clock times and fixed phrases: at 4 o'clock, at night, at the weekend.",
    "rule": "Prepositions of time",
    "lesson": {
-    "title": "Unit 4: My Community",
-    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=OrF9Cykd46r2zulyvmE1&lesson=KJuaCdGmH68jzwifP5af"
+    "title": "الدرس 1: Places in Our Community - أماكن في منطقتنا",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=VOWh02EgFijCvo0UoCDO"
    },
    "t": "mcq",
    "choices": [
@@ -172,8 +224,8 @@
    "why": "Past simple: affirmative, negative, questions, Wh- questions. Regular: verb + -ed - visit -> visited, stop -> stopped, study -> studied. Irregular: go -> went, see -> saw, eat -> ate, catch -> caught, fly -> flew. Negative: didn't + base verb - She didn't go. Question: Did + subject + base verb? - Did they visit the mu",
    "rule": "Past simple",
    "lesson": {
-    "title": "Unit 3: When Nature Changes",
-    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=OrF9Cykd46r2zulyvmE1&lesson=R85AKWASg5d4OekQJaLV"
+    "title": "الدرس 1: Weather Wonders and Warnings - الطقس وتحذيراته",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=L5t5Aq7x4CF0vc68BrpT"
    },
    "t": "text",
    "accepts": [
@@ -186,8 +238,8 @@
    "why": "a / an and some / any. a before a consonant sound (a book), an before a vowel sound (an apple, an hour). some in positive sentences (We need some eggs). any in negatives and questions (There isn't any milk. Do we have any eggs?).",
    "rule": "a / an and some / any",
    "lesson": {
-    "title": "Unit 2: My Healthy Body",
-    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=OrF9Cykd46r2zulyvmE1&lesson=CaUgd1dGOVhNPVxOFz7I"
+    "title": "الدرس 1: Sports for Better Health - الرياضة لصحة أحسن",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=T7YgX7KWKMHw5gLtrhJr"
    },
    "t": "text",
    "accepts": [
@@ -200,8 +252,8 @@
    "why": "Prepositions of time: in, on, at. in + months, years, seasons, parts of the day: in July, in 2026, in winter, in the morning. on + days and dates: on Sunday, on 3 May. at + clock times and fixed phrases: at 4 o'clock, at night, at the weekend.",
    "rule": "Prepositions of time",
    "lesson": {
-    "title": "Unit 4: My Community",
-    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=OrF9Cykd46r2zulyvmE1&lesson=KJuaCdGmH68jzwifP5af"
+    "title": "الدرس 1: Places in Our Community - أماكن في منطقتنا",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=VOWh02EgFijCvo0UoCDO"
    },
    "t": "text",
    "accepts": [
@@ -214,8 +266,8 @@
    "why": "Key word from Unit 3 When Nature Changes. Read the whole sentence to see which word from the box fits the meaning.",
    "rule": "Past simple",
    "lesson": {
-    "title": "Unit 3: When Nature Changes",
-    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=OrF9Cykd46r2zulyvmE1&lesson=R85AKWASg5d4OekQJaLV"
+    "title": "الدرس 1: Weather Wonders and Warnings - الطقس وتحذيراته",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=L5t5Aq7x4CF0vc68BrpT"
    },
    "t": "text",
    "accepts": [
@@ -228,8 +280,8 @@
    "why": "Key word from Unit 2 My Healthy Body. Read the whole sentence to see which word from the box fits the meaning.",
    "rule": "a / an and some / any",
    "lesson": {
-    "title": "Unit 2: My Healthy Body",
-    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=OrF9Cykd46r2zulyvmE1&lesson=CaUgd1dGOVhNPVxOFz7I"
+    "title": "الدرس 1: Sports for Better Health - الرياضة لصحة أحسن",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=T7YgX7KWKMHw5gLtrhJr"
    },
    "t": "text",
    "accepts": [
@@ -242,8 +294,8 @@
    "why": "Key word from Unit 1 Food, Nature, and Culture. Read the whole sentence to see which word from the box fits the meaning.",
    "rule": "Adverbs of frequency",
    "lesson": {
-    "title": "Unit 1: Food, Nature, and Culture",
-    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=OrF9Cykd46r2zulyvmE1&lesson=WSUqyRQirrkyUo5x50GU"
+    "title": "الدرس 1: Life Along the Nile - الحياة على ضفاف النيل",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=HW4FcwK1Gr4X7Jm7ryGD"
    },
    "t": "text",
    "accepts": [
@@ -256,8 +308,8 @@
    "why": "Key word from Unit 3 When Nature Changes. Read the whole sentence to see which word from the box fits the meaning.",
    "rule": "Past simple",
    "lesson": {
-    "title": "Unit 3: When Nature Changes",
-    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=OrF9Cykd46r2zulyvmE1&lesson=R85AKWASg5d4OekQJaLV"
+    "title": "الدرس 1: Weather Wonders and Warnings - الطقس وتحذيراته",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=L5t5Aq7x4CF0vc68BrpT"
    },
    "t": "text",
    "accepts": [
@@ -270,8 +322,8 @@
    "why": "Write a complete sentence and check the word order and the verb form.",
    "rule": "Past simple",
    "lesson": {
-    "title": "Unit 3: When Nature Changes",
-    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=OrF9Cykd46r2zulyvmE1&lesson=R85AKWASg5d4OekQJaLV"
+    "title": "الدرس 1: Weather Wonders and Warnings - الطقس وتحذيراته",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=L5t5Aq7x4CF0vc68BrpT"
    },
    "t": "open",
    "model": "Did they visit the museum?"
@@ -282,8 +334,8 @@
    "why": "Write a complete sentence and check the word order and the verb form.",
    "rule": "Adverbs of frequency",
    "lesson": {
-    "title": "Unit 1: Food, Nature, and Culture",
-    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=OrF9Cykd46r2zulyvmE1&lesson=WSUqyRQirrkyUo5x50GU"
+    "title": "الدرس 1: Life Along the Nile - الحياة على ضفاف النيل",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=HW4FcwK1Gr4X7Jm7ryGD"
    },
    "t": "open",
    "model": "She is never late for class."
@@ -294,8 +346,8 @@
    "why": "Write a complete sentence and check the word order and the verb form.",
    "rule": "Past simple",
    "lesson": {
-    "title": "Unit 3: When Nature Changes",
-    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=OrF9Cykd46r2zulyvmE1&lesson=R85AKWASg5d4OekQJaLV"
+    "title": "الدرس 1: Weather Wonders and Warnings - الطقس وتحذيراته",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=L5t5Aq7x4CF0vc68BrpT"
    },
    "t": "open",
    "model": "e.g. Last winter there was a big storm. The wind broke two trees in our street."
@@ -324,7 +376,8 @@
     "heatwave",
     "drought",
     "safely",
-    "fit"
+    "fit",
+    "shelter"
    ]
   },
   {
@@ -391,6 +444,67 @@
    "accepts": [
     "She didn't go to the party yesterday."
    ]
+  },
+  {
+   "id": "p5-R1",
+   "t": "mcq",
+   "q": "1. How long did the heatwave last?",
+   "choices": [
+    "three days",
+    "a week",
+    "ten days",
+    "a month"
+   ],
+   "ai": 2,
+   "why": "The passage says for ten days.",
+   "rule": "Reading",
+   "passage": "Last July, our town had a long heatwave. For ten days, the sun was very hot and there was no rain. The ground in the park became dry, and the small plants died. My mother always woke up early to water our garden before school. We drank a lot of water and stayed inside at midday. Some families went to the beach to swim and keep cool. On the last day, dark clouds appeared and it finally rained. Everyone was very happy."
+  },
+  {
+   "id": "p5-R2",
+   "t": "mcq",
+   "q": "2. What happened to the small plants in the park?",
+   "choices": [
+    "They grew quickly.",
+    "They died.",
+    "They moved.",
+    "Someone watered them."
+   ],
+   "ai": 1,
+   "why": "The passage says the small plants died.",
+   "rule": "Reading",
+   "passage": "Last July, our town had a long heatwave. For ten days, the sun was very hot and there was no rain. The ground in the park became dry, and the small plants died. My mother always woke up early to water our garden before school. We drank a lot of water and stayed inside at midday. Some families went to the beach to swim and keep cool. On the last day, dark clouds appeared and it finally rained. Everyone was very happy."
+  },
+  {
+   "id": "p5-R3",
+   "t": "open",
+   "q": "3. When did the mother water the garden?",
+   "model": "She watered it early in the morning, before school.",
+   "rule": "Reading",
+   "passage": "Last July, our town had a long heatwave. For ten days, the sun was very hot and there was no rain. The ground in the park became dry, and the small plants died. My mother always woke up early to water our garden before school. We drank a lot of water and stayed inside at midday. Some families went to the beach to swim and keep cool. On the last day, dark clouds appeared and it finally rained. Everyone was very happy."
+  },
+  {
+   "id": "p5-R4",
+   "t": "open",
+   "q": "4. Why did some families go to the beach?",
+   "model": "To swim and keep cool.",
+   "rule": "Reading",
+   "passage": "Last July, our town had a long heatwave. For ten days, the sun was very hot and there was no rain. The ground in the park became dry, and the small plants died. My mother always woke up early to water our garden before school. We drank a lot of water and stayed inside at midday. Some families went to the beach to swim and keep cool. On the last day, dark clouds appeared and it finally rained. Everyone was very happy."
+  },
+  {
+   "id": "p5-R5",
+   "t": "open",
+   "q": "5. How did everyone feel at the end of the story, and why?",
+   "model": "They felt happy because it finally rained.",
+   "rule": "Reading",
+   "passage": "Last July, our town had a long heatwave. For ten days, the sun was very hot and there was no rain. The ground in the park became dry, and the small plants died. My mother always woke up early to water our garden before school. We drank a lot of water and stayed inside at midday. Some families went to the beach to swim and keep cool. On the last day, dark clouds appeared and it finally rained. Everyone was very happy."
+  },
+  {
+   "id": "p5-W1",
+   "t": "open",
+   "q": "Write a text of about FORTY words about a natural event you remember (a storm, a hot day, or heavy rain). Use these three elements: when it happened, what you saw, what you did.",
+   "model": "Last winter, there was a strong storm in our city. It happened at night, and I heard the wind and the rain on the window. My family stayed at home, and we turned off the lights and waited together. In the morning, the streets were full of water and leaves.",
+   "rule": "Writing"
   }
  ]
 }
