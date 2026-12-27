@@ -57,7 +57,8 @@ export function realTeachers({F,db,auth,S,esc,offline,go,render,say}){
    if(!cur())return null;
    const ownName=teacherDirectoryName(S.profile?.name);
    const publish=own&&ownName?`<div class="card"><p class="mut">${own.exists()?'حسابك ظاهر للطلاب في دليل المدرّسين.':'اسمك وصورتك الرمزية ومواد كورساتك المنشورة هيظهروا للطلاب في الدليل. بريدك وباقي تفاصيل حسابك مش هتظهر.'}</p><button type="button" class="sec" data-act="teacherDirectoryToggle" data-v="${own.exists()?'hide':'show'}">${own.exists()?'إخفاء اسمي من الدليل':'إظهار اسمي في الدليل'}</button></div>`:own?'<p class="hint">الاسم الظاهر لازم يكون اسم من غير أرقام أو بيانات تواصل.</p>':'';
-   const entries=list.docs.filter(s=>valid(s.id)&&teacherDirectoryName(s.data()?.name));
+   const hiddenListings=new Set(['c1bxsfOdqbWrGGSHCWA0ZmU0DjD3']);
+   const entries=list.docs.filter(s=>valid(s.id)&&!hiddenListings.has(s.id)&&teacherDirectoryName(s.data()?.name));
    const subjects=await courseSubjects(entries).catch(()=>new Map());
    if(!cur())return null;
    const paging=`${p.after?'<button type="button" class="sec" data-act="teacherDirectoryPage">الأول</button>':''}${list.size===30?`<button type="button" class="sec" data-act="teacherDirectoryPage" data-id="${esc(list.docs.at(-1).id)}">المزيد من المدرّسين</button>`:''}`;
