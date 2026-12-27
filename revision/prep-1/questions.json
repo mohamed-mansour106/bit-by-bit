@@ -1,0 +1,383 @@
+{
+ "grade": "prep-1",
+ "title": "أولى إعدادي",
+ "term": "1",
+ "subject": "english",
+ "courseUrl": "https://mohamed-mansour106.github.io/bit-by-bit/?course=TcKC9OqrUp2ne8FNfC9Y",
+ "questions": [
+  {
+   "id": "e1-q01",
+   "q": "She ______ (check) her email every morning.",
+   "why": "Present simple + adverbs of frequency. Habits and routines: She checks her email every morning. he / she / it + -s / -es. Negative: doesn't + base verb. Adverbs: always, usually, often, sometimes, rarely, never - before the main verb, after be.",
+   "rule": "Present simple and adverbs of frequency",
+   "lesson": {
+    "title": "Unit 1: Life in a Digital World",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=TcKC9OqrUp2ne8FNfC9Y&lesson=VsRI6opGCaKUSHgyHYyA"
+   },
+   "t": "text",
+   "accepts": [
+    "checks"
+   ]
+  },
+  {
+   "id": "e1-q02",
+   "q": "My brother ______ (not use) social media at night.",
+   "why": "Present simple + adverbs of frequency. Habits and routines: She checks her email every morning. he / she / it + -s / -es. Negative: doesn't + base verb. Adverbs: always, usually, often, sometimes, rarely, never - before the main verb, after be.",
+   "rule": "Present simple and adverbs of frequency",
+   "lesson": {
+    "title": "Unit 1: Life in a Digital World",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=TcKC9OqrUp2ne8FNfC9Y&lesson=VsRI6opGCaKUSHgyHYyA"
+   },
+   "t": "text",
+   "accepts": [
+    "doesn't use"
+   ]
+  },
+  {
+   "id": "e1-q03",
+   "q": "Listen! The teacher ______ (explain) the new lesson.",
+   "why": "Present continuous · can / can't (ability). am / is / are + verb-ing for actions now: Listen! The teacher is explaining. Question: Is she studying for the exam? Yes, she is.",
+   "rule": "Present continuous",
+   "lesson": {
+    "title": "Unit 2: Learning to Learn",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=TcKC9OqrUp2ne8FNfC9Y&lesson=syTeUutot2gX3dKGVTSu"
+   },
+   "t": "text",
+   "accepts": [
+    "is explaining"
+   ]
+  },
+  {
+   "id": "e1-q04",
+   "q": "I ______ (can) understand the mind map now.",
+   "why": "Present continuous · can / can't (ability). am / is / are + verb-ing for actions now: Listen! The teacher is explaining. Question: Is she studying for the exam? Yes, she is.",
+   "rule": "Present continuous",
+   "lesson": {
+    "title": "Unit 2: Learning to Learn",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=TcKC9OqrUp2ne8FNfC9Y&lesson=syTeUutot2gX3dKGVTSu"
+   },
+   "t": "text",
+   "accepts": [
+    "can"
+   ]
+  },
+  {
+   "id": "e1-q05",
+   "q": "We ______ (visit) the science museum last month.",
+   "why": "Past simple: regular and irregular. Regular: + -ed (visit -> visited, study -> studied). Irregular: go -> went, see -> saw, become -> became. Negative: didn't + base verb. Question: Did + subject + base verb?",
+   "rule": "Past simple",
+   "lesson": {
+    "title": "Unit 3: Role Models",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=TcKC9OqrUp2ne8FNfC9Y&lesson=sDagDdKHYUtCTLBtSk5J"
+   },
+   "t": "text",
+   "accepts": [
+    "visited"
+   ]
+  },
+  {
+   "id": "e1-q06",
+   "q": "He ______ (not study) for the test yesterday.",
+   "why": "Past simple: regular and irregular. Regular: + -ed (visit -> visited, study -> studied). Irregular: go -> went, see -> saw, become -> became. Negative: didn't + base verb. Question: Did + subject + base verb?",
+   "rule": "Past simple",
+   "lesson": {
+    "title": "Unit 3: Role Models",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=TcKC9OqrUp2ne8FNfC9Y&lesson=sDagDdKHYUtCTLBtSk5J"
+   },
+   "t": "text",
+   "accepts": [
+    "didn't study"
+   ]
+  },
+  {
+   "id": "e1-q07",
+   "q": "If you ______ every day, you will improve.",
+   "why": "First conditional · should / shouldn't (advice). If + present simple, + will + base verb: If you practice every day, you will improve. Never use will in the if-part. should / shouldn't + base verb for advice.",
+   "rule": "First conditional and should",
+   "lesson": {
+    "title": "Unit 4: Smart Choices",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=TcKC9OqrUp2ne8FNfC9Y&lesson=KSwdiFHBFRPkccEtF0t5"
+   },
+   "t": "mcq",
+   "choices": [
+    "practice",
+    "will practice"
+   ],
+   "ai": 0
+  },
+  {
+   "id": "e1-q08",
+   "q": "You ______ go to bed late before an exam.",
+   "why": "First conditional · should / shouldn't (advice). If + present simple, + will + base verb: If you practice every day, you will improve. Never use will in the if-part. should / shouldn't + base verb for advice.",
+   "rule": "First conditional and should",
+   "lesson": {
+    "title": "Unit 4: Smart Choices",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=TcKC9OqrUp2ne8FNfC9Y&lesson=KSwdiFHBFRPkccEtF0t5"
+   },
+   "t": "mcq",
+   "choices": [
+    "should",
+    "shouldn't"
+   ],
+   "ai": 1
+  },
+  {
+   "id": "e1-q09",
+   "q": "I ______ start training next week.",
+   "why": "going to (future plans). am / is / are going to + base verb for plans: I am going to start training next week. Negative: They aren't going to travel. Question: Are you going to join? must = strong obligation, mustn't = forbidden.",
+   "rule": "going to and must",
+   "lesson": {
+    "title": "Unit 5: Future Dreams",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=TcKC9OqrUp2ne8FNfC9Y&lesson=d4QIZ0BqYvPd7Mo8RqdC"
+   },
+   "t": "mcq",
+   "choices": [
+    "am going to",
+    "go to"
+   ],
+   "ai": 0
+  },
+  {
+   "id": "e1-q10",
+   "q": "Visitors ______ respect the museum rules.",
+   "why": "must / mustn't · review of tenses. am / is / are going to + base verb for plans: I am going to start training next week. Negative: They aren't going to travel. Question: Are you going to join? must = strong obligation, mustn't = forbidden.",
+   "rule": "going to and must",
+   "lesson": {
+    "title": "Unit 6: Global Citizens",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=TcKC9OqrUp2ne8FNfC9Y&lesson=QmtPIn0Rto8CssDzKvtB"
+   },
+   "t": "mcq",
+   "choices": [
+    "must",
+    "mustn't"
+   ],
+   "ai": 0
+  },
+  {
+   "id": "e1-q11",
+   "q": "She go to school by bus.",
+   "why": "Present simple + adverbs of frequency. Habits and routines: She checks her email every morning. he / she / it + -s / -es. Negative: doesn't + base verb. Adverbs: always, usually, often, sometimes, rarely, never - before the main verb, after be.",
+   "rule": "Present simple and adverbs of frequency",
+   "lesson": {
+    "title": "Unit 1: Life in a Digital World",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=TcKC9OqrUp2ne8FNfC9Y&lesson=VsRI6opGCaKUSHgyHYyA"
+   },
+   "t": "text",
+   "accepts": [
+    "She goes to school by bus."
+   ]
+  },
+  {
+   "id": "e1-q12",
+   "q": "Yesterday I visit my role model.",
+   "why": "Past simple: regular and irregular. Regular: + -ed (visit -> visited, study -> studied). Irregular: go -> went, see -> saw, become -> became. Negative: didn't + base verb. Question: Did + subject + base verb?",
+   "rule": "Past simple",
+   "lesson": {
+    "title": "Unit 3: Role Models",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=TcKC9OqrUp2ne8FNfC9Y&lesson=sDagDdKHYUtCTLBtSk5J"
+   },
+   "t": "text",
+   "accepts": [
+    "Yesterday I visited my role model."
+   ]
+  },
+  {
+   "id": "e1-q13",
+   "q": "He can to speak three languages.",
+   "why": "Present continuous · can / can't (ability). am / is / are + verb-ing for actions now: Listen! The teacher is explaining. Question: Is she studying for the exam? Yes, she is.",
+   "rule": "Present continuous",
+   "lesson": {
+    "title": "Unit 2: Learning to Learn",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=TcKC9OqrUp2ne8FNfC9Y&lesson=syTeUutot2gX3dKGVTSu"
+   },
+   "t": "text",
+   "accepts": [
+    "He can speak three languages."
+   ]
+  },
+  {
+   "id": "e1-q14",
+   "q": "A ______ learner understands better with pictures and diagrams.",
+   "why": "Key word from Unit 2 Learning to Learn. Read the whole sentence to see which word from the box fits the meaning.",
+   "rule": "Present continuous",
+   "lesson": {
+    "title": "Unit 2: Learning to Learn",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=TcKC9OqrUp2ne8FNfC9Y&lesson=syTeUutot2gX3dKGVTSu"
+   },
+   "t": "text",
+   "accepts": [
+    "visual"
+   ]
+  },
+  {
+   "id": "e1-q15",
+   "q": "My teacher gave me good ______ about how to study.",
+   "why": "Key word from Unit 4 Smart Choices. Read the whole sentence to see which word from the box fits the meaning.",
+   "rule": "First conditional and should",
+   "lesson": {
+    "title": "Unit 4: Smart Choices",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=TcKC9OqrUp2ne8FNfC9Y&lesson=KSwdiFHBFRPkccEtF0t5"
+   },
+   "t": "text",
+   "accepts": [
+    "advice"
+   ]
+  },
+  {
+   "id": "e1-q16",
+   "q": "Her ______ is to become a doctor.",
+   "why": "Key word from Unit 5 Future Dreams. Read the whole sentence to see which word from the box fits the meaning.",
+   "rule": "going to and must",
+   "lesson": {
+    "title": "Unit 5: Future Dreams",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=TcKC9OqrUp2ne8FNfC9Y&lesson=d4QIZ0BqYvPd7Mo8RqdC"
+   },
+   "t": "text",
+   "accepts": [
+    "ambition"
+   ]
+  },
+  {
+   "id": "e1-q17",
+   "q": "A ______ helps other people without payment.",
+   "why": "Key word from Unit 6 Global Citizens. Read the whole sentence to see which word from the box fits the meaning.",
+   "rule": "going to and must",
+   "lesson": {
+    "title": "Unit 6: Global Citizens",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=TcKC9OqrUp2ne8FNfC9Y&lesson=QmtPIn0Rto8CssDzKvtB"
+   },
+   "t": "text",
+   "accepts": [
+    "volunteer"
+   ]
+  },
+  {
+   "id": "e1-q18",
+   "q": "Write the question for this answer: She is studying for the exam.",
+   "why": "Write a complete sentence and check the word order and the verb form.",
+   "rule": "Present continuous",
+   "lesson": {
+    "title": "Unit 2: Learning to Learn",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=TcKC9OqrUp2ne8FNfC9Y&lesson=syTeUutot2gX3dKGVTSu"
+   },
+   "t": "open",
+   "model": "Is she studying for the exam?"
+  },
+  {
+   "id": "e1-q19",
+   "q": "Make this sentence negative: They are going to travel next week.",
+   "why": "Write a complete sentence and check the word order and the verb form.",
+   "rule": "going to and must",
+   "lesson": {
+    "title": "Unit 5: Future Dreams",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=TcKC9OqrUp2ne8FNfC9Y&lesson=d4QIZ0BqYvPd7Mo8RqdC"
+   },
+   "t": "open",
+   "model": "They aren't going to travel next week."
+  },
+  {
+   "id": "e1-q20",
+   "q": "Write two sentences about your future plans. Use going to.",
+   "why": "Write a complete sentence and check the word order and the verb form.",
+   "rule": "going to and must",
+   "lesson": {
+    "title": "Unit 5: Future Dreams",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=TcKC9OqrUp2ne8FNfC9Y&lesson=d4QIZ0BqYvPd7Mo8RqdC"
+   },
+   "t": "open",
+   "model": "e.g. I am going to study harder this year. I am going to join the school science club."
+  },
+  {
+   "id": "e1-x0",
+   "q": "My sister is a (1) ______ learner: she understands better when she draws a mind map. My sister and I always (2) ______ our email before school. Last year she (3) ______ a science competition, and now she is (4) ______ to study medicine.",
+   "why": "Choose the word from the box that fits the meaning of the sentence.",
+   "rule": "Read and complete",
+   "t": "cloze",
+   "parts": [
+    [
+     "visual"
+    ],
+    [
+     "check"
+    ],
+    [
+     "won"
+    ],
+    [
+     "going"
+    ]
+   ],
+   "wordBox": [
+    "visual",
+    "check",
+    "won",
+    "going"
+   ]
+  },
+  {
+   "id": "e1-x11",
+   "q": "if you practice every day you will improve",
+   "why": "Capital letter at the start, capital letters for names, and the right end mark.",
+   "rule": "Punctuate",
+   "t": "text",
+   "accepts": [
+    "If you practice every day, you will improve."
+   ]
+  },
+  {
+   "id": "e1-x12",
+   "q": "what is your ambition",
+   "why": "Capital letter at the start, capital letters for names, and the right end mark.",
+   "rule": "Punctuate",
+   "t": "text",
+   "accepts": [
+    "What is your ambition?"
+   ]
+  },
+  {
+   "id": "e1-x2",
+   "q": "Match each word with its meaning.",
+   "why": "Match by meaning, not by the first letter.",
+   "rule": "Match",
+   "t": "matching",
+   "left": [
+    "role model",
+    "ambition",
+    "advice",
+    "volunteer"
+   ],
+   "right": [
+    "a. someone you admire and want to be like",
+    "b. something you want to achieve",
+    "c. an opinion about what you should do",
+    "d. a person who helps others without payment"
+   ],
+   "key": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "id": "e1-x31",
+   "q": "going / I / am / to study / medicine",
+   "why": "Find the subject first, then the verb, then the rest.",
+   "rule": "Rearrange",
+   "t": "text",
+   "accepts": [
+    "I am going to study medicine."
+   ]
+  },
+  {
+   "id": "e1-x32",
+   "q": "she / does / social media / not / use",
+   "why": "Find the subject first, then the verb, then the rest.",
+   "rule": "Rearrange",
+   "t": "text",
+   "accepts": [
+    "She does not use social media."
+   ]
+  }
+ ]
+}
