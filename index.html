@@ -166,7 +166,18 @@ button[data-act="shareLessonNow"]:focus-visible{outline:2px solid #f2e8ff;outlin
 .bbb-class-picker{border:0;padding:0;margin:0;min-width:0}.bbb-class-picker legend{font-size:.9rem;color:var(--mut);margin-bottom:6px}.bbb-class-picker summary,.bbb-class-grade-edit summary{cursor:pointer;color:var(--tx);min-height:46px;display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid #42567b;border-radius:11px;padding:8px 12px;list-style:none;background:#0e1730}.bbb-class-picker summary::-webkit-details-marker,.bbb-class-grade-edit summary::-webkit-details-marker{display:none}.bbb-class-picker summary span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bbb-class-grade-edit[open] form{padding:10px 0 0}.bbb-class-student-list{display:grid;gap:6px;padding:8px 1px 2px;max-height:245px;overflow:auto}.bbb-class-picker .bbb-class-student{background:#101d37;border:1px solid #3d527a;display:grid;grid-template-columns:22px minmax(0,1fr);gap:9px;align-items:center;min-height:57px;padding:8px 10px;border-radius:10px;cursor:pointer}.bbb-class-student>input[type=radio]{width:19px;height:19px;margin:0;padding:0;accent-color:#9caef9}.bbb-class-student strong,.bbb-class-student small{display:block;text-align:start;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.bbb-class-student strong{color:var(--tx);font-size:14px}.bbb-class-student small{color:#b7c6e4;font-size:12px}.bbb-class-student:has(:checked){border-color:#a7b8ff;background:#1d2c50}.bbb-class-picker summary:focus-visible,.bbb-class-grade-edit summary:focus-visible,.bbb-class-student:has(:focus-visible){outline:2px solid #a7b8ff;outline-offset:2px}.bbb-class-picker+ p button:disabled,.bbb-class-picker~p button:disabled{opacity:.58;cursor:not-allowed}
 </style>
 <link rel="stylesheet" href="loading-page.css?v=1">
-</head>
+<style>
+.lesson-fold{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);border-radius:14px;margin:10px 0;overflow:hidden}
+.lesson-fold>summary{list-style:none;cursor:pointer;padding:14px;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.lesson-fold>summary::-webkit-details-marker{display:none}
+.lesson-fold>summary::after{content:'‹';color:#7fd7c4;font-size:20px;line-height:1;transform:rotate(-90deg);transition:transform .18s;display:inline-block}
+.lesson-fold[open]>summary::after{transform:rotate(90deg)}
+.lesson-fold .fold-body{padding:2px 14px 12px}
+.lesson-fold .fold-body p{margin:0 0 10px;line-height:1.95}
+.lesson-fold .fold-list{margin:0 0 10px;padding-inline-start:18px;line-height:1.9}
+.lesson-fold .fold-list li{margin-bottom:6px}
+.card.body:has(.lesson-fold){background:transparent;border:0;padding:0}
+</style></head>
 <body><template id="bbb-public-intro"><section class="bbb-public-intro" aria-labelledby="bbb-public-title"><h1 id="bbb-public-title"><bdi>Bit by Bit</bdi> | كورسات مجانية لكل مواد المدارس في مصر</h1><p>اتعلم مجانًا مع Bit by Bit. دروس لطلاب الابتدائي والإعدادي والثانوي في مصر في كل المواد، إنجليزي متاح دلوقتي وباقي المواد بتنزل تباعًا، مع اختبارات قصيرة وكتب وملخصات للمراجعة.</p></section></template><style>[data-restore-retry][hidden]{display:none}[data-restore-home] .bbb-home-stage{min-height:72px}
 @keyframes bbbCardIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes bbbRevDraw{to{stroke-dashoffset:0}}

@@ -1,11 +1,11 @@
 // Keep one coherent offline shell per deployed app version. The worker fetches only static files.
-const VERSION = 'bbb-shell-term-fix-3';
+const VERSION = 'bbb-shell-review-fix-5';
 const root = new URL(self.registration.scope);
 const url = path => new URL(path, root).href;
 const servicePages=new Set(['tutor','follow-up','help'].map(id=>url(`services/${id}.html`)));
 const shell = [
  './learn/study/store.mjs?v=1',
- './virtual-follow.js?v=1', './', './app.js?v=term-fix-3','./lesson-worksheets.js?v=2','./services-cards.js?v=2','./learning-motion.js?v=1','./independent-entry.js?v=3', './course-subjects.js?v=course-format-1', './teacher-account-profile.js?v=2', './profile-avatars-3d.js?v=1', './profile-avatars-3d.webp', './teacher-popups.js?v=1', './home-faculty-row.js?v=4','./real-teachers.js?v=directory-3d-1', './offline.js?v=maple-e02-1', './reader-recap.js?v=1',
+ './virtual-follow.js?v=1', './', './app.js?v=review-fix-2','./lesson-worksheets.js?v=3','./services-cards.js?v=2','./learning-motion.js?v=1','./independent-entry.js?v=3', './course-subjects.js?v=course-format-1', './teacher-account-profile.js?v=2', './profile-avatars-3d.js?v=1', './profile-avatars-3d.webp', './teacher-popups.js?v=1', './home-faculty-row.js?v=4','./real-teachers.js?v=review-fix-1', './offline.js?v=maple-e02-1', './reader-recap.js?v=1',
  './growth-pilot.js?v=guest-subjects-1','./guest-samples.js?v=subjects-1', './sharing.js?v=directory-3d-1', './home-walkthrough.js',
  './fb.js?v=auth-reset-1', './firebase-config.js', './logo.js', './classes-logo.webp', './loading-page.css?v=1', './learning-offline-course.js?v=1', './learning-offline-pdf.js?v=1', './learning-offline-shelf.js?v=3', './learning-offline-lesson.js?v=2',
  './teacher-dashboard.js?v=real-teachers-1', './teacher-strip.js?v=home-saved-avatar-1', './teacher-strip.js?v=course-card-1',
@@ -27,7 +27,7 @@ self.addEventListener('install', event => {
 });
 self.addEventListener('activate', event => {
  event.waitUntil((async()=>{
-  await Promise.all((await caches.keys()).filter(k=>k.startsWith('bbb-shell-')&&k!==VERSION).map(k=>caches.delete(k)));
+  await Promise.all((await caches.keys()).filter(k=>(k.startsWith('bbb-shell-')||k.startsWith('bbb-pages-'))&&k!=='bbb-pages-'+VERSION&&k!==VERSION).map(k=>caches.delete(k)));
   await self.clients.claim();
  })());
 });
@@ -58,7 +58,28 @@ self.addEventListener('fetch', event => {
   })());
   return;
  }
- const navigation=r.mode==='navigate'&&u.origin===root.origin&&(u.pathname===root.pathname||u.pathname===new URL('index.html',root).pathname);
+ const appNavigation=r.mode==='navigate'&&u.origin===root.origin&&(u.pathname===root.pathname||u.pathname===new URL('index.html',root).pathname);
+ // Any other same-origin page (revision exams, public lesson pages, printable pages) keeps a copy so it opens offline.
+ const pageNavigation=r.mode==='navigate'&&u.origin===root.origin&&u.pathname.startsWith(root.pathname)&&!appNavigation;
+ if(pageNavigation){
+  event.respondWith((async()=>{
+   const cache=await caches.open('bbb-pages-'+VERSION);
+   const key=u.origin+u.pathname+u.search;
+   try{
+    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),2500);
+    const fresh=await fetch(r,{signal:controller.signal});
+    clearTimeout(timeout);
+    if(fresh.ok)cache.put(key,fresh.clone()).catch(()=>{});
+    return fresh;
+   }catch(e){
+    const hit=await cache.match(key);
+    if(hit){const headers=new Headers(hit.headers);headers.set('X-BBB-Page','offline');return new Response(hit.body,{status:200,headers});}
+    throw e;
+   }
+  })());
+  return;
+ }
+ const navigation=appNavigation;
  if(!navigation&&!shellUrls.has(u.href))return;
  event.respondWith((async()=>{
   const c=await caches.open(VERSION);
@@ -78,7 +99,7 @@ self.addEventListener('fetch', event => {
   if(navigation){
    if(!cached)return fetch(r);
    if(self.navigator.onLine===false)return offline();
-   const controller=new AbortController(), timeout=setTimeout(()=>controller.abort(),1600);
+   const controller=new AbortController(), timeout=setTimeout(()=>controller.abort(),6000);
    try {
     const live=await fetch(url('index.html'),{cache:'no-store',credentials:'same-origin',signal:controller.signal});
     return live.ok?live:offline();
@@ -87,6 +108,12 @@ self.addEventListener('fetch', event => {
    finally {clearTimeout(timeout);}
   }
   const pinned=u.hostname==='www.gstatic.com'||u.pathname.startsWith(new URL('sdk/',root).pathname);
+ // Same-origin static subresources of any page (css/js/json/webp under the site) are cached on first use.
+ const pageAsset=u.origin===root.origin&&/\/(?:[\w.-]+\.(?:css|js|json|webp|png|svg|woff2))$/.test(u.pathname);
+ if(pageAsset&&!cached){
+  try{const fresh=await fetch(r);if(fresh.ok){(await caches.open('bbb-pages-'+VERSION)).put(u.origin+u.pathname+u.search,fresh.clone()).catch(()=>{});}return fresh;}
+  catch(e){const hit=await (await caches.open('bbb-pages-'+VERSION)).match(u.origin+u.pathname+u.search);if(hit)return hit;throw e;}
+ }
   if(cached&&(pinned||fallbackClients.has(event.clientId)))return cached;
   try{const fresh=await fetch(r);if(fresh.ok&&optional.includes(u.href))await c.put(u.href,fresh.clone()).catch(()=>{});return fresh;}catch(e){if(cached)return cached;throw e;}
  })());
