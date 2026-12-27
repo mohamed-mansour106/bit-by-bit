@@ -1,3 +1,4 @@
+import {isWorksheetUrl} from './lesson-worksheets.js?v=1';
 import {clearStudy} from './learn/study/store.mjs?v=1';
 import {makeVirtualFollow,discardVirtualFollow} from './virtual-follow.js?v=1';
 import {servicesCards} from './services-cards.js?v=2';
@@ -575,7 +576,7 @@ function cmHtml(list, cid, lid, me, ownerUid, isAdmin, err) {
   return `<div class="card"><h3 style="margin-top:0">💬 اسأل أو علّق على الدرس</h3><div class="mut" style="margin-bottom:6px">لو حاجة وقفت قدامك في الدرس اكتب سؤالك هنا والمدرس أو زميل يرد عليك.</div><form data-form="addcomment" data-id="${esc(cid)}" data-lid="${esc(lid)}"><textarea name="text" maxlength="500" dir="auto" style="min-height:70px" placeholder="اكتب سؤالك أو تعليقك (لحد 500 حرف)" required></textarea><button type="submit">إرسال</button></form><div style="margin-top:10px">${rows}</div></div>`;
 }
 
-const vLesson=(shared=false)=>import('./learning-lesson.js?v=drawing-1').then(m=>m.lessonView(shared,{S,F,db,eid,lessonsOf,auth,sharing,offline,offlineFor,dlgHtml,ytId,safeUrl,parseQuiz,esc}));
+const vLesson=(shared=false)=>import('./learning-lesson.js?v=worksheet-2').then(m=>m.lessonView(shared,{S,F,db,eid,lessonsOf,auth,sharing,offline,offlineFor,dlgHtml,ytId,safeUrl,parseQuiz,esc}));
 
 async function teacherRoute(view,p=S.p){
   const uid=auth.currentUser?.uid;
@@ -632,14 +633,14 @@ function loadPdfJs() {
 }
 const pdfSrc = u => /^https:\/\/github\.com\//.test(u) ? PDF_PROXY + encodeURIComponent(u) : u;
 let closePdf;
-async function openPdf(rawUrl, title) {
+async function openPdf(rawUrl, title, insideOnly = false) {
   const url=safeUrl(rawUrl); if(!url)return;
   closePdf?.();
   const focusFrom=document.activeElement, originalOverflow=document.body.style.overflow;
   const ov = document.createElement('div');
   ov.id = 'pdfv';
   ov.setAttribute('role','dialog'); ov.setAttribute('aria-modal','true'); ov.setAttribute('aria-labelledby','bbb-pdf-title');
-  ov.innerHTML = `<div class="pvbar"><button class="pvx" type="button" aria-label="اقفل قارئ PDF">✕</button><span class="pvt" id="bbb-pdf-title">${esc(title || 'PDF')}</span><a class="pvd" href="${esc(url)}" target="_blank" rel="noopener noreferrer">افتح الملف</a></div><div class="pvbar pvtools"><p role="status" aria-live="polite" aria-atomic="true" class="pvstatus"></p><button type="button" class="sec pvretry" hidden>حاول تاني</button></div><div class="pvbody" tabindex="0" aria-label="صفحات الملف"></div>`;
+  ov.innerHTML = `<div class="pvbar"><button class="pvx" type="button" aria-label="اقفل قارئ PDF">✕</button><span class="pvt" id="bbb-pdf-title">${esc(title || 'PDF')}</span>${insideOnly?'':`<a class="pvd" href="${esc(url)}" target="_blank" rel="noopener noreferrer">افتح الملف</a>`}</div><div class="pvbar pvtools"><p role="status" aria-live="polite" aria-atomic="true" class="pvstatus"></p><button type="button" class="sec pvretry" hidden>حاول تاني</button></div><div class="pvbody" tabindex="0" aria-label="صفحات الملف"></div>`;
   document.body.appendChild(ov); document.body.style.overflow='hidden';
   const body=ov.querySelector('.pvbody'), status=ov.querySelector('.pvstatus'), retry=ov.querySelector('.pvretry'), x=ov.querySelector('.pvx');
   let current;
@@ -648,19 +649,20 @@ async function openPdf(rawUrl, title) {
   const close = () => { const a=current; current=null; release(a); ov.remove(); document.body.style.overflow=originalOverflow; if(closePdf===close)closePdf=null; if(focusFrom?.isConnected)focusFrom.focus({preventScroll:true}); };
   closePdf=close; x.onclick=close; x.focus();
   ov.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();close();return;}if(e.key!=='Tab')return;const controls=[...ov.querySelectorAll('button:not([hidden]),a[href],[tabindex="0"]')];const i=controls.indexOf(document.activeElement);if((e.shiftKey&&i===0)||(!e.shiftKey&&i===controls.length-1)){e.preventDefault();controls[e.shiftKey?controls.length-1:0]?.focus();}};
+  const fallback = insideOnly ? '' : ' أو تفتح الملف مباشرة';
   async function load() {
     const old=current, a={};current=a;release(old);
     body.replaceChildren();body.scrollTop=0;body.setAttribute('aria-busy','true');retry.hidden=true;status.textContent='بنجهّز قارئ الـ PDF…';
     const watch=pages=>{
       clearTimeout(a.slow);clearTimeout(a.limit);
-      a.slow=setTimeout(()=>{if(active(a)){status.textContent=pages?`جهزنا ${pages} صفحة. باقي الملف بياخد وقت أطول. تقدر تحاول تاني أو تفتح الملف مباشرة.`:'الملف بياخد وقت أطول. تقدر تستنى، تحاول تاني، أو تفتح الملف مباشرة.';retry.hidden=false;}},7500);
-      a.limit=setTimeout(()=>{if(!active(a))return;current=null;release(a);body.removeAttribute('aria-busy');status.textContent=pages?'باقي الملف ما فتحش في الوقت المتوقع. جرّب تاني أو افتح الملف مباشرة.':'الملف ما فتحش في الوقت المتوقع. جرّب تاني أو افتح الملف مباشرة.';retry.hidden=false;},40000);
+      a.slow=setTimeout(()=>{if(active(a)){status.textContent=pages?`جهزنا ${pages} صفحة. باقي الملف بياخد وقت أطول. تقدر تحاول تاني${fallback}.`:`الملف بياخد وقت أطول. تقدر تستنى أو تحاول تاني${fallback}.`;retry.hidden=false;}},7500);
+      a.limit=setTimeout(()=>{if(!active(a))return;current=null;release(a);body.removeAttribute('aria-busy');status.textContent=pages?`باقي الملف ما فتحش في الوقت المتوقع. جرّب تاني${fallback}.`:`الملف ما فتحش في الوقت المتوقع. جرّب تاني${fallback}.`;retry.hidden=false;},40000);
     };
     watch(0);
     try {
       const lib=await loadPdfJs(); if(!active(a))return;
       if(retry.hidden)status.textContent='بنحمّل الملف…';
-      a.task=lib.getDocument({url:pdfSrc(url),disableFontFace:true});
+      a.task=lib.getDocument({url:pdfSrc(url),disableFontFace:true,isEvalSupported:false});
       let last=-1;
       a.task.onProgress=({loaded,total})=>{if(!active(a)||!body.hasAttribute('aria-busy')||!Number.isFinite(total)||total<=0)return;const step=Math.min(95,Math.floor(loaded/total*20)*5);if(step===last)return;last=step;if(retry.hidden)status.textContent=`بنحمّل بيانات الملف… ${step}٪`;};
       const doc=await a.task.promise;if(!active(a))return;
@@ -676,7 +678,7 @@ async function openPdf(rawUrl, title) {
       clearTimeout(a.limit);clearTimeout(a.slow);retry.hidden=true;
       status.textContent=`الملف جاهز: ${doc.numPages} صفحة.`;
     } catch {
-      if(!active(a))return;current=null;release(a);body.removeAttribute('aria-busy');status.textContent='مقدرناش نفتح الملف كامل هنا. جرّب تاني أو افتح الملف مباشرة.';retry.hidden=false;
+      if(!active(a))return;current=null;release(a);body.removeAttribute('aria-busy');status.textContent=`مقدرناش نفتح الملف كامل هنا. جرّب تاني${fallback}.`;retry.hidden=false;
     }
   }
   retry.onclick = () => { x.focus(); void load(); };
@@ -972,6 +974,7 @@ const ACT = {
     const {openDrawing}=await import('./lesson-drawing.js?v=1');
     if(el.isConnected)openDrawing({title:document.querySelector('[data-drawing-lesson-title]')?.textContent,trigger:el});
   },
+  openworksheet: (d, el) => ['lesson','sharedlesson'].includes(S.view)&&el.closest('.card.body')&&isWorksheetUrl(d.u) ? openPdf(d.u,'ورقة الشغل',true) : null,
   series: d => go('series', { id: d.id }),
   episode:d=>{if(validLearnId(d.id)&&/^[1-9][0-9]{0,2}$/.test(d.lid))go('episode',{id:d.id,lid:d.lid});},
   retryOnline: () => { if(navigator.onLine) location.reload();else {say('لسه الاتصال مش متاح. جرّب تاني لما النت يرجع.');render();} },
