@@ -1,5 +1,5 @@
 import {drawingCard} from './lesson-drawing.js?v=1';
-import {lessonWorksheetBody} from './lesson-worksheets.js?v=6';
+import {lessonWorksheetBody} from './lesson-worksheets.js?v=5';
 import {reviewCard} from './lesson-review-cards.js?v=batch-5';
 export async function lessonView(shared,{S,F,db,eid,lessonsOf,auth,sharing,offline,offlineFor,dlgHtml,ytId,safeUrl,parseQuiz,esc}) {
   const params=S.p,{id:cid,lid}=params;
