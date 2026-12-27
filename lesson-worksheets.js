@@ -55,7 +55,11 @@ export function lessonWorksheetBody(value, esc) {
     return out + esc(text.slice(end));
   };
   const folds = sections.filter(s => s.title);
-  if (!folds.length) return foldParagraphs(body.split(/\r?\n/), esc, linkify);
+  if (!folds.length) {
+    const plain = foldParagraphs(body.split(/\r?\n/), esc, linkify);
+    const long = body.trim().length > 600 || /^[•*-]\s/m.test(body);
+    return long ? `<details class="lesson-fold"><summary>شرح الدرس</summary><div class="fold-body">${plain}</div></details>` : plain;
+  }
   const intro = sections[0] && !sections[0].title ? foldParagraphs(sections[0].lines, esc, linkify) : '';
   return intro + folds.map(s => `<details class="lesson-fold"><summary>${esc(s.title)}</summary><div class="fold-body">${foldParagraphs(s.lines, esc, linkify)}</div></details>`).join('');
 }
