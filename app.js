@@ -1,4 +1,4 @@
-import {isWorksheetUrl} from './lesson-worksheets.js?v=1';
+import {isWorksheetUrl} from './lesson-worksheets.js?v=2';
 import {clearStudy} from './learn/study/store.mjs?v=1';
 import {makeVirtualFollow,discardVirtualFollow} from './virtual-follow.js?v=1';
 import {servicesCards} from './services-cards.js?v=2';
@@ -576,7 +576,7 @@ function cmHtml(list, cid, lid, me, ownerUid, isAdmin, err) {
   return `<div class="card"><h3 style="margin-top:0">💬 اسأل أو علّق على الدرس</h3><div class="mut" style="margin-bottom:6px">لو حاجة وقفت قدامك في الدرس اكتب سؤالك هنا والمدرس أو زميل يرد عليك.</div><form data-form="addcomment" data-id="${esc(cid)}" data-lid="${esc(lid)}"><textarea name="text" maxlength="500" dir="auto" style="min-height:70px" placeholder="اكتب سؤالك أو تعليقك (لحد 500 حرف)" required></textarea><button type="submit">إرسال</button></form><div style="margin-top:10px">${rows}</div></div>`;
 }
 
-const vLesson=(shared=false)=>import('./learning-lesson.js?v=worksheet-2').then(m=>m.lessonView(shared,{S,F,db,eid,lessonsOf,auth,sharing,offline,offlineFor,dlgHtml,ytId,safeUrl,parseQuiz,esc}));
+const vLesson=(shared=false)=>import('./learning-lesson.js?v=worksheet-3').then(m=>m.lessonView(shared,{S,F,db,eid,lessonsOf,auth,sharing,offline,offlineFor,dlgHtml,ytId,safeUrl,parseQuiz,esc}));
 
 async function teacherRoute(view,p=S.p){
   const uid=auth.currentUser?.uid;
