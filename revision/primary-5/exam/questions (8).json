@@ -1,0 +1,207 @@
+{
+ "grade": "primary-5",
+ "title": "خامسة ابتدائي",
+ "term": "1",
+ "subject": "english",
+ "mode": "exam",
+ "courseUrl": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw",
+ "questions": [
+  {
+   "id": "p5-q06",
+   "q": "Where ______ you ______ (go) last summer?",
+   "why": "Past simple: affirmative, negative, questions, Wh- questions. Regular: verb + -ed - visit -> visited, stop -> stopped, study -> studied. Irregular: go -> went, see -> saw, eat -> ate, catch -> caught, fly -> flew. Negative: didn't + base verb - She didn't go. Question: Did + subject + base verb? - Did they visit the mu Two gaps: fill both.",
+   "rule": "Past simple",
+   "lesson": {
+    "title": "الدرس 1: Weather Wonders and Warnings - الطقس وتحذيراته",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=L5t5Aq7x4CF0vc68BrpT"
+   },
+   "t": "fill_two",
+   "parts": [
+    [
+     "did"
+    ],
+    [
+     "go"
+    ]
+   ],
+   "wordBox": []
+  },
+  {
+   "id": "p5-q07",
+   "q": "I have ______ apple and ______ orange in my bag.",
+   "why": "a / an and some / any. a before a consonant sound (a book), an before a vowel sound (an apple, an hour). some in positive sentences (We need some eggs). any in negatives and questions (There isn't any milk. Do we have any eggs?). Two gaps: fill both.",
+   "rule": "a / an and some / any",
+   "lesson": {
+    "title": "الدرس 1: Sports for Better Health - الرياضة لصحة أحسن",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=T7YgX7KWKMHw5gLtrhJr"
+   },
+   "t": "fill_two",
+   "parts": [
+    [
+     "an"
+    ],
+    [
+     "an"
+    ]
+   ],
+   "wordBox": [
+    "a",
+    "an"
+   ]
+  },
+  {
+   "id": "p5-q08",
+   "q": "There isn't ______ milk in the fridge.",
+   "why": "a / an and some / any. a before a consonant sound (a book), an before a vowel sound (an apple, an hour). some in positive sentences (We need some eggs). any in negatives and questions (There isn't any milk. Do we have any eggs?).",
+   "rule": "a / an and some / any",
+   "lesson": {
+    "title": "الدرس 1: Sports for Better Health - الرياضة لصحة أحسن",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=T7YgX7KWKMHw5gLtrhJr"
+   },
+   "t": "mcq",
+   "choices": [
+    "some",
+    "any"
+   ],
+   "ai": 1
+  },
+  {
+   "id": "p5-q09",
+   "q": "We need ______ eggs for the recipe.",
+   "why": "a / an and some / any. a before a consonant sound (a book), an before a vowel sound (an apple, an hour). some in positive sentences (We need some eggs). any in negatives and questions (There isn't any milk. Do we have any eggs?).",
+   "rule": "a / an and some / any",
+   "lesson": {
+    "title": "الدرس 1: Sports for Better Health - الرياضة لصحة أحسن",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=T7YgX7KWKMHw5gLtrhJr"
+   },
+   "t": "mcq",
+   "choices": [
+    "some",
+    "any"
+   ],
+   "ai": 0
+  },
+  {
+   "id": "p5-q10",
+   "q": "The heatwave began ______ July.",
+   "why": "Prepositions of time: in, on, at. in + months, years, seasons, parts of the day: in July, in 2026, in winter, in the morning. on + days and dates: on Sunday, on 3 May. at + clock times and fixed phrases: at 4 o'clock, at night, at the weekend.",
+   "rule": "Prepositions of time",
+   "lesson": {
+    "title": "الدرس 1: Places in Our Community - أماكن في منطقتنا",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=VOWh02EgFijCvo0UoCDO"
+   },
+   "t": "mcq",
+   "choices": [
+    "in",
+    "on"
+   ],
+   "ai": 0
+  },
+  {
+   "id": "p5-x0",
+   "q": "Last July there was a terrible (1) ______ . The sun was very hot for weeks and there was no rain, so it became a (2) ______ . Farmers worked (3) ______ to save their plants, and we drank a lot of water to stay (4) ______ .",
+   "why": "Choose the word from the box that fits the meaning of the sentence.",
+   "rule": "Read and complete",
+   "t": "cloze",
+   "parts": [
+    [
+     "heatwave"
+    ],
+    [
+     "drought"
+    ],
+    [
+     "safely"
+    ],
+    [
+     "fit"
+    ]
+   ],
+   "wordBox": [
+    "heatwave",
+    "drought",
+    "safely",
+    "fit"
+   ]
+  },
+  {
+   "id": "p5-x2",
+   "q": "Match each word with its meaning.",
+   "why": "Match by meaning, not by the first letter.",
+   "rule": "Match",
+   "t": "matching",
+   "left": [
+    "nutrients",
+    "drought",
+    "recipe",
+    "fertile"
+   ],
+   "right": [
+    "a. instructions for cooking a dish",
+    "b. good for growing plants",
+    "c. the parts of food that help the body grow",
+    "d. a long time with no rain"
+   ],
+   "key": [
+    2,
+    3,
+    0,
+    1
+   ]
+  },
+  {
+   "id": "p5-q01",
+   "q": "He ______ (usually / walk) to school.",
+   "why": "Adverbs of frequency. always -> usually -> often -> sometimes -> rarely -> never. Before the main verb: He usually walks to school. After the verb be: She is never late. Question: How often do you play football?",
+   "rule": "Adverbs of frequency",
+   "lesson": {
+    "title": "الدرس 1: Life Along the Nile - الحياة على ضفاف النيل",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=HW4FcwK1Gr4X7Jm7ryGD"
+   },
+   "t": "text",
+   "accepts": [
+    "usually walks"
+   ]
+  },
+  {
+   "id": "p5-q02",
+   "q": "They ______ (never / eat) fast food.",
+   "why": "Adverbs of frequency. always -> usually -> often -> sometimes -> rarely -> never. Before the main verb: He usually walks to school. After the verb be: She is never late. Question: How often do you play football?",
+   "rule": "Adverbs of frequency",
+   "lesson": {
+    "title": "الدرس 1: Life Along the Nile - الحياة على ضفاف النيل",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=HW4FcwK1Gr4X7Jm7ryGD"
+   },
+   "t": "text",
+   "accepts": [
+    "never eat"
+   ]
+  },
+  {
+   "id": "p5-q03",
+   "q": "Last year we ______ (visit) Siwa Oasis.",
+   "why": "Past simple: affirmative, negative, questions, Wh- questions. Regular: verb + -ed - visit -> visited, stop -> stopped, study -> studied. Irregular: go -> went, see -> saw, eat -> ate, catch -> caught, fly -> flew. Negative: didn't + base verb - She didn't go. Question: Did + subject + base verb? - Did they visit the mu",
+   "rule": "Past simple",
+   "lesson": {
+    "title": "الدرس 1: Weather Wonders and Warnings - الطقس وتحذيراته",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=L5t5Aq7x4CF0vc68BrpT"
+   },
+   "t": "text",
+   "accepts": [
+    "visited"
+   ]
+  },
+  {
+   "id": "p5-q18",
+   "q": "Write the question for this answer: They visited the museum.",
+   "why": "Write a complete sentence and check the word order and the verb form.",
+   "rule": "Past simple",
+   "lesson": {
+    "title": "الدرس 1: Weather Wonders and Warnings - الطقس وتحذيراته",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=L5t5Aq7x4CF0vc68BrpT"
+   },
+   "t": "open",
+   "model": "Did they visit the museum?"
+  }
+ ]
+}
