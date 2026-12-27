@@ -1,9 +1,9 @@
-import {isWorksheetUrl} from './lesson-worksheets.js?v=2';
+import {isWorksheetUrl} from './lesson-worksheets.js?v=4';
 import {clearStudy} from './learn/study/store.mjs?v=1';
 import {makeVirtualFollow,discardVirtualFollow} from './virtual-follow.js?v=1';
 import {servicesCards} from './services-cards.js?v=2';
 import {SUBJECTS as SUBJ,EDITORIAL_UID,formatHint,knownSubject,cachedSubject,byline,courseStaff,subjectFields,refreshStaff,supportsStaff} from './course-subjects.js?v=course-format-1';
-import {realTeachers,teacherDirectoryName} from './real-teachers.js?v=directory-3d-1';
+import {realTeachers,teacherDirectoryName} from './real-teachers.js?v=review-fix-1';
 import {facultyDirectoryButton,homeFacultyFallback,facultyMatch} from './home-faculty-row.js?v=4';
 import {localPdfs} from './learning-offline-pdf.js?v=1';
 import { localLessons } from './offline.js?v=maple-e02-1';
@@ -470,7 +470,7 @@ function redesignedHome(n, next, support, rail) {
     ${walkthroughCard()}
     <section class="card bbb-home-teachers" aria-label="المدرسين">${rail||homeFacultyFallback()}${facultyDirectoryButton()}</section>
     ${S.profile?.role&&!S.cached?schoolFeatures(false):''}
-    <section aria-labelledby="bbb-home-stages"><div class="bbb-home-heading"><h2 id="bbb-home-stages" tabindex="-1">المراحل التعليمية</h2><small>إنجليزي للمدارس المصرية</small></div><div class="bbb-home-stages">${homeStages.map(stage).join('')}</div></section>
+    <section aria-labelledby="bbb-home-stages"><div class="bbb-home-heading"><h2 id="bbb-home-stages" tabindex="-1">المراحل التعليمية</h2><small>مواد مختلفة · من التأسيس للثانوي</small></div><div class="bbb-home-stages">${homeStages.map(stage).join('')}</div></section>
     <a class="bbb-home-study-link" href="#bbb-home-continue">كمّل مذاكرتك ↓</a>
     <section aria-labelledby="bbb-home-continue"><div class="bbb-home-heading"><h2 id="bbb-home-continue" tabindex="-1">أكمل التعلّم</h2><a href="#bbb-home-features">كل الخصائص</a></div>${nextTile}<div class="bbb-home-shortcuts">${tile('books','الكتب','book')}${tile('sums','الملخصات','note')}${tile('games','الألعاب','game')}${!S.cached&&!offlineFor()?tile('offline','دروسي أوفلاين','download'):''}</div></section>
     <section aria-labelledby="bbb-home-features"><div class="bbb-home-heading"><h2 id="bbb-home-features" tabindex="-1">كل الخصائص</h2></div><div class="bbb-home-features">${feature('skills',SEC.skills,'skills',{action:'section',sub:`${n('skills')} كورس`})}${feature('series','المسلسلات','series')}${n('none')?feature('none','كورسات تانية','book',{action:'section',sub:`${n('none')} كورس`}):''}${feature('exam','اختبار تحديد المستوى','exam',{sub:'English Exam',wide:true})}</div>${support}</section>
@@ -513,8 +513,7 @@ const courseTerm=c=>c.term==='2'?'2':c.term==='na'?'both':'1';
 async function vSubjects(){
  const stage=S.section,grade=S.grade,title=GR[stage]?.[grade];
  if(!title||!stageKeys.includes(stage))return '';
- const urlTerm=new URL(location.href).searchParams.get('term');
- const term=['1','2'].includes(S.p?.term)?S.p.term:(['1','2'].includes(urlTerm)?urlTerm:null);
+ const urlTerm=(()=>{const t=new URL(location.href).searchParams.getAll('term');return t.length===1&&['1','2'].includes(t[0])?t[0]:null;})();const term=['1','2'].includes(S.p?.term)?S.p.term:urlTerm;
  if(!term)return termPicker({title,esc});
  const offline=offlineFor(),copy=offline?readHomeCopy(S.user?.uid):null;
  const school=(!S.admin&&S.profile?.role!=='teacher')?S.profile?.schoolType:null;
@@ -857,7 +856,7 @@ async function render({finishRestore=false,retryPage=false} = {}) {
   const popupBody=flow&&!promptLesson?body:null;
   if(popupBody!==null)body=dashboard.dashboardTop();
   displayedView=view;displayedPageKey=pageKey;
-  if(fullWait&&renderFailed)body='<button type="button" class="sec" data-act="retryFullPage">حاول تاني</button>';
+  if(renderFailed)body='<section class="card" data-render-failed><p>حصلت مشكلة وإحنا بنجهّز الصفحة دي.</p><button type="button" class="sec" data-act="retryFullPage">حاول تاني</button><button type="button" class="sec" data-act="reloadPage">إعادة تحميل الصفحة</button></section>';
   $app.innerHTML = header() + bk + msgBox() + (S.user&&!S.cached&&!offlineFor()&&S.view==='home'&&!body.startsWith('<main class="bbb-home">')?offlineCard():'') + (S.user&&!S.cached&&['books','sums'].includes(S.view)&&(!offlineFor()||availableOffline(S.view))?librarySwitcher():'') + body + nav(offlineFor());
   if(focusedMatch!==null&&view==='game') {
     const cards=[...$app.querySelectorAll('button[data-a=flip]:not(:disabled)')];
@@ -1014,6 +1013,7 @@ const ACT = {
   offlineCourseDelete: async d => {if(S.view!=='offline')return;await coursePacks.deleteCopy(d.id).catch(()=>{});return render();},
   offlineDelete: async d => {await offline.erase(d.id,d.lid).catch(()=>{});await render();},
   retryFullPage:()=>render({retryPage:true}),
+  reloadPage:()=>location.reload(),
   nav: d => { if(['books','sums'].includes(d.v))applyLearningFilters({view:d.v,level:null,grade:'all'}); if (d.reset) { S.section = 'all'; S.filter = 'all'; S.grade = 'all'; S.subject = 'all'; S.teacher = 'all'; S.fo = {}; S.q = ''; } S.hist = []; if(!openIndependent(d.v))go(d.v, undefined, !learningViews.includes(d.v)); },
   google: async () => {
     const wantsTeacher = !!(document.querySelector('[name=teacher]') || {}).checked;
