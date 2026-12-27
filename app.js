@@ -509,7 +509,6 @@ function termPicker({title,esc}){
  const card=(t,label,sub)=>`<button type="button" class="bbb-term-card" data-act="openTerm" data-t="${t}">${book(t)}<span class="bbb-term-copy"><strong>${label}</strong><small>${sub}</small></span></button>`;
  return `<main class="bbb-grade-screen" data-term-picker><div class="bbb-grade-title"><button aria-label="رجوع للصفوف" type="button" data-act="returnSubjectsGrade">→</button><h1>${esc(title)}</h1></div><p class="mut bbb-subject-intro">اختار الترم عشان تشوف مواده.</p><div class="bbb-term-grid">${card('1','الترم الأول','المواد اللي بتتدرس من سبتمبر ليناير')}${card('2','الترم التاني','بينزل قبل بداية الترم التاني')}</div></main>`;
 }
-}
 const courseTerm=c=>c.term==='2'?'2':c.term==='na'?'both':'1';
 async function vSubjects(){
  const stage=S.section,grade=S.grade,title=GR[stage]?.[grade];
