@@ -21,12 +21,14 @@ function foldParagraphs(lines, esc, linkify) {
   flushList();
   return out;
 }
-export function lessonWorksheetBody(value, esc) {
+export function lessonWorksheetBody(value, esc, lessonTitle) {
   const body = String(value ?? '');
   const sections = [];
   let current = { title: '', lines: [] };
+  const ownTitle = String(lessonTitle ?? '').trim();
   for (const raw of body.split(/\r?\n/)) {
     const line = raw.trim();
+    if (line && ownTitle && line === ownTitle) continue;
     if (line && foldHeading(line) && current.lines.length) {
       sections.push(current);
       current = { title: line, lines: [] };
