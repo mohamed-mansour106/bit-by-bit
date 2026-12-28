@@ -158,9 +158,15 @@
     "title": "الدرس 1: Life Along the Nile - الحياة على ضفاف النيل",
     "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=HW4FcwK1Gr4X7Jm7ryGD"
    },
-   "t": "text",
+   "t": "bank",
    "accepts": [
     "usually walks"
+   ],
+   "chips": [
+    "drought",
+    "usually walks",
+    "nutrients",
+    "branch"
    ]
   },
   {
@@ -172,9 +178,15 @@
     "title": "الدرس 1: Life Along the Nile - الحياة على ضفاف النيل",
     "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=HW4FcwK1Gr4X7Jm7ryGD"
    },
-   "t": "text",
+   "t": "bank",
    "accepts": [
     "never eat"
+   ],
+   "chips": [
+    "never eat",
+    "nutrients",
+    "branch",
+    "safely"
    ]
   },
   {
@@ -186,9 +198,15 @@
     "title": "الدرس 1: Weather Wonders and Warnings - الطقس وتحذيراته",
     "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=L5t5Aq7x4CF0vc68BrpT"
    },
-   "t": "text",
+   "t": "bank",
    "accepts": [
     "visited"
+   ],
+   "chips": [
+    "visited",
+    "usually walks",
+    "branch",
+    "safely"
    ]
   },
   {
