@@ -428,9 +428,16 @@
    "q": "going / I / am / to study / medicine",
    "why": "Find the subject first, then the verb, then the rest.",
    "rule": "Rearrange",
-   "t": "text",
+   "t": "order",
    "accepts": [
     "I am going to study medicine."
+   ],
+   "words": [
+    "going",
+    "I",
+    "am",
+    "to study",
+    "medicine"
    ]
   },
   {
@@ -438,9 +445,16 @@
    "q": "she / does / social media / not / use",
    "why": "Find the subject first, then the verb, then the rest.",
    "rule": "Rearrange",
-   "t": "text",
+   "t": "order",
    "accepts": [
     "She does not use social media."
+   ],
+   "words": [
+    "she",
+    "does",
+    "social media",
+    "not",
+    "use"
    ]
   },
   {
