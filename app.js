@@ -769,12 +769,15 @@ const vCards=async()=>{if(!S.cd)return libraryLanding();const gallery=await impo
 const xbGradeName=(sec,g)=>{const names={foundation:'تأسيس',primary:['أولى','تانية','تالتة','رابعة','خامسة','سادسة'],prep:['أولى','تانية','تالتة'],secondary:['أولى','تانية','تالتة']}[sec];const n=Array.isArray(names)?names[Number(g)-1]:names;return n?`${n} ${sec==='primary'?'ابتدائي':sec==='prep'?'إعدادي':sec==='secondary'?'ثانوي':''}`.trim():'';};
 const vXBooks=async()=>{
   if(!S.xb)return libraryLanding();
-  const {EXTERNAL_BOOKS}=await import('./external-books.js?v=1').catch(()=>({EXTERNAL_BOOKS:[]}));
-  const list=(EXTERNAL_BOOKS||[]).filter(b=>b&&b.sec===S.xb&&b.url&&/^https?:/i.test(b.url));
+  const mod=await import('./external-books.js?v=2').catch(()=>({EXTERNAL_BOOKS:[],EXTERNAL_PUBLISHERS:[]}));
+  const list=(mod.EXTERNAL_BOOKS||[]).filter(b=>b&&b.sec===S.xb&&b.url&&/^https?:/i.test(b.url));
+  const pubs=(mod.EXTERNAL_PUBLISHERS||[]).filter(p=>p&&p.url&&/^https?:/i.test(p.url));
   const head=libraryCrumb(S.xb);
-  if(!list.length)return head+`<section class="card" data-external-books-empty><b>لسه مفيش كتب خارجية للمرحلة دي</b><div class="mut">بنجمع لينكات الكتب من الناشرين، وأول ما توصل بتنزل هنا بلينك للناشر.</div></section>`;
-  const rows=list.map(b=>`<article class="card" data-external-book><b>${esc(b.t||'')}</b><div class="mut">${esc([xbGradeName(S.xb,b.g),b.a,b.pub].filter(Boolean).join(' · '))}</div><a class="sec" style="display:inline-flex;align-items:center;min-height:44px;padding-inline:12px;margin-block:6px" href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">افتح عند الناشر</a></article>`).join('');
-  return head+`<section aria-labelledby="bbb-xbooks-heading"><h2 id="bbb-xbooks-heading" style="margin-block:0 4px">كتب خارجية · ${esc(SEC[S.xb]||'')}</h2><p class="mut" style="margin-block:0 8px">دي كتب من الناشرين، بنوجهك ليها بلينك. مش نسخ مرفوعة على Bit by Bit.</p>${rows}</section>`;
+  const linkStyle='display:inline-flex;align-items:center;min-height:44px;padding-inline:12px;margin-block:6px';
+  const pubBlock=pubs.length?`<section aria-labelledby="bbb-xpublishers-heading" style="margin-block-start:14px"><h3 id="bbb-xpublishers-heading" style="margin-block:0 6px;font-size:15px">صفحات ناشرين</h3>${pubs.map(p=>`<article class="card" data-external-publisher><b>${esc(p.name||'')}</b>${p.note?`<div class="mut">${esc(p.note)}</div>`:''}<a class="sec" style="${linkStyle}" href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">افتح عند الناشر</a></article>`).join('')}</section>`:'';
+  if(!list.length)return head+`<section class="card" data-external-books-empty><b>لسه مفيش كتب خارجية للمرحلة دي</b><div class="mut">بنجمع لينكات الكتب من الناشرين، وأول ما توصل بتنزل هنا بلينك للناشر. مفيش نسخ مرفوعة على Bit by Bit.</div></section>`+pubBlock;
+  const rows=list.map(b=>`<article class="card" data-external-book><b>${esc(b.t||'')}</b><div class="mut">${esc([xbGradeName(S.xb,b.g),b.pub||b.a].filter(Boolean).join(' · '))}</div>${b.note?`<div class="mut">${esc(b.note)}</div>`:''}<a class="sec" style="${linkStyle}" href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">صفحة الشراء عند الناشر</a>${b.collection&&/^https?:/i.test(b.collection)?`<a class="sec" style="${linkStyle};margin-inline-start:6px" href="${esc(b.collection)}" target="_blank" rel="noopener noreferrer">كل كتب الصف</a>`:''}</article>`).join('');
+  return head+`<section aria-labelledby="bbb-xbooks-heading"><h2 id="bbb-xbooks-heading" style="margin-block:0 4px">كتب خارجية · ${esc(SEC[S.xb]||'')}</h2><p class="mut" style="margin-block:0 8px">دي كتب من الناشرين، بنوجهك ليها بلينك. مش نسخ مرفوعة على Bit by Bit.</p>${rows}</section>`+pubBlock;
 };
 const offlineShelfView=async()=>(await localPdf.card({offline:offlineFor(),shelf:true}))+await offline.shelf(await coursePacks.list().catch(()=>[]));
 let teacherFlow=null;
