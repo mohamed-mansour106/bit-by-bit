@@ -66,9 +66,15 @@
     "title": "الدرس 1: Life Along the Nile - الحياة على ضفاف النيل",
     "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=HW4FcwK1Gr4X7Jm7ryGD"
    },
-   "t": "text",
+   "t": "bank",
    "accepts": [
     "usually walks"
+   ],
+   "chips": [
+    "drought",
+    "usually walks",
+    "nutrients",
+    "branch"
    ]
   },
   {
@@ -80,9 +86,15 @@
     "title": "الدرس 1: Life Along the Nile - الحياة على ضفاف النيل",
     "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=HW4FcwK1Gr4X7Jm7ryGD"
    },
-   "t": "text",
+   "t": "bank",
    "accepts": [
     "never eat"
+   ],
+   "chips": [
+    "never eat",
+    "nutrients",
+    "branch",
+    "safely"
    ]
   },
   {
@@ -94,9 +106,15 @@
     "title": "الدرس 1: Weather Wonders and Warnings - الطقس وتحذيراته",
     "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=L5t5Aq7x4CF0vc68BrpT"
    },
-   "t": "text",
+   "t": "bank",
    "accepts": [
     "visited"
+   ],
+   "chips": [
+    "visited",
+    "usually walks",
+    "branch",
+    "safely"
    ]
   },
   {
@@ -108,9 +126,15 @@
     "title": "الدرس 1: Weather Wonders and Warnings - الطقس وتحذيراته",
     "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=L5t5Aq7x4CF0vc68BrpT"
    },
-   "t": "text",
+   "t": "bank",
    "accepts": [
     "stopped"
+   ],
+   "chips": [
+    "safely",
+    "stopped",
+    "usually walks",
+    "never eat"
    ]
   },
   {
@@ -122,8 +146,14 @@
     "title": "الدرس 1: Weather Wonders and Warnings - الطقس وتحذيراته",
     "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=L5t5Aq7x4CF0vc68BrpT"
    },
-   "t": "text",
+   "t": "bank",
    "accepts": [
+    "didn't go"
+   ],
+   "chips": [
+    "visited",
+    "usually walks",
+    "never eat",
     "didn't go"
    ]
   },
@@ -269,9 +299,15 @@
     "title": "الدرس 1: Weather Wonders and Warnings - الطقس وتحذيراته",
     "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=L5t5Aq7x4CF0vc68BrpT"
    },
-   "t": "text",
+   "t": "bank",
    "accepts": [
     "drought"
+   ],
+   "chips": [
+    "visited",
+    "drought",
+    "usually walks",
+    "never eat"
    ]
   },
   {
@@ -283,8 +319,14 @@
     "title": "الدرس 1: Sports for Better Health - الرياضة لصحة أحسن",
     "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=T7YgX7KWKMHw5gLtrhJr"
    },
-   "t": "text",
+   "t": "bank",
    "accepts": [
+    "nutrients"
+   ],
+   "chips": [
+    "visited",
+    "stopped",
+    "never eat",
     "nutrients"
    ]
   },
@@ -297,9 +339,15 @@
     "title": "الدرس 1: Life Along the Nile - الحياة على ضفاف النيل",
     "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=HW4FcwK1Gr4X7Jm7ryGD"
    },
-   "t": "text",
+   "t": "bank",
    "accepts": [
     "branch"
+   ],
+   "chips": [
+    "visited",
+    "stopped",
+    "branch",
+    "didn't go"
    ]
   },
   {
@@ -311,9 +359,15 @@
     "title": "الدرس 1: Weather Wonders and Warnings - الطقس وتحذيراته",
     "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=uCOvwW9ua0gaoNoWZMkw&lesson=L5t5Aq7x4CF0vc68BrpT"
    },
-   "t": "text",
+   "t": "bank",
    "accepts": [
     "safely"
+   ],
+   "chips": [
+    "safely",
+    "drought",
+    "stopped",
+    "didn't go"
    ]
   },
   {
@@ -430,9 +484,15 @@
    "q": "usually / walks / he / to school",
    "why": "Find the subject first, then the verb, then the rest.",
    "rule": "Rearrange",
-   "t": "text",
+   "t": "order",
    "accepts": [
     "He usually walks to school."
+   ],
+   "words": [
+    "usually",
+    "walks",
+    "he",
+    "to school"
    ]
   },
   {
@@ -440,9 +500,16 @@
    "q": "didn't / she / go / to the party / yesterday",
    "why": "Find the subject first, then the verb, then the rest.",
    "rule": "Rearrange",
-   "t": "text",
+   "t": "order",
    "accepts": [
     "She didn't go to the party yesterday."
+   ],
+   "words": [
+    "didn't",
+    "she",
+    "go",
+    "to the party",
+    "yesterday"
    ]
   },
   {
