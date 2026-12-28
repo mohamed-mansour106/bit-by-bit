@@ -66,8 +66,14 @@
     "title": "الدرس 1: What Are the Five Senses? - الحواس الخمسة",
     "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=UQwrjfhpVcKnbSqlE62F&lesson=bLBMpeiwlbBVahwx3a1x"
    },
-   "t": "text",
+   "t": "bank",
    "accepts": [
+    "hear"
+   ],
+   "chips": [
+    "doesn't like",
+    "tastes",
+    "harvest",
     "hear"
    ]
   },
@@ -80,9 +86,15 @@
     "title": "الدرس 1: What Are the Five Senses? - الحواس الخمسة",
     "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=UQwrjfhpVcKnbSqlE62F&lesson=bLBMpeiwlbBVahwx3a1x"
    },
-   "t": "text",
+   "t": "bank",
    "accepts": [
     "tastes"
+   ],
+   "chips": [
+    "doesn't like",
+    "tastes",
+    "is",
+    "hear"
    ]
   },
   {
@@ -94,9 +106,15 @@
     "title": "الدرس 1: What Are the Five Senses? - الحواس الخمسة",
     "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=UQwrjfhpVcKnbSqlE62F&lesson=bLBMpeiwlbBVahwx3a1x"
    },
-   "t": "text",
+   "t": "bank",
    "accepts": [
     "doesn't like"
+   ],
+   "chips": [
+    "doesn't like",
+    "tastes",
+    "is",
+    "vet"
    ]
   },
   {
@@ -128,9 +146,15 @@
     "title": "الدرس 1: Let's Meet the Animals! - نتعرّف على الحيوانات",
     "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=UQwrjfhpVcKnbSqlE62F&lesson=NvwTa5R2g9nFQ0gK8Jol"
    },
-   "t": "text",
+   "t": "bank",
    "accepts": [
     "is"
+   ],
+   "chips": [
+    "firefighter",
+    "is",
+    "vet",
+    "tour guide"
    ]
   },
   {
@@ -142,9 +166,15 @@
     "title": "الدرس 1: Different Jobs - وظايف مختلفة",
     "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=UQwrjfhpVcKnbSqlE62F&lesson=DFThxAbbXzyMbEXmYCsD"
    },
-   "t": "text",
+   "t": "bank",
    "accepts": [
     "is"
+   ],
+   "chips": [
+    "harvest",
+    "firefighter",
+    "is",
+    "tour guide"
    ]
   },
   {
@@ -262,9 +292,15 @@
     "title": "الدرس 1: Let's Meet the Animals! - نتعرّف على الحيوانات",
     "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=UQwrjfhpVcKnbSqlE62F&lesson=NvwTa5R2g9nFQ0gK8Jol"
    },
-   "t": "text",
+   "t": "bank",
    "accepts": [
     "vet"
+   ],
+   "chips": [
+    "firefighter",
+    "is",
+    "vet",
+    "tour guide"
    ]
   },
   {
@@ -276,9 +312,15 @@
     "title": "الدرس 1: Different Jobs - وظايف مختلفة",
     "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=UQwrjfhpVcKnbSqlE62F&lesson=DFThxAbbXzyMbEXmYCsD"
    },
-   "t": "text",
+   "t": "bank",
    "accepts": [
     "firefighter"
+   ],
+   "chips": [
+    "harvest",
+    "firefighter",
+    "vet",
+    "tour guide"
    ]
   },
   {
@@ -290,8 +332,14 @@
     "title": "الدرس 1: Places in Egypt - أماكن في مصر",
     "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=UQwrjfhpVcKnbSqlE62F&lesson=gcKc74hgJSQIUOoFOp0R"
    },
-   "t": "text",
+   "t": "bank",
    "accepts": [
+    "tour guide"
+   ],
+   "chips": [
+    "harvest",
+    "firefighter",
+    "hear",
     "tour guide"
    ]
   },
@@ -304,9 +352,15 @@
     "title": "الدرس 1: Helping the Community - نساعد في الحي",
     "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=UQwrjfhpVcKnbSqlE62F&lesson=9Q7VCZ9nDQx9XITIQDgS"
    },
-   "t": "text",
+   "t": "bank",
    "accepts": [
     "harvest"
+   ],
+   "chips": [
+    "tastes",
+    "harvest",
+    "hear",
+    "tour guide"
    ]
   },
   {
