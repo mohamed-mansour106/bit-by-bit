@@ -331,8 +331,10 @@ export function boot(data) {
         sel.append(none);
         q.right.forEach((opt, oi) => { const o = el('option', null, opt); o.value = String(oi); sel.append(o); });
         if (typeof values[li] === 'number') sel.value = String(values[li]);
+        sel.dir = sel.value === '' ? 'rtl' : 'ltr';
         sel.disabled = disabled;
         sel.addEventListener('change', () => {
+          sel.dir = sel.value === '' ? 'rtl' : 'ltr';
           const next = (Array.isArray(state.answers[i]) ? state.answers[i].slice() : []);
           next[li] = sel.value === '' ? null : Number(sel.value);
           state.answers[i] = next; save();
