@@ -177,6 +177,10 @@ button[data-act="shareLessonNow"]:focus-visible{outline:2px solid #f2e8ff;outlin
 .lesson-fold .fold-list{margin:0 0 10px;padding-inline-start:18px;line-height:1.9}
 .lesson-fold .fold-list li{margin-bottom:6px}
 .card.body:has(.lesson-fold){background:transparent;border:0;padding:0}
+
+@keyframes bbbRiseIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.card,.bbb-subject-tile,.bbb-home-tile,.bbb-home-next{animation:bbbRiseIn .28s cubic-bezier(.2,.7,.3,1)}
+@media (prefers-reduced-motion:reduce){.card,.bbb-subject-tile,.bbb-home-tile,.bbb-home-next{animation:none!important}}
 </style></head>
 <body><template id="bbb-public-intro"><section class="bbb-public-intro" aria-labelledby="bbb-public-title"><h1 id="bbb-public-title"><bdi>Bit by Bit</bdi> | كورسات مجانية لكل مواد المدارس في مصر</h1><p>اتعلم مجانًا مع Bit by Bit. دروس لطلاب الابتدائي والإعدادي والثانوي في مصر في كل المواد، إنجليزي متاح دلوقتي وباقي المواد بتنزل تباعًا، مع اختبارات قصيرة وكتب وملخصات للمراجعة.</p></section></template><style>[data-restore-retry][hidden]{display:none}[data-restore-home] .bbb-home-stage{min-height:72px}
 @keyframes bbbCardIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
