@@ -151,8 +151,14 @@
     "title": "الدرس 1: What Are the Five Senses? - الحواس الخمسة",
     "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=UQwrjfhpVcKnbSqlE62F&lesson=bLBMpeiwlbBVahwx3a1x"
    },
-   "t": "text",
+   "t": "bank",
    "accepts": [
+    "hear"
+   ],
+   "chips": [
+    "doesn't like",
+    "tastes",
+    "harvest",
     "hear"
    ]
   },
@@ -165,9 +171,15 @@
     "title": "الدرس 1: What Are the Five Senses? - الحواس الخمسة",
     "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=UQwrjfhpVcKnbSqlE62F&lesson=bLBMpeiwlbBVahwx3a1x"
    },
-   "t": "text",
+   "t": "bank",
    "accepts": [
     "tastes"
+   ],
+   "chips": [
+    "doesn't like",
+    "tastes",
+    "is",
+    "hear"
    ]
   },
   {
@@ -179,9 +191,15 @@
     "title": "الدرس 1: What Are the Five Senses? - الحواس الخمسة",
     "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=UQwrjfhpVcKnbSqlE62F&lesson=bLBMpeiwlbBVahwx3a1x"
    },
-   "t": "text",
+   "t": "bank",
    "accepts": [
     "doesn't like"
+   ],
+   "chips": [
+    "doesn't like",
+    "tastes",
+    "is",
+    "vet"
    ]
   },
   {
