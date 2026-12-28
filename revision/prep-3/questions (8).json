@@ -1,0 +1,520 @@
+{
+ "grade": "prep-3",
+ "title": "تالتة إعدادي",
+ "term": "1",
+ "subject": "english",
+ "courseUrl": "https://mohamed-mansour106.github.io/bit-by-bit/?course=i55FQrJEtBwlaCo1T4nz",
+ "questions": [
+  {
+   "id": "e3-L1",
+   "t": "mcq",
+   "q": "1. The speaker said most teenagers have measured their screen time.",
+   "choices": [
+    "True",
+    "False"
+   ],
+   "ai": 1,
+   "why": "The script says most teenagers have never measured it.",
+   "rule": "Listening",
+   "audio": "listening.mp3"
+  },
+  {
+   "id": "e3-L2",
+   "t": "mcq",
+   "q": "2. She advised students to put the phone in another room while studying.",
+   "choices": [
+    "True",
+    "False"
+   ],
+   "ai": 0,
+   "why": "The script says so directly.",
+   "rule": "Listening",
+   "audio": "listening.mp3"
+  },
+  {
+   "id": "e3-L3",
+   "t": "text",
+   "q": "3. If we had recorded our hours, we would have been __________.",
+   "accepts": [
+    "surprised",
+    "been surprised"
+   ],
+   "why": "The script says we would have been surprised.",
+   "rule": "Listening",
+   "audio": "listening.mp3"
+  },
+  {
+   "id": "e3-L4",
+   "t": "text",
+   "q": "4. The app will show a __________ report.",
+   "accepts": [
+    "weekly",
+    "week"
+   ],
+   "why": "The script says a weekly report.",
+   "rule": "Listening",
+   "audio": "listening.mp3"
+  },
+  {
+   "id": "e3-L5",
+   "t": "text",
+   "q": "5. The speaker says she has already started using the __________.",
+   "accepts": [
+    "app",
+    "application"
+   ],
+   "why": "The script says she has already started using it, meaning the app.",
+   "rule": "Listening",
+   "audio": "listening.mp3"
+  },
+  {
+   "id": "e3-q01",
+   "q": "I ______ (live) in Cairo since 2019.",
+   "why": "Present perfect, active and passive · since and for. have / has + past participle for a past action with a present result: I have lived in Cairo since 2019. since + a point in time (since 2020, since Monday); for + a length of time (for six years). Passive: have / has been + past participle - The letter has been sent.",
+   "rule": "Present perfect",
+   "lesson": {
+    "title": "الدرس 1: Beyond My Looks - أبعد من شكلك",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=i55FQrJEtBwlaCo1T4nz&lesson=bBFtgnOnLbUME9CLJJ0m"
+   },
+   "t": "text",
+   "accepts": [
+    "have lived"
+   ]
+  },
+  {
+   "id": "e3-q02",
+   "q": "She ______ (not finish) her project yet.",
+   "why": "Present perfect, active and passive · since and for. have / has + past participle for a past action with a present result: I have lived in Cairo since 2019. since + a point in time (since 2020, since Monday); for + a length of time (for six years). Passive: have / has been + past participle - The letter has been sent.",
+   "rule": "Present perfect",
+   "lesson": {
+    "title": "الدرس 1: Beyond My Looks - أبعد من شكلك",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=i55FQrJEtBwlaCo1T4nz&lesson=bBFtgnOnLbUME9CLJJ0m"
+   },
+   "t": "text",
+   "accepts": [
+    "hasn't finished"
+   ]
+  },
+  {
+   "id": "e3-q03",
+   "q": "The letter ______ (send) already. (passive)",
+   "why": "Present perfect, active and passive · since and for. have / has + past participle for a past action with a present result: I have lived in Cairo since 2019. since + a point in time (since 2020, since Monday); for + a length of time (for six years). Passive: have / has been + past participle - The letter has been sent.",
+   "rule": "Present perfect",
+   "lesson": {
+    "title": "الدرس 1: Beyond My Looks - أبعد من شكلك",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=i55FQrJEtBwlaCo1T4nz&lesson=bBFtgnOnLbUME9CLJJ0m"
+   },
+   "t": "text",
+   "accepts": [
+    "has been sent"
+   ]
+  },
+  {
+   "id": "e3-q04",
+   "q": "If I had studied harder, I ______ (pass) the exam.",
+   "why": "Third conditional. If + past perfect, would have + past participle: If I had studied harder, I would have passed. It talks about an imaginary past. Never If I would have known.",
+   "rule": "Third conditional",
+   "lesson": {
+    "title": "الدرس 7: Stay Connected - فضل على تواصل",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=i55FQrJEtBwlaCo1T4nz&lesson=73QQU9e7tSABGGr7zRJv"
+   },
+   "t": "text",
+   "accepts": [
+    "would have passed"
+   ]
+  },
+  {
+   "id": "e3-q05",
+   "q": "Next year, robots ______ (help) doctors in hospitals.",
+   "why": "Future simple · passive. will + base verb for predictions and promises: Robots will help doctors. Passive: will be + past participle - New apps will be designed by students.",
+   "rule": "Future simple and passive",
+   "lesson": {
+    "title": "الدرس 13: Artificial Intelligence - الذكاء الاصطناعي",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=i55FQrJEtBwlaCo1T4nz&lesson=OnIh4pa08vkpb70j6Ray"
+   },
+   "t": "text",
+   "accepts": [
+    "will help"
+   ]
+  },
+  {
+   "id": "e3-q06",
+   "q": "You ______ (must) wear a seat belt. It is the law.",
+   "why": "Modal verbs (must, should, can't) · connectors. must = obligation, mustn't = forbidden, should = advice, can't = not possible. Connectors: however, although, therefore, in addition, as a result.",
+   "rule": "Modal verbs and connectors",
+   "lesson": {
+    "title": "الدرس 19: Screen Time - وقت الشاشة",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=i55FQrJEtBwlaCo1T4nz&lesson=7yV33DHjVpZ1lwZ3lCcX"
+   },
+   "t": "text",
+   "accepts": [
+    "must"
+   ]
+  },
+  {
+   "id": "e3-q07",
+   "q": "I have studied English ______ six years.",
+   "why": "Present perfect, active and passive · since and for. have / has + past participle for a past action with a present result: I have lived in Cairo since 2019. since + a point in time (since 2020, since Monday); for + a length of time (for six years). Passive: have / has been + past participle - The letter has been sent.",
+   "rule": "Present perfect",
+   "lesson": {
+    "title": "الدرس 1: Beyond My Looks - أبعد من شكلك",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=i55FQrJEtBwlaCo1T4nz&lesson=bBFtgnOnLbUME9CLJJ0m"
+   },
+   "t": "mcq",
+   "choices": [
+    "since",
+    "for"
+   ],
+   "ai": 1
+  },
+  {
+   "id": "e3-q08",
+   "q": "She has worked here ______ 2020.",
+   "why": "Present perfect, active and passive · since and for. have / has + past participle for a past action with a present result: I have lived in Cairo since 2019. since + a point in time (since 2020, since Monday); for + a length of time (for six years). Passive: have / has been + past participle - The letter has been sent.",
+   "rule": "Present perfect",
+   "lesson": {
+    "title": "الدرس 1: Beyond My Looks - أبعد من شكلك",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=i55FQrJEtBwlaCo1T4nz&lesson=bBFtgnOnLbUME9CLJJ0m"
+   },
+   "t": "mcq",
+   "choices": [
+    "since",
+    "for"
+   ],
+   "ai": 0
+  },
+  {
+   "id": "e3-q09",
+   "q": "You ______ smoke here.",
+   "why": "Modal verbs (must, should, can't) · connectors. must = obligation, mustn't = forbidden, should = advice, can't = not possible. Connectors: however, although, therefore, in addition, as a result.",
+   "rule": "Modal verbs and connectors",
+   "lesson": {
+    "title": "الدرس 19: Screen Time - وقت الشاشة",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=i55FQrJEtBwlaCo1T4nz&lesson=7yV33DHjVpZ1lwZ3lCcX"
+   },
+   "t": "mcq",
+   "choices": [
+    "mustn't",
+    "don't have to"
+   ],
+   "ai": 0
+  },
+  {
+   "id": "e3-q10",
+   "q": "He said he ______ tired.",
+   "why": "Reported speech. Move the tense back: am -> was, will -> would, have -> had. \"I am tired,\" she said. -> She said (that) she was tired. Questions: He asked me where I lived. (no do / did, no question mark).",
+   "rule": "Reported speech",
+   "lesson": {
+    "title": "الدرس 31: The Power of Stories - قوة القصص",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=i55FQrJEtBwlaCo1T4nz&lesson=8q9o7DCRklPMEH1FXDAo"
+   },
+   "t": "mcq",
+   "choices": [
+    "is",
+    "was"
+   ],
+   "ai": 1
+  },
+  {
+   "id": "e3-q11",
+   "q": "I have saw that film.",
+   "why": "Present perfect, active and passive · since and for. have / has + past participle for a past action with a present result: I have lived in Cairo since 2019. since + a point in time (since 2020, since Monday); for + a length of time (for six years). Passive: have / has been + past participle - The letter has been sent.",
+   "rule": "Present perfect",
+   "lesson": {
+    "title": "الدرس 1: Beyond My Looks - أبعد من شكلك",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=i55FQrJEtBwlaCo1T4nz&lesson=bBFtgnOnLbUME9CLJJ0m"
+   },
+   "t": "text",
+   "accepts": [
+    "I have seen that film."
+   ]
+  },
+  {
+   "id": "e3-q12",
+   "q": "If I would have known, I would have called.",
+   "why": "Third conditional. If + past perfect, would have + past participle: If I had studied harder, I would have passed. It talks about an imaginary past. Never If I would have known.",
+   "rule": "Third conditional",
+   "lesson": {
+    "title": "الدرس 7: Stay Connected - فضل على تواصل",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=i55FQrJEtBwlaCo1T4nz&lesson=73QQU9e7tSABGGr7zRJv"
+   },
+   "t": "text",
+   "accepts": [
+    "If I had known, I would have called."
+   ]
+  },
+  {
+   "id": "e3-q13",
+   "q": "She don't like screen time before bed.",
+   "why": "Present perfect, active and passive · since and for. have / has + past participle for a past action with a present result: I have lived in Cairo since 2019. since + a point in time (since 2020, since Monday); for + a length of time (for six years). Passive: have / has been + past participle - The letter has been sent.",
+   "rule": "Present perfect",
+   "lesson": {
+    "title": "الدرس 1: Beyond My Looks - أبعد من شكلك",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=i55FQrJEtBwlaCo1T4nz&lesson=bBFtgnOnLbUME9CLJJ0m"
+   },
+   "t": "text",
+   "accepts": [
+    "She doesn't like screen time before bed."
+   ]
+  },
+  {
+   "id": "e3-q14",
+   "q": "Your ______ is who you are: your values, beliefs and character.",
+   "why": "Key word from Unit 1 Personal Identity. Read the whole sentence to see which word from the box fits the meaning.",
+   "rule": "Present perfect",
+   "lesson": {
+    "title": "الدرس 1: Beyond My Looks - أبعد من شكلك",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=i55FQrJEtBwlaCo1T4nz&lesson=bBFtgnOnLbUME9CLJJ0m"
+   },
+   "t": "text",
+   "accepts": [
+    "identity"
+   ]
+  },
+  {
+   "id": "e3-q15",
+   "q": "______ is the ability to understand another person's feelings.",
+   "why": "Key word from Unit 6 Why Do We Like Stories?. Read the whole sentence to see which word from the box fits the meaning.",
+   "rule": "Reported speech",
+   "lesson": {
+    "title": "الدرس 31: The Power of Stories - قوة القصص",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=i55FQrJEtBwlaCo1T4nz&lesson=8q9o7DCRklPMEH1FXDAo"
+   },
+   "t": "text",
+   "accepts": [
+    "empathy"
+   ]
+  },
+  {
+   "id": "e3-q16",
+   "q": "A ______ is a first model of a product that you test.",
+   "why": "Key word from Unit 5 Design Thinking. Read the whole sentence to see which word from the box fits the meaning.",
+   "rule": "Imperatives and sequence connectors",
+   "lesson": {
+    "title": "الدرس 25: Think Like a Designer - فكّر زي المصمم",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=i55FQrJEtBwlaCo1T4nz&lesson=pY862icD73QgUT3pgvgB"
+   },
+   "t": "text",
+   "accepts": [
+    "prototype"
+   ]
+  },
+  {
+   "id": "e3-q17",
+   "q": "A serious disagreement between people is a ______.",
+   "why": "Key word from Unit 6 Why Do We Like Stories?. Read the whole sentence to see which word from the box fits the meaning.",
+   "rule": "Reported speech",
+   "lesson": {
+    "title": "الدرس 31: The Power of Stories - قوة القصص",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=i55FQrJEtBwlaCo1T4nz&lesson=8q9o7DCRklPMEH1FXDAo"
+   },
+   "t": "text",
+   "accepts": [
+    "conflict"
+   ]
+  },
+  {
+   "id": "e3-q18",
+   "q": "Rewrite in reported speech: \"I am tired,\" she said.",
+   "why": "Write a complete sentence and check the word order and the verb form.",
+   "rule": "Reported speech",
+   "lesson": {
+    "title": "الدرس 31: The Power of Stories - قوة القصص",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=i55FQrJEtBwlaCo1T4nz&lesson=8q9o7DCRklPMEH1FXDAo"
+   },
+   "t": "open",
+   "model": "She said (that) she was tired."
+  },
+  {
+   "id": "e3-q19",
+   "q": "Write the question for this answer: He has finished his homework.",
+   "why": "Write a complete sentence and check the word order and the verb form.",
+   "rule": "Present perfect",
+   "lesson": {
+    "title": "الدرس 1: Beyond My Looks - أبعد من شكلك",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=i55FQrJEtBwlaCo1T4nz&lesson=bBFtgnOnLbUME9CLJJ0m"
+   },
+   "t": "open",
+   "model": "Has he finished his homework?"
+  },
+  {
+   "id": "e3-q20",
+   "q": "Write two sentences about how you use screens. Use should or shouldn't.",
+   "why": "Write a complete sentence and check the word order and the verb form.",
+   "rule": "Modal verbs and connectors",
+   "lesson": {
+    "title": "الدرس 19: Screen Time - وقت الشاشة",
+    "url": "https://mohamed-mansour106.github.io/bit-by-bit/?course=i55FQrJEtBwlaCo1T4nz&lesson=7yV33DHjVpZ1lwZ3lCcX"
+   },
+   "t": "open",
+   "model": "e.g. I should turn off notifications while I study. I shouldn't use my phone in bed."
+  },
+  {
+   "id": "e3-x0",
+   "q": "I have (1) ______ in Cairo for ten years. I have (2) ______ visited the Grand Egyptian Museum, and I want to go soon. If I (3) ______ more time, I would visit it every month. Screens can distract us, so we (4) ______ turn them off while we study.",
+   "why": "Choose the word from the box that fits the meaning of the sentence.",
+   "rule": "Read and complete",
+   "t": "cloze",
+   "parts": [
+    [
+     "lived"
+    ],
+    [
+     "never"
+    ],
+    [
+     "had"
+    ],
+    [
+     "should"
+    ]
+   ],
+   "wordBox": [
+    "lived",
+    "never",
+    "had",
+    "should",
+    "attention"
+   ]
+  },
+  {
+   "id": "e3-x11",
+   "q": "if i had known i would have called",
+   "why": "Capital letter at the start, capital letters for names, and the right end mark.",
+   "rule": "Punctuate",
+   "t": "text",
+   "accepts": [
+    "If I had known, I would have called."
+   ]
+  },
+  {
+   "id": "e3-x12",
+   "q": "where have you lived since 2020",
+   "why": "Capital letter at the start, capital letters for names, and the right end mark.",
+   "rule": "Punctuate",
+   "t": "text",
+   "accepts": [
+    "Where have you lived since 2020?"
+   ]
+  },
+  {
+   "id": "e3-x2",
+   "q": "Match each word with its meaning.",
+   "why": "Match by meaning, not by the first letter.",
+   "rule": "Match",
+   "t": "matching",
+   "left": [
+    "empathy",
+    "prototype",
+    "conflict",
+    "identity"
+   ],
+   "right": [
+    "a. a first model of a product that you test",
+    "b. understanding another person's feelings",
+    "c. a serious disagreement between people",
+    "d. who you are: your values and beliefs"
+   ],
+   "key": [
+    1,
+    0,
+    2,
+    3
+   ]
+  },
+  {
+   "id": "e3-x31",
+   "q": "has / she / finished / her project",
+   "why": "Find the subject first, then the verb, then the rest.",
+   "rule": "Rearrange",
+   "t": "order",
+   "accepts": [
+    "She has finished her project."
+   ],
+   "words": [
+    "has",
+    "she",
+    "finished",
+    "her project"
+   ]
+  },
+  {
+   "id": "e3-x32",
+   "q": "said / he / was / he / tired",
+   "why": "Find the subject first, then the verb, then the rest.",
+   "rule": "Rearrange",
+   "t": "order",
+   "accepts": [
+    "He said he was tired."
+   ],
+   "words": [
+    "said",
+    "he",
+    "was",
+    "he",
+    "tired"
+   ]
+  },
+  {
+   "id": "e3-R1",
+   "t": "mcq",
+   "q": "1. What is the writer's main point?",
+   "choices": [
+    "Letters were better than messages.",
+    "Listening matters more than the number of messages.",
+    "Teenagers send too many messages.",
+    "Applications can replace conversations."
+   ],
+   "ai": 1,
+   "why": "The passage says the way we listen matters more than the number of messages.",
+   "rule": "Reading",
+   "passage": "When my grandfather was young, he wrote letters to his friends and waited weeks for a reply. Today, we send a message in a second, yet many people say they feel less connected. Researchers have found that the way we listen matters more than the number of messages we send. In one study, teenagers who put their phones away during a conversation remembered much more about what their friends said. The lesson is simple: good communication has not changed. It still needs attention, patience and time, and no application can replace a person who is really listening."
+  },
+  {
+   "id": "e3-R2",
+   "t": "mcq",
+   "q": "2. What did the study show about teenagers who put their phones away?",
+   "choices": [
+    "They sent fewer messages.",
+    "They remembered more of the conversation.",
+    "They spoke more quickly.",
+    "They felt less connected."
+   ],
+   "ai": 1,
+   "why": "The passage says they remembered much more about what their friends said.",
+   "rule": "Reading",
+   "passage": "When my grandfather was young, he wrote letters to his friends and waited weeks for a reply. Today, we send a message in a second, yet many people say they feel less connected. Researchers have found that the way we listen matters more than the number of messages we send. In one study, teenagers who put their phones away during a conversation remembered much more about what their friends said. The lesson is simple: good communication has not changed. It still needs attention, patience and time, and no application can replace a person who is really listening."
+  },
+  {
+   "id": "e3-R3",
+   "t": "open",
+   "q": "3. How did people communicate when the writer's grandfather was young?",
+   "model": "They wrote letters and waited weeks for a reply.",
+   "rule": "Reading",
+   "passage": "When my grandfather was young, he wrote letters to his friends and waited weeks for a reply. Today, we send a message in a second, yet many people say they feel less connected. Researchers have found that the way we listen matters more than the number of messages we send. In one study, teenagers who put their phones away during a conversation remembered much more about what their friends said. The lesson is simple: good communication has not changed. It still needs attention, patience and time, and no application can replace a person who is really listening."
+  },
+  {
+   "id": "e3-R4",
+   "t": "open",
+   "q": "4. Why do some people feel less connected today, according to the passage?",
+   "model": "Because the way we listen matters more than the number of messages we send.",
+   "rule": "Reading",
+   "passage": "When my grandfather was young, he wrote letters to his friends and waited weeks for a reply. Today, we send a message in a second, yet many people say they feel less connected. Researchers have found that the way we listen matters more than the number of messages we send. In one study, teenagers who put their phones away during a conversation remembered much more about what their friends said. The lesson is simple: good communication has not changed. It still needs attention, patience and time, and no application can replace a person who is really listening."
+  },
+  {
+   "id": "e3-R5",
+   "t": "open",
+   "q": "5. What three things does good communication still need?",
+   "model": "Attention, patience and time.",
+   "rule": "Reading",
+   "passage": "When my grandfather was young, he wrote letters to his friends and waited weeks for a reply. Today, we send a message in a second, yet many people say they feel less connected. Researchers have found that the way we listen matters more than the number of messages we send. In one study, teenagers who put their phones away during a conversation remembered much more about what their friends said. The lesson is simple: good communication has not changed. It still needs attention, patience and time, and no application can replace a person who is really listening."
+  },
+  {
+   "id": "e3-W1",
+   "t": "open",
+   "q": "Write a text of about SEVENTY words about a problem in your school and your idea to solve it. Use these elements: the problem, and the steps of your plan.",
+   "model": "One problem in our school is the noise in the library, because students use it as a meeting place. My plan is simple. First, we will put a clear sign at the door and ask teachers to remind students of the rule. Then, a small group will design a quiet corner with extra tables. Finally, we will check the library for two weeks and report the results to the head teacher. I think the change will be easy if everyone understands the reason.",
+   "rule": "Writing"
+  }
+ ]
+}
