@@ -417,9 +417,15 @@
    "q": "are / the children / planting / basil",
    "why": "Find the subject first, then the verb, then the rest.",
    "rule": "Rearrange",
-   "t": "text",
+   "t": "order",
    "accepts": [
     "The children are planting basil."
+   ],
+   "words": [
+    "are",
+    "the children",
+    "planting",
+    "basil"
    ]
   },
   {
@@ -427,9 +433,15 @@
    "q": "didn't / they / the exhibition / visit",
    "why": "Find the subject first, then the verb, then the rest.",
    "rule": "Rearrange",
-   "t": "text",
+   "t": "order",
    "accepts": [
     "They didn't visit the exhibition."
+   ],
+   "words": [
+    "didn't",
+    "they",
+    "the exhibition",
+    "visit"
    ]
   },
   {
