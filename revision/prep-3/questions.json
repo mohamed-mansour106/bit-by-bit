@@ -427,9 +427,15 @@
    "q": "has / she / finished / her project",
    "why": "Find the subject first, then the verb, then the rest.",
    "rule": "Rearrange",
-   "t": "text",
+   "t": "order",
    "accepts": [
     "She has finished her project."
+   ],
+   "words": [
+    "has",
+    "she",
+    "finished",
+    "her project"
    ]
   },
   {
@@ -437,9 +443,16 @@
    "q": "said / he / was / he / tired",
    "why": "Find the subject first, then the verb, then the rest.",
    "rule": "Rearrange",
-   "t": "text",
+   "t": "order",
    "accepts": [
     "He said he was tired."
+   ],
+   "words": [
+    "said",
+    "he",
+    "was",
+    "he",
+    "tired"
    ]
   },
   {
