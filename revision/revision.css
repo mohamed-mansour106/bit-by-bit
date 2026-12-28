@@ -120,3 +120,10 @@ p.passage{margin:0 0 14px;padding:12px 14px;border-right:3px solid var(--accent)
 .chip.used{opacity:.35}
 .chip.opt{font-size:14px}
 .dragghost{position:fixed;z-index:9999;pointer-events:none;opacity:.9;transform:rotate(-2deg);border-radius:12px;border:1px solid var(--accent);background:#16233a;color:var(--ink);display:flex;align-items:center;justify-content:center;padding:8px 12px;font-size:15px}
+
+/* matching rows: give the definition its own line on phones so it is not cut off */
+@media (max-width:640px){
+  .mrow{flex-wrap:wrap;row-gap:6px}
+  .mrow b{flex:1 1 100%}
+  .msel{flex:1 1 100%;max-width:100%}
+}
