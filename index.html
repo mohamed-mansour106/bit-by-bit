@@ -48,7 +48,7 @@ textarea{min-height:90px;resize:vertical}
 label{font-size:13px;color:var(--mut)}
 label.chk{display:flex;gap:8px;align-items:center;color:var(--tx)}label.chk input{width:auto;margin:0}
 button{background:var(--red);color:#fff;border:0;border-radius:10px;padding:10px 14px;font:inherit;cursor:pointer}
-button.sec{background:#1b2a4d;color:var(--tx)}button.ok{background:var(--ok);color:#06251a}button.del{background:#5b1d1d}
+button.sec{background:#1b2a4d;color:var(--tx)}a.sec{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding-inline:12px;border:1px solid #2f4a75;border-radius:10px;background:#1d3157;color:#e6efff;text-decoration:none;font-size:13px;font-weight:650}button.ok{background:var(--ok);color:#06251a}button.del{background:#5b1d1d}
 button.sm{padding:5px 10px;font-size:13px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .bar{height:8px;background:#1b2a4d;border-radius:8px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--ok)}
@@ -242,5 +242,5 @@ for (const type of ['copy','cut']) document.addEventListener(type, e => {
 if ('serviceWorker' in navigator) addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});},{once:true});
 setTimeout(()=>{const splash=document.getElementById('splash');if(splash&&!splash.classList.contains('hide')){splash.remove(); const fs=document.querySelector('[data-boot-fallback]');if(fs)fs.hidden=false;}},3500);
 </script>
-<script type="module" src="app.js?v=review-cards-tab-5"></script>
+<script type="module" src="app.js?v=review-cards-tab-6"></script>
 </body></html>
