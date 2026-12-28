@@ -428,9 +428,16 @@
    "q": "if / it rains / we / will stay / at home",
    "why": "Find the subject first, then the verb, then the rest.",
    "rule": "Rearrange",
-   "t": "text",
+   "t": "order",
    "accepts": [
     "If it rains, we will stay at home."
+   ],
+   "words": [
+    "if",
+    "it rains",
+    "we",
+    "will stay",
+    "at home"
    ]
   },
   {
@@ -438,9 +445,15 @@
    "q": "is / rice / grown / in the nile delta",
    "why": "Find the subject first, then the verb, then the rest.",
    "rule": "Rearrange",
-   "t": "text",
+   "t": "order",
    "accepts": [
     "Rice is grown in the Nile Delta."
+   ],
+   "words": [
+    "is",
+    "rice",
+    "grown",
+    "in the nile delta"
    ]
   },
   {
