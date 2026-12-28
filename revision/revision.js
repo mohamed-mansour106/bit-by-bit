@@ -36,6 +36,7 @@ const answerText = q => {
   if (!q) return '';
   if (q.t === 'mcq') return q.choices[q.ai];
   if (q.t === 'matching') return q.key.map((k, i) => (i + 1) + '-' + LETTERS[k]).join(', ');
+  if (q.t === 'order') return (q.accepts || [])[0] || '';
   if (q.parts) return q.parts.map(p => p[0]).join(' / ');
   return (q.accepts || []).join(' / ');
 };
@@ -43,7 +44,7 @@ const answerText = q => {
 function correct(q, ans) {
   if (!q || ans == null) return false;
   if (q.t === 'mcq') return ans === q.ai;
-  if (q.t === 'text') return typeof ans === 'string' && ans.trim() !== '' && one(ans, q.accepts);
+  if (q.t === 'text' || q.t === 'bank') return typeof ans === 'string' && ans.trim() !== '' && one(ans, q.accepts);
   if (q.t === 'fill_two' || q.t === 'cloze') {
     const v = Array.isArray(ans) ? ans : [];
     if (q.parts.every((p, i) => one(v[i] || '', p))) return true;
@@ -55,6 +56,12 @@ function correct(q, ans) {
     return false;
   }
   if (q.t === 'matching') { const v = Array.isArray(ans) ? ans : []; return q.key.every((k, i) => v[i] === k); }
+  if (q.t === 'order') {
+    const v = Array.isArray(ans) ? ans : [];
+    if (v.length !== (q.words || []).length) return false;
+    const built = v.map(x => q.words[x]).join(' ').replace(/,/g, '');
+    return (q.accepts || []).some(a => norm(String(a).replace(/,/g, '')) === norm(built));
+  }
   return false;
 }
 
@@ -62,11 +69,52 @@ function touched(q, ans) {
   if (ans == null) return false;
   if (q.t === 'mcq') return typeof ans === 'number';
   if (q.t === 'matching') return Array.isArray(ans) && ans.length === q.left.length && ans.every(x => typeof x === 'number');
+  if (q.t === 'order') return Array.isArray(ans) && ans.length > 0;
   if (q.t === 'fill_two' || q.t === 'cloze') return Array.isArray(ans) && ans.some(x => String(x == null ? '' : x).trim() !== '');
   return String(ans).trim() !== '';
 }
 
 const GAP = /\s*_{2,}\s*/;
+
+function dragChip(node, payload, dropSelector, onDrop) {
+  node.addEventListener('pointerdown', ev => {
+    if (node.disabled || ev.button > 0) return;
+    const startX = ev.clientX, startY = ev.clientY;
+    let ghost = null, moved = false;
+    const move = e => {
+      if (!moved && Math.abs(e.clientX - startX) + Math.abs(e.clientY - startY) < 8) return;
+      if (!moved) {
+        moved = true;
+        const r = node.getBoundingClientRect();
+        ghost = node.cloneNode(true);
+        ghost.classList.add('dragghost');
+        ghost.style.width = r.width + 'px';
+        ghost.style.height = r.height + 'px';
+        document.body.append(ghost);
+      }
+      ghost.style.left = (e.clientX - 20) + 'px';
+      ghost.style.top = (e.clientY - 24) + 'px';
+      document.querySelectorAll(dropSelector + '.dropover').forEach(n => n.classList.remove('dropover'));
+      const t = document.elementFromPoint(e.clientX, e.clientY);
+      const zone = t && t.closest(dropSelector);
+      if (zone) zone.classList.add('dropover');
+    };
+    const end = e => {
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', end);
+      document.removeEventListener('pointercancel', end);
+      if (ghost) ghost.remove();
+      document.querySelectorAll(dropSelector + '.dropover').forEach(n => n.classList.remove('dropover'));
+      if (!moved) return;
+      const t = document.elementFromPoint(e.clientX, e.clientY);
+      const zone = t && t.closest(dropSelector);
+      if (zone) onDrop(zone, payload);
+    };
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', end);
+    document.addEventListener('pointercancel', end);
+  });
+}
 
 export function boot(data) {
   const root = document.querySelector('[data-rev]');
@@ -96,6 +144,9 @@ export function boot(data) {
     root.append(header());
     if (state.index >= total) { if (exam && !submitted) { root.append(submitCard()); return; } root.append(result()); return; }
     root.append(questionCard(qs[state.index], state.index));
+    // English questions inside an RTL page: let each line pick its own base direction
+    // so a sentence keeps its full stop at the end instead of moving it to the front.
+    root.querySelectorAll('.q,.chip,.mrow b,.fb,.wbox').forEach(n => { if (!n.dir) n.dir = 'auto'; });
   }
 
   function header() {
@@ -204,6 +255,60 @@ export function boot(data) {
       inp.addEventListener('input', () => { state.answers[i] = inp.value; save(); });
       inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !exam && !checked) { state.checked[i] = true; save(); render(); } });
       card.append(inp);
+    } else if (q.t === 'bank') {
+      const parts = String(q.q).split(GAP);
+      const p = el('p', 'q');
+      p.append(document.createTextNode(parts[0] || ''));
+      const slot = el('button', 'gapbank' + (typeof ans === 'string' && ans ? '' : ' empty'), typeof ans === 'string' && ans ? ans : 'اختار كلمة');
+      slot.type = 'button';
+      slot.disabled = disabled;
+      slot.setAttribute('aria-label', 'الفراغ');
+      slot.addEventListener('click', () => { state.answers[i] = ''; save(); render(); });
+      p.append(slot);
+      if (parts.length > 1) p.append(document.createTextNode(parts.slice(1).join(' ______ ')));
+      card.append(p);
+      const box = el('div', 'chips');
+      box.setAttribute('role', 'group');
+      (q.chips || []).forEach(c => {
+        const b = el('button', 'chip' + (typeof ans === 'string' && norm(ans) === norm(c) ? ' on' : ''), c);
+        b.type = 'button';
+        b.disabled = disabled;
+        b.addEventListener('click', () => { state.answers[i] = c; save(); render(); });
+        box.append(b);
+      });
+      card.append(box);
+    } else if (q.t === 'order') {
+      const chosen = Array.isArray(ans) ? ans.slice() : [];
+      const tray = el('div', 'tray' + (chosen.length ? '' : ' empty'));
+      tray.setAttribute('data-drop', 'tray');
+      tray.append(el('span', null, chosen.length ? chosen.map(x => q.words[x]).join(' ') : 'رتّب الكلمات هنا'));
+      card.append(tray);
+      const pool = el('div', 'chips');
+      q.words.forEach((w, wi) => {
+        const used = chosen.includes(wi);
+        const b = el('button', 'chip' + (used ? ' used' : ''), w);
+        b.type = 'button';
+        b.disabled = disabled || used;
+        b.addEventListener('click', () => {
+          const next = (Array.isArray(state.answers[i]) ? state.answers[i].slice() : []);
+          if (!next.includes(wi)) { next.push(wi); state.answers[i] = next; save(); render(); }
+        });
+        if (!b.disabled) dragChip(b, wi, '[data-drop="tray"]', (zone, payload) => {
+          const next = (Array.isArray(state.answers[i]) ? state.answers[i].slice() : []);
+          if (typeof payload === 'number' && !next.includes(payload)) { next.push(payload); state.answers[i] = next; save(); render(); }
+        });
+        pool.append(b);
+      });
+      card.append(pool);
+      if (chosen.length && !disabled) {
+        const undo = el('div', 'row');
+        const back = el('button', 'btn', 'امسح آخر كلمة'); back.type = 'button';
+        back.addEventListener('click', () => { const next = (Array.isArray(state.answers[i]) ? state.answers[i].slice() : []); next.pop(); state.answers[i] = next; save(); render(); });
+        const clear = el('button', 'btn', 'ابدأ من جديد'); clear.type = 'button';
+        clear.addEventListener('click', () => { state.answers[i] = []; save(); render(); });
+        undo.append(back, clear);
+        card.append(undo);
+      }
     } else if (q.t === 'fill_two' || q.t === 'cloze') {
       const values = Array.isArray(ans) ? ans.slice() : [];
       const s = sentence(q, values, (k, v) => {
@@ -218,6 +323,7 @@ export function boot(data) {
       const list = el('div', 'match');
       q.left.forEach((word, li) => {
         const row = el('label', 'mrow');
+        row.setAttribute('data-row', String(li));
         row.append(el('b', null, (li + 1) + '. ' + word));
         const sel = el('select', 'msel');
         sel.setAttribute('aria-label', 'معنى ' + word);
@@ -235,6 +341,19 @@ export function boot(data) {
         list.append(row);
       });
       card.append(list);
+      const optbox = el('div', 'chips');
+      q.right.forEach((opt, oi) => {
+        const b = el('button', 'chip opt', opt);
+        b.type = 'button';
+        b.disabled = disabled;
+        if (!disabled) dragChip(b, oi, '.mrow', (zone, payload) => {
+          const li = Number(zone.getAttribute('data-row'));
+          const next = (Array.isArray(state.answers[i]) ? state.answers[i].slice() : []);
+          next[li] = payload; state.answers[i] = next; save(); render();
+        });
+        optbox.append(b);
+      });
+      card.append(optbox);
     }
 
     if (exam) {
