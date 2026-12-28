@@ -423,7 +423,7 @@ function nav(offlineMode=false) {
   const logout=offlineMode&&!S.profile?`<button type="button" data-restore-register disabled>${tabIcon('account')}<span>تسجيل</span></button>`:tab('logout','تسجيل خروج','logout');
   if(offlineMode)return `<nav class="bbb-bottom-nav" aria-label="التبويبات">${base}${tab('offline','دروسي أوفلاين','offline',['offline','offlineLesson'].includes(S.view))}${games}${logout}</nav>`;
   const personal=role==='teacher'?tab('teach','أنا مدرس','account',!!(teacherFlow||dashboard.teacherOnly(S.view)||['classrooms','teacherappointments'].includes(S.view))):role==='student'?tab('mine','أنا طالب','account',['mine','studentfollows','classrooms','classhistory','appointments'].includes(S.view)):'';
-  return `<nav class="bbb-bottom-nav" aria-label="التبويبات">${base}${tab('books','كتب وملخصات','books',['books','sums'].includes(S.view))}${games}${personal}${S.admin?tab('admin','إدارة'+(S.pend?` <small>${S.pend}</small>`:''),'admin',S.view==='admin'):''}${logout}</nav>`;
+  return `<nav class="bbb-bottom-nav" aria-label="التبويبات">${base}${tab('books','كتب وملخصات','books',['books','sums','cards','xbooks'].includes(S.view))}${games}${personal}${S.admin?tab('admin','إدارة'+(S.pend?` <small>${S.pend}</small>`:''),'admin',S.view==='admin'):''}${logout}</nav>`;
 }
 
 const gameNames = Object.freeze({match:'مطابقة الكلمات',listen:'اسمع واختار',sentence:'رتب الجملة',race:'تحدي السرعة',scramble:'خمن الكلمة',read:'اقرأ وأجب'});
@@ -877,7 +877,7 @@ async function render({finishRestore=false,retryPage=false} = {}) {
   if(popupBody!==null)body=dashboard.dashboardTop();
   displayedView=view;displayedPageKey=pageKey;
   if(renderFailed)body='<section class="card" data-render-failed><p>حصلت مشكلة وإحنا بنجهّز الصفحة دي.</p><button type="button" class="sec" data-act="retryFullPage">حاول تاني</button><button type="button" class="sec" data-act="reloadPage">إعادة تحميل الصفحة</button></section>';
-  $app.innerHTML = header() + bk + msgBox() + (S.user&&!S.cached&&!offlineFor()&&S.view==='home'&&!body.startsWith('<main class="bbb-home">')?offlineCard():'') + (S.user&&!S.cached&&['books','sums'].includes(S.view)&&(!offlineFor()||availableOffline(S.view))?librarySwitcher():'') + body + nav(offlineFor());
+  $app.innerHTML = header() + bk + msgBox() + (S.user&&!S.cached&&!offlineFor()&&S.view==='home'&&!body.startsWith('<main class="bbb-home">')?offlineCard():'') + (S.user&&!S.cached&&['books','sums','cards','xbooks'].includes(S.view)&&(!offlineFor()||availableOffline(S.view))?librarySwitcher():'') + body + nav(offlineFor());
   if(focusedMatch!==null&&view==='game') {
     const cards=[...$app.querySelectorAll('button[data-a=flip]:not(:disabled)')];
     (cards.find(c=>c.dataset.i===focusedMatch)||cards.find(c=>Number(c.dataset.i)>Number(focusedMatch))||cards[0]||$app.querySelector('button[data-a=again]'))?.focus({preventScroll:true});
@@ -981,7 +981,7 @@ const ACT = {
   returnLibraryGrades:()=>{if(libraryMode(S.view)&&libraryStage()){S.libGrade='all';S.libSubject='all';go(S.view,{},true);}},
   openLibraryEnglish:()=>{if(libraryMode(S.view)&&libraryStage()&&S.libGrade!=='all'&&validGrade(libraryStage(),S.libGrade)){S.libSubject='english';go(S.view);}},
   returnLibrarySubjects:()=>{if(libraryMode(S.view)&&libraryStage()&&S.libGrade!=='all'){S.libSubject='all';go(S.view,{},true);}},
-  libraryLanding: () => {if(!['books','sums'].includes(S.view))return;const view=S.view;applyLearningFilters({view,level:null,grade:'all'});go(view);},
+  libraryLanding: () => {if(!['books','sums','cards','xbooks'].includes(S.view))return;const view=S.view;applyLearningFilters({view,level:null,grade:'all'});go(view);},
   sgrade: d => {if(S.view==='sums'&&validSumGrade(S.sm,d.v)){S.sgr=d.v;S.stch='all';updateLearningAddress('sums',S.p,true);render();}},
   steacher: d => { S.stch = d.v; render(); },
   save: async (d, el) => {
@@ -1034,7 +1034,7 @@ const ACT = {
   offlineDelete: async d => {await offline.erase(d.id,d.lid).catch(()=>{});await render();},
   retryFullPage:()=>render({retryPage:true}),
   reloadPage:()=>location.reload(),
-  nav: d => { if(['books','sums'].includes(d.v))applyLearningFilters({view:d.v,level:null,grade:'all'}); if (d.reset) { S.section = 'all'; S.filter = 'all'; S.grade = 'all'; S.subject = 'all'; S.teacher = 'all'; S.fo = {}; S.q = ''; } S.hist = []; if(!openIndependent(d.v))go(d.v, undefined, !learningViews.includes(d.v)); },
+  nav: d => { if(['books','sums','cards','xbooks'].includes(d.v))applyLearningFilters({view:d.v,level:null,grade:'all'}); if (d.reset) { S.section = 'all'; S.filter = 'all'; S.grade = 'all'; S.subject = 'all'; S.teacher = 'all'; S.fo = {}; S.q = ''; } S.hist = []; if(!openIndependent(d.v))go(d.v, undefined, !learningViews.includes(d.v)); },
   google: async () => {
     const wantsTeacher = !!(document.querySelector('[name=teacher]') || {}).checked;
     const stEl = document.querySelector('[name=stype]:checked');
