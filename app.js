@@ -63,7 +63,7 @@ function saveMineCopy(uid,copy){
 }
 const stageKeys=['foundation','primary','prep','secondary'];
 const staticOffline=new Set(['games','game','series','episode','exam','course','quiz','faculty']);
-const cachedOffline=new Set(['grades','subjects','list','books','sums','cards']);
+const cachedOffline=new Set(['grades','subjects','list','books','sums','cards','xbooks']);
 const availableOffline=v=>staticOffline.has(v)||cachedOffline.has(v)&&!!readHomeCopy(S.user?.uid)?.school||v==='mine'&&!!readMineCopy(S.user?.uid);
 const offlineDestination=t=>{if(t?.view==='offline')return t;const saved=readSavedTarget();if(saved)return saved;if(t&&availableOffline(t.view))return t;const stage=readGradeAddress();return stage&&availableOffline('grades')?{view:'grades',stage}:null;};
 const offlineLanding=(target,shared)=>offlineDestination(target)||{view:(target||shared||readGradeAddress())?'offline':'home'};
@@ -186,13 +186,13 @@ const selectCourseViews=['stats','teacherquiz'];
 const shareViews=['shareteacher','sharedcourse','sharedlesson'];
 const isSavedView=v=>v==='offline'||v==='offlineLesson';
 const readSavedTarget=()=>{const t=readLearningAddress();return t&&['lesson','offlineLesson'].includes(t.view)?{view:'offlineLesson',id:t.id,lid:t.lid}:t?.view==='offline'?t:null;};
-const learningViews=[...detailViews,...simpleViews,'faculty','subjects','list','books','sums','cards','game','series','episode','stats','teacherquiz'];
+const learningViews=[...detailViews,...simpleViews,'faculty','subjects','list','books','sums','cards','xbooks','game','series','episode','stats','teacherquiz'];
 const bookStages=stageKeys;
 const validLearnId=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(id);
 const validSection=k=>k==='none'||Object.hasOwn(SEC,k);
 const validGrade=(k,g)=>g==='all'||Object.hasOwn(GR[k]||{},g);
 const libraryGradeCode=(stage,g)=>stage==='foundation'?({g1:'kg',g2:'fp',g3:'fe',g4:'fs'}[g]||g):g;
-const libraryMode=view=>view==='books'||view==='sums'||view==='cards';
+const libraryMode=view=>view==='books'||view==='sums'||view==='cards'||view==='xbooks';
 function readLearningAddress(){
   const u=new URL(location.href),v=u.searchParams.getAll('open'),c=u.searchParams.getAll('c'),l=u.searchParams.getAll('l'),level=u.searchParams.getAll('level'),grade=u.searchParams.getAll('grade');
   if(['teacher','course','lesson','stage'].some(k=>u.searchParams.has(k))||v.length!==1||!learningViews.includes(v[0])||level.length>1||grade.length>1)return null;
@@ -228,6 +228,7 @@ function applyLearningFilters(target){
   if(target.view==='books')S.bk=target.level;
   if(target.view==='sums'){if(S.sm!==target.level||S.libGrade!==target.grade)S.stch='all';S.sm=target.level;S.sgr='all';}
   if(target.view==='cards')S.cd=target.level;
+  if(target.view==='xbooks')S.xb=target.level;
   if(libraryMode(target.view)){S.libGrade=target.grade||'all';S.libSubject=target.subject||'all';}
 }
 function learningURL(view,p,u){
@@ -249,6 +250,7 @@ function learningURL(view,p,u){
   if(view==='books'&&S.bk)u.searchParams.set('level',S.bk);
   if(view==='sums'&&S.sm)u.searchParams.set('level',S.sm);
   if(view==='cards'&&S.cd)u.searchParams.set('level',S.cd);
+  if(view==='xbooks'&&S.xb)u.searchParams.set('level',S.xb);
   if(libraryMode(view)&&S.libGrade&&S.libGrade!=='all'){u.searchParams.set('grade',S.libGrade);u.searchParams.set('pick','1');if(S.libSubject==='english')u.searchParams.set('subject','english');}
   return true;
 }
@@ -399,7 +401,7 @@ const installCard = () => {
 };
 function librarySwitcher(){
   const tab=(view,label)=>`<button type="button" class="sec" data-act="libraryTab" data-v="${view}" ${S.view===view?'aria-current="page"':''}>${label}</button>`;
-  return `<div class="bbb-library" role="group" aria-label="الكتب والملخصات">${tab('books','الكتب')}${tab('sums','الملخصات')}${tab('cards','كروت المراجعة')}</div>`;
+  return `<div class="bbb-library" role="group" aria-label="الكتب والملخصات">${tab('books','الكتب')}${tab('sums','الملخصات')}${tab('cards','كروت المراجعة')}${tab('xbooks','الكتب الخارجية')}</div>`;
 }
 const navGlyphs={
   home:'M3 10l9-7 9 7v10H3z M9 20v-6h6v6',
@@ -710,7 +712,7 @@ async function offlineView(){
   if(S.view==='subjects')return vSubjects();
   if(S.view==='list')return (await import('./learning-offline-catalog.js?v=3')).catalogView({S,SEC,GR,esc,copy:readHomeCopy(S.user.uid)});
   if(S.view==='mine')return (await import('./learning-offline-mine.js?v=1')).mineCopyView(readMineCopy(S.user.uid),esc);
-  const note={games:'الألعاب بتشتغل على الجهاز. النجوم محفوظة هنا؛ تسجيل يوم المذاكرة محتاج نت.',game:'أوفلاين: اللعب والنجوم على الجهاز. صوت اللعبة حسب دعم الجهاز.',books:'قائمة الكتب محفوظة. فتح روابط الكتب أو حفظ اختيار جديد محتاج إنترنت.',sums:'قائمة الملخصات محفوظة. افتح النسخة اللي حفظتها هنا، وباقي الملفات محتاجة إنترنت.',cards:'كروت المراجعة محفوظة. فتح الكروت أو تحميلها محتاج إنترنت.',series:'قائمة المسلسلات والحلقات محفوظة. مشاهدة الفيديو تحتاج إنترنت.'}[S.view];
+  const note={games:'الألعاب بتشتغل على الجهاز. النجوم محفوظة هنا؛ تسجيل يوم المذاكرة محتاج نت.',game:'أوفلاين: اللعب والنجوم على الجهاز. صوت اللعبة حسب دعم الجهاز.',books:'قائمة الكتب محفوظة. فتح روابط الكتب أو حفظ اختيار جديد محتاج إنترنت.',sums:'قائمة الملخصات محفوظة. افتح النسخة اللي حفظتها هنا، وباقي الملفات محتاجة إنترنت.',cards:'كروت المراجعة محفوظة. فتح الكروت أو تحميلها محتاج إنترنت.',xbooks:'قايمة الكتب الخارجية محفوظة. فتح لينك الناشر محتاج إنترنت.',series:'قائمة المسلسلات والحلقات محفوظة. مشاهدة الفيديو تحتاج إنترنت.'}[S.view];
   try{return (note?offlineNotice(note):'')+await VIEWS[S.view]();}
   catch(e){if(offlineFor())return offlineNotice('القسم ده لسه ما اتحفظش على الجهاز. افتحه بالنت الأول.')+await offline.shelf(await coursePacks.list().catch(()=>[]));throw e;}
 }
@@ -745,8 +747,8 @@ async function refreshCoursePacks(){
 }
 
 const vMine=()=>import('./learning-mine.js?v=mine-batched-1').then(m=>m.myCoursesView({S,F,db,auth,colSnap,lessonsOf,eid,savedHtml,dashboard,esc,sharing,saveMineCopy,maySnapshot:!offlineFor(),onlyMine:teacherFlow?.key==='mine',schoolFeatures}));
-const libraryStage=()=>S.view==='books'?S.bk:S.view==='cards'?S.cd:S.sm;
-const libraryTitle=()=>S.view==='cards'?'كروت المراجعة':'الكتب والملخصات';
+const libraryStage=()=>S.view==='books'?S.bk:S.view==='cards'?S.cd:S.view==='xbooks'?S.xb:S.sm;
+const libraryTitle=()=>S.view==='cards'?'كروت المراجعة':S.view==='xbooks'?'الكتب الخارجية':'الكتب والملخصات';
 const libraryLanding=()=>`<main class="bbb-home" data-library-stages><section aria-labelledby="bbb-library-title"><div class="bbb-home-heading"><h2 id="bbb-library-title">${libraryTitle()}</h2><small>اختار المرحلة التعليمية</small></div><div class="bbb-home-stages">${homeStages.map(([id,title,sub],i)=>`<button type="button" class="bbb-home-stage" data-act="libraryStage" data-v="${id}"><b>${title}</b><small>${sub}</small>${homeArt(i)}</button>`).join('')}</div></section></main>`;
 const libraryCrumb=stage=>`<div class="bbb-grade-title" data-library-stage="${stage}"><button type="button" data-act="libraryLanding" aria-label="رجوع للمراحل التعليمية">→</button><strong>${SEC[stage]}</strong></div>`;
 function libraryRow(grid,type,stage,grade,title,i,count,content){
@@ -764,6 +766,16 @@ function libraryRow(grid,type,stage,grade,title,i,count,content){
 const vBooks=async()=>{if(!S.bk)return libraryLanding();const [{booksView},{subjectGrid}]=await Promise.all([import('./learning-books.js?v=library-subject-1'),import('./subject-grid.js?v=term-tag-1')]);return libraryCrumb(S.bk)+booksView({S,SEC,GR,mySt,soon,stBar,linkRow,libraryRow:libraryRow.bind(null,subjectGrid),offline:offlineFor()});};
 const vSums=async()=>{if(!S.sm)return libraryLanding();const [{summariesView},{subjectGrid}]=await Promise.all([import('./learning-summaries.js?v=library-subject-1'),import('./subject-grid.js?v=term-tag-1')]);return libraryCrumb(S.sm)+await summariesView({S,SEC,GR,mySt,soon,stBar,linkRow,esc,safeUrl,mobilePdfLabel,starBtn,libraryRow:libraryRow.bind(null,subjectGrid),offline:offlineFor(),localPdfCard:S.sm==='primary'&&(!S.libGrade||S.libGrade==='all')?await localPdf.card({offline:offlineFor()}):''});};
 const vCards=async()=>{if(!S.cd)return libraryLanding();const gallery=await import('./lesson-review-cards.js?v=batch-5').then(m=>m.reviewGallery(esc,S.cd,offlineFor())).catch(()=>'');return libraryCrumb(S.cd)+gallery;};
+const xbGradeName=(sec,g)=>{const names={foundation:'تأسيس',primary:['أولى','تانية','تالتة','رابعة','خامسة','سادسة'],prep:['أولى','تانية','تالتة'],secondary:['أولى','تانية','تالتة']}[sec];const n=Array.isArray(names)?names[Number(g)-1]:names;return n?`${n} ${sec==='primary'?'ابتدائي':sec==='prep'?'إعدادي':sec==='secondary'?'ثانوي':''}`.trim():'';};
+const vXBooks=async()=>{
+  if(!S.xb)return libraryLanding();
+  const {EXTERNAL_BOOKS}=await import('./external-books.js?v=1').catch(()=>({EXTERNAL_BOOKS:[]}));
+  const list=(EXTERNAL_BOOKS||[]).filter(b=>b&&b.sec===S.xb&&b.url&&/^https?:/i.test(b.url));
+  const head=libraryCrumb(S.xb);
+  if(!list.length)return head+`<section class="card" data-external-books-empty><b>لسه مفيش كتب خارجية للمرحلة دي</b><div class="mut">بنجمع لينكات الكتب من الناشرين، وأول ما توصل بتنزل هنا بلينك للناشر.</div></section>`;
+  const rows=list.map(b=>`<article class="card" data-external-book><b>${esc(b.t||'')}</b><div class="mut">${esc([xbGradeName(S.xb,b.g),b.a,b.pub].filter(Boolean).join(' · '))}</div><a class="sec" style="display:inline-flex;align-items:center;min-height:44px;padding-inline:12px;margin-block:6px" href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">افتح عند الناشر</a></article>`).join('');
+  return head+`<section aria-labelledby="bbb-xbooks-heading"><h2 id="bbb-xbooks-heading" style="margin-block:0 4px">كتب خارجية · ${esc(SEC[S.xb]||'')}</h2><p class="mut" style="margin-block:0 8px">دي كتب من الناشرين، بنوجهك ليها بلينك. مش نسخ مرفوعة على Bit by Bit.</p>${rows}</section>`;
+};
 const offlineShelfView=async()=>(await localPdf.card({offline:offlineFor(),shelf:true}))+await offline.shelf(await coursePacks.list().catch(()=>[]));
 let teacherFlow=null;
 function closeTeacherPopup(){const old=teacherFlow;teacherFlow=null;if(!old)return;S.hist=old.hist;S.view='teach';S.p={};S.msg='';void render().then(()=>{if(S.view==='teach')$app.querySelector(`[data-act=teacherPopup][data-key=${old.key}]`)?.focus();});}
@@ -788,7 +800,7 @@ async function facultyCourses(staff){
  try{const q=await F.getDocsFromServer(F.query(availableCourses(),F.where('teacherUid','==',EDITORIAL_UID)));if(auth.currentUser?.uid!==uid||S.user?.uid!==uid||offlineFor())return null;return q.docs.map(d=>({id:d.id,...d.data()})).filter(c=>c.published===true&&validLearnId(c.id)&&sharing.schoolAllowed(c)&&courseStaff(c)?.id===staff);}
  catch{return null;}
 }
-const VIEWS = { ...dashboard.views, classrooms:()=>classrooms().then(m=>m.view()), appointments:()=>appointments().then(m=>m.student()), teacherappointments:()=>appointments().then(m=>m.teacherView(S.p)), classhistory:classHistory, teachernewcourse:vNewCourse, teachersaved:()=>savedHtml(), offline: offlineShelfView, offlineLesson: () => offlineFor()?offline.page(S.p.id,S.p.lid,dlgHtml):'<div class="card mut">بنتأكد إن الدرس متاح لحسابك…</div>', shareteacher: sharing.profile, sharedcourse: () => vCourse(true), sharedlesson: () => vLesson(true), exam: async () => (await examModule()).examView(S,esc,offlineFor()), games: async () => (await gamesModule()).vGames(S), game: async () => {const p=S.p;const [core,view]=await Promise.all([gamesModule(),import('./learning-game.js?v=a11y-1')]);if(S.view!=='game'||S.p!==p)return '';core.openGame(p,{S,go,render,markStudyDay});return view.vGame(S);}, series: vSeries, episode:vEpisode, sums: vSums, cards: vCards, books: vBooks, stats: vStats, cert: vCert, home: vHome, list: vHome, grades: vGrades, subjects:vSubjects, faculty: async()=>{const staff=S.p.staff;const [{facultyPage},salma,real,assigned,follow]=await Promise.all([import('./virtual-teachers.js?v=staff-courses-1'),staff==='salma'&&!offlineFor()?salmaProfile().then(m=>m.view()):null,!staff?directory.directory():null,staff?facultyCourses(staff):null,staff?virtualFollow().then(m=>m.view(staff)):null]);return facultyPage(staff,salma||{},real||{},assigned,esc,staff==='salma'?salma?.follow:follow);}, studentfollows:async()=>{const [f,m,v]=await Promise.allSettled([dashboard.views.studentfollows(),salmaProfile().then(m=>m.manage()),virtualFollow().then(m=>m.manage())]);return (f.status==='fulfilled'?f.value:'<h2>المدرسون اللي بتتابعهم</h2><p class="card mut">متابعة حسابات المدرسين مش متاحة دلوقتي.</p>')+(m.status==='fulfilled'?m.value:'')+(v.status==='fulfilled'?v.value:'');}, course: vCourse, lesson: vLesson, quiz: () => import('./learning-quiz.js?v=1').then(m=>m.quizView({S,F,db,eid,esc,parseQuiz,loadQuizAccess})), mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
+const VIEWS = { ...dashboard.views, classrooms:()=>classrooms().then(m=>m.view()), appointments:()=>appointments().then(m=>m.student()), teacherappointments:()=>appointments().then(m=>m.teacherView(S.p)), classhistory:classHistory, teachernewcourse:vNewCourse, teachersaved:()=>savedHtml(), offline: offlineShelfView, offlineLesson: () => offlineFor()?offline.page(S.p.id,S.p.lid,dlgHtml):'<div class="card mut">بنتأكد إن الدرس متاح لحسابك…</div>', shareteacher: sharing.profile, sharedcourse: () => vCourse(true), sharedlesson: () => vLesson(true), exam: async () => (await examModule()).examView(S,esc,offlineFor()), games: async () => (await gamesModule()).vGames(S), game: async () => {const p=S.p;const [core,view]=await Promise.all([gamesModule(),import('./learning-game.js?v=a11y-1')]);if(S.view!=='game'||S.p!==p)return '';core.openGame(p,{S,go,render,markStudyDay});return view.vGame(S);}, series: vSeries, episode:vEpisode, sums: vSums, cards: vCards, xbooks: vXBooks, books: vBooks, stats: vStats, cert: vCert, home: vHome, list: vHome, grades: vGrades, subjects:vSubjects, faculty: async()=>{const staff=S.p.staff;const [{facultyPage},salma,real,assigned,follow]=await Promise.all([import('./virtual-teachers.js?v=staff-courses-1'),staff==='salma'&&!offlineFor()?salmaProfile().then(m=>m.view()):null,!staff?directory.directory():null,staff?facultyCourses(staff):null,staff?virtualFollow().then(m=>m.view(staff)):null]);return facultyPage(staff,salma||{},real||{},assigned,esc,staff==='salma'?salma?.follow:follow);}, studentfollows:async()=>{const [f,m,v]=await Promise.allSettled([dashboard.views.studentfollows(),salmaProfile().then(m=>m.manage()),virtualFollow().then(m=>m.manage())]);return (f.status==='fulfilled'?f.value:'<h2>المدرسون اللي بتتابعهم</h2><p class="card mut">متابعة حسابات المدرسين مش متاحة دلوقتي.</p>')+(m.status==='fulfilled'?m.value:'')+(v.status==='fulfilled'?v.value:'');}, course: vCourse, lesson: vLesson, quiz: () => import('./learning-quiz.js?v=1').then(m=>m.quizView({S,F,db,eid,esc,parseQuiz,loadQuizAccess})), mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
 
 let renderTicket = 0, displayedView, displayedPageKey, transitionStop;
 const pageWaitText={classrooms:'بنحمّل الفصول…',classhistory:'بنحمّل سجل الفصل…',course:'بنحمّل الكورس…',sharedcourse:'بنحمّل الكورس…',lesson:'بنفتح الدرس…',sharedlesson:'بنفتح الدرس…',quiz:'بنتأكد إن الاختبار متاح…',books:'بنحمّل الكتب…',sums:'بنحمّل الملخصات…',faculty:'بنحمّل دليل المدرّسين…',list:'بنحمّل الكورسات…',teach:'بنجهّز صفحة المدرّس…',admin:'بنجهّز صفحة الإدارة…'};
@@ -960,8 +972,8 @@ const ACT = {
   examstart: async () => {const m=await examModule();if(S.view!=='exam'||(offlineFor()&&!await m.offlineExamReady()))return;S.ex=m.examNew();render();},
   exampick: async d => {const exam=S.ex,index=exam?.i,uid=S.user?.uid,m=await examModule();if(offlineFor()&&!await m.offlineExamReady())return;if(!exam||exam.done||S.view!=='exam'||S.user?.uid!==uid||S.ex!==exam||exam.i!==index)return;m.examPick(exam,Number(d.i));render();},
   examback: async () => { (await examModule()).examBack(S.ex); render(); },
-  libraryStage: d => {if(!['books','sums','cards'].includes(S.view)||!stageKeys.includes(d.v)||(offlineFor()&&!availableOffline(S.view)))return;applyLearningFilters({view:S.view,level:d.v,grade:'all'});go(S.view);},
-  libraryTab: d => {if(!['books','sums','cards'].includes(S.view)||!['books','sums','cards'].includes(d.v)||S.view===d.v)return;const level=libraryStage()||null;applyLearningFilters({view:d.v,level,grade:level?(S.libGrade||'all'):'all'});go(d.v);},
+  libraryStage: d => {if(!['books','sums','cards','xbooks'].includes(S.view)||!stageKeys.includes(d.v)||(offlineFor()&&!availableOffline(S.view)))return;applyLearningFilters({view:S.view,level:d.v,grade:'all'});go(S.view);},
+  libraryTab: d => {if(!['books','sums','cards','xbooks'].includes(S.view)||!['books','sums','cards','xbooks'].includes(d.v)||S.view===d.v)return;const level=libraryStage()||null;applyLearningFilters({view:d.v,level,grade:level?(S.libGrade||'all'):'all'});go(d.v);},
   pickLibraryGrade:d=>{const stage=libraryStage();if(libraryMode(S.view)&&stage&&d.v!=='all'&&validGrade(stage,d.v)){S.libGrade=d.v;S.libSubject='all';go(S.view);}},
   returnLibraryGrades:()=>{if(libraryMode(S.view)&&libraryStage()){S.libGrade='all';S.libSubject='all';go(S.view,{},true);}},
   openLibraryEnglish:()=>{if(libraryMode(S.view)&&libraryStage()&&S.libGrade!=='all'&&validGrade(libraryStage(),S.libGrade)){S.libSubject='english';go(S.view);}},
