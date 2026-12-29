@@ -1,3 +1,5 @@
+import { initStatsPopup, statsButton } from './learning-stats-popup.js?v=stats-1';
+
 export async function vAdmin({S,F,db,auth,dashboard,esc}) {
   const noAccess = '<div class="card">القسم ده للإدارة بس.</div>';
   const uid = auth.currentUser?.uid;
@@ -9,9 +11,10 @@ export async function vAdmin({S,F,db,auth,dashboard,esc}) {
   if (!stillAdminSession() || !conf.exists() || conf.data().adminUid !== uid) return noAccess;
   const users = (await getDocsFromServer(F.collection(db, 'users'))).docs.map(d => ({ ...d.data(), id: d.id }));
   if (!stillAdminSession()) return noAccess;
+  initStatsPopup({F,db});
   const req = users.filter(u => u.wantsTeacher && u.role !== 'teacher');
   const teachers = users.filter(u => u.role === 'teacher');
-  return `<h2>الإدارة</h2>${dashboard.adminLink()}<h3>طلبات مدرسين</h3>` + (req.length ? req.map(u => `<div class="card lesson"><span>${esc(u.name)}<div class="mut" dir="ltr">${esc(u.email)}</div></span><button class="ok sm" data-act="approve" data-id="${esc(u.id)}">فعّل كمدرس</button></div>`).join('') : '<div class="card mut">مفيش طلبات.</div>') +
+  return `<h2>الإدارة</h2>${dashboard.adminLink()}<div class="row" style="margin:10px 0 14px">${statsButton()}</div><h3>طلبات مدرسين</h3>` + (req.length ? req.map(u => `<div class="card lesson"><span>${esc(u.name)}<div class="mut" dir="ltr">${esc(u.email)}</div></span><button class="ok sm" data-act="approve" data-id="${esc(u.id)}">فعّل كمدرس</button></div>`).join('') : '<div class="card mut">مفيش طلبات.</div>') +
     `<h3>المدرسين</h3>` + (teachers.length ? teachers.map(u => `<div class="card lesson"><span>${esc(u.name)}<div class="mut" dir="ltr">${esc(u.email)}</div></span><button class="del sm" data-act="revoke" data-id="${esc(u.id)}">شيل</button></div>`).join('') : '<div class="card mut">لسه مفيش مدرسين.</div>') +
     `<details class="card"><summary style="cursor:pointer;font-weight:700">المستخدمون المسجلون (${users.length})</summary><p class="mut">الاسم والإيميل المسجّلين · للأدمن فقط</p>` +
     (users.length ? users.map(u => {
