@@ -9,7 +9,7 @@ export const SERIES = [
       { n: 2, title: 'سباق مع الوقت', mp4: 'https://github.com/mohamed-mansour106/bit-by-bit/releases/download/p8t1-videos/1-ep2v2.mp4', cid: 'S40qFWJuDlNPjVme2gEJ', lid: 'HUqbdji0eYKS0riIZDGj' },
       { n: 3, title: 'الزحمة', mp4: 'https://github.com/mohamed-mansour106/bit-by-bit/releases/download/p8t1-videos/Amal-and-Roby-E03-Traffic-Jam.mp4', cid: 'S40qFWJuDlNPjVme2gEJ', lid: 'EUxA9sLj69TS0gsa8gUi' },
       { n: 4, title: 'سرّ روبي', mp4: 'https://github.com/mohamed-mansour106/bit-by-bit/releases/download/p8t1-videos/Amal-and-Roby-E04-Robys-Secret.mp4', cid: 'S40qFWJuDlNPjVme2gEJ', lid: 'QVVq2n6D9vVDcew1yIJg' },
-      { n: 5, title: 'لما الأمور تصعب', mp4: 'https://github.com/mohamed-mansour106/bit-by-bit/releases/download/p8t1-videos/Amal-and-Roby-E05-When-Things-Get-Hard.mp4', cid: 'S40qFWJuDlNPjVme2gEJ', lid: 'tQ6vRgIT4uyYUfFFafsq' }
+      { n: 5, title: 'لما الأمور تصعب', captions: './amal-roby-e05-ar.vtt', mp4: 'https://github.com/mohamed-mansour106/bit-by-bit/releases/download/p8t1-videos/Amal-and-Roby-E05-When-Things-Get-Hard.mp4', cid: 'S40qFWJuDlNPjVme2gEJ', lid: 'tQ6vRgIT4uyYUfFFafsq' }
     ]
   },
   {
