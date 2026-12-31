@@ -25,8 +25,13 @@ export function wallTime(date, time, zone) {
 function legacyRows(text) {
   if (!trim(text)) return [];
   const rows = trim(text).split(/\n\s*\n/).map(x => x.split('\n').map(trim).filter(Boolean));
-  if (rows.length > 10 || rows.some(x => x.length < 3 || x.slice(1).filter(o => o.startsWith('*')).length !== 1 || x.slice(1).some(o => !trim(o.replace(/^\*\s*/, '')) || (o.startsWith('*') && /^\*/.test(o.replace(/^\*\s*/,'')))))) return null;
-  return rows.map(([q,...options]) => ({q, a:options.findIndex(x => x.startsWith('*')), opts:options.map(o => o.replace(/^\*\s*/,''))}));
+  const isEssay = x => /^\[essay\]/i.test(x[0] || '');
+  if (rows.length > 10 || rows.some(x => isEssay(x)
+    ? !trim(x[0].replace(/^\[essay\]\s*/i, ''))
+    : (x.length < 3 || x.slice(1).filter(o => o.startsWith('*')).length !== 1 || x.slice(1).some(o => !trim(o.replace(/^\*\s*/, '')) || (o.startsWith('*') && /^\*/.test(o.replace(/^\*\s*/,''))))))) return null;
+  return rows.map(x => isEssay(x)
+    ? {essay: true, q: x[0].replace(/^\[essay\]\s*/i, ''), model: x.slice(1).join(' ').replace(/^model:\s*/i, '')}
+    : (([q,...options]) => ({q, a:options.findIndex(y => y.startsWith('*')), opts:options.map(o => o.replace(/^\*\s*/,''))}))(x));
 }
 export function buildTeacherDashboard({F,S,esc,go,say,render}) {
   const { auth,db } = F;
@@ -54,8 +59,9 @@ export function buildTeacherDashboard({F,S,esc,go,say,render}) {
   function dateLabel(t,z) { return t?.toDate && own(ZONES,z) ? new Intl.DateTimeFormat('ar-EG',{timeZone:z,weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit'}).format(t.toDate()) : ''; }
   function formatLive(r) { return `<bdi dir="auto"><b>${esc(r.courseTitle)}</b></bdi> ${statusChip(r.status)}<div class="mut">${esc(dateLabel(r.startAt,r.zone))} · ${esc(ZONES[r.zone])} · ${esc(r.duration)} دقيقة</div><div class="body dash-wrap">${esc(r.goals)}</div>`; }
 
-  function quizQuestion({q='',a=-1,opts=['','','','']}={}) {
+  function quizQuestion({q='',a=-1,opts=['','','',''],essay=false,model=''}={}) {
     const key = crypto.randomUUID();
+    if (essay) return `<fieldset class="dash-question" data-type="essay"><legend>سؤال مقالي</legend><textarea name="prompt" aria-label="نص السؤال" dir="auto" rows="2" maxlength="400" required placeholder="اكتب السؤال">${esc(q)}</textarea><p class="mut dash-quiz-tip">الطالب يكتب إجابته والتصحيح آلي. الإجابة النموذجية اختيارية وبتساعد التصحيح.</p><textarea name="model" aria-label="الإجابة النموذجية" dir="auto" rows="3" maxlength="800" placeholder="الإجابة النموذجية (اختياري)">${esc(model)}</textarea><button type="button" class="del sm" data-act="quizRemoveQuestion">حذف السؤال</button></fieldset>`;
     return `<fieldset class="dash-question"><legend>سؤال</legend><textarea name="prompt" aria-label="نص السؤال" dir="auto" rows="2" maxlength="400" required placeholder="اكتب السؤال">${esc(q)}</textarea><p class="mut dash-quiz-tip">علّم على الإجابة الصح.</p>${opts.map((o,i) => `<label class="dash-answer"><input type="radio" name="correct-${key}" value="${i}" aria-label="اختيار ${i+1} هو الإجابة الصح" required ${a===i?'checked':''}><input name="answer" dir="auto" aria-label="نص الاختيار ${i+1}" maxlength="250" required value="${esc(o)}"></label>`).join('')}<button type="button" class="sec sm" data-act="quizAddChoice">+ اختيار</button> <button type="button" class="sec sm" data-act="quizRemoveChoice">حذف آخر اختيار</button> <button type="button" class="del sm" data-act="quizRemoveQuestion">حذف السؤال</button></fieldset>`;
   }
   let openQuiz;
@@ -160,6 +166,7 @@ export function buildTeacherDashboard({F,S,esc,go,say,render}) {
       try { await F.updateDoc(doc(d.status==='reviewed'?'teacherServiceRequests':'teacherLiveRequests',d.id),{status:d.status,reviewedAt:F.serverTimestamp()}); say('اتحفظت المراجعة.',true); render(); } finally { el.disabled=false; }
     },
     quizAddQuestion(d,el) { const qs=el.form.querySelector('.dash-questions'); if(qs.children.length<10) qs.insertAdjacentHTML('beforeend',quizQuestion()); else note(el.form,'الحد الأقصى ١٠ أسئلة.'); },
+    quizAddEssay(d,el) { const qs=el.form.querySelector('.dash-questions'); if(qs.children.length<10) qs.insertAdjacentHTML('beforeend',quizQuestion({essay:true})); else note(el.form,'الحد الأقصى ١٠ أسئلة.'); },
     quizRemoveQuestion(d,el) { if(el.form.querySelectorAll('fieldset').length>1) el.closest('fieldset').remove(); else note(el.form,'لازم يفضل فيه سؤال واحد على الأقل.'); },
     quizAddChoice(d,el) { const fs=el.closest('fieldset'), group=fs.querySelector('input[type=radio]').name, i=fs.querySelectorAll('.dash-answer').length; if(i<30) el.insertAdjacentHTML('beforebegin',`<label class="dash-answer"><input type="radio" name="${group}" value="${i}" aria-label="اختيار ${i+1} هو الإجابة الصح" required><input name="answer" dir="auto" aria-label="نص الاختيار ${i+1}" maxlength="250" required></label>`); },
     quizRemoveChoice(d,el) { const opts=el.closest('fieldset').querySelectorAll('.dash-answer'); if(opts.length>2) opts[opts.length-1].remove(); }
@@ -170,7 +177,13 @@ export function buildTeacherDashboard({F,S,esc,go,say,render}) {
       const q=openQuiz;
       const uid=await getTeacherPage('teacherquiz'); if(!q || !uid || uid!==q.uid || q!==openQuiz || !f.isConnected) return;
       const result=[...f.querySelectorAll('fieldset')].map(fs=>{
-        const prompt=trim(fs.querySelector('[name=prompt]').value), inputs=[...fs.querySelectorAll('[name=answer]')].map(x=>trim(x.value)), correct=fs.querySelector('[type=radio]:checked');
+        const prompt=trim(fs.querySelector('[name=prompt]').value);
+        if(fs.dataset.type==='essay'){
+          const model=trim((fs.querySelector('[name=model]')||{}).value||'').replace(/\s*\n+\s*/g,' ');
+          if(!prompt || /[\r\n]/.test(prompt)) error('اكتب نص السؤال المقالي في سطر واحد.');
+          return '[essay] '+prompt+(model?'\nmodel: '+model:'');
+        }
+        const inputs=[...fs.querySelectorAll('[name=answer]')].map(x=>trim(x.value)), correct=fs.querySelector('[type=radio]:checked');
         if(!prompt || /[\r\n]/.test(prompt) || inputs.length<2 || inputs.some(x=>!x || x.startsWith('*')) || !correct) error('اكتب السؤال وكل الاختيارات، واختار إجابة واحدة. ما تبدأش الاختيار بنجمة.');
         return [prompt,...inputs.map((v,i)=>i===Number(correct.value)?'*'+v:v)].join('\n');
       }).join('\n\n');

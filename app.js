@@ -962,6 +962,7 @@ const ACT = {
   openLessonEditor:d=>{if(S.view==='editcourse'&&d.id===S.p.id)newLessonEditor();},
   quizRemoveQuestion:(d,el)=>{if(el.form?.dataset.kind==='popup')el.closest('fieldset.dash-question')?.remove();else dashboard.actions.quizRemoveQuestion(d,el);},
   lessonAddQuestion:(d,el)=>{const list=el.form?.querySelector('.dash-questions');if(list&&list.childElementCount<10)list.insertAdjacentHTML('beforeend',dashboard.quizQuestion());else if(list)keepError(el.form,'الحد الأقصى ١٠ أسئلة.');},
+  lessonAddEssay:(d,el)=>{const list=el.form?.querySelector('.dash-questions');if(list&&list.childElementCount<10)list.insertAdjacentHTML('beforeend',dashboard.quizQuestion({essay:true}));else if(list)keepError(el.form,'الحد الأقصى ١٠ أسئلة.');},
   teacherRailOpen:d=>{if(/^[A-Za-z0-9_-]{1,128}$/.test(d.id)) go('shareteacher',{id:d.id});},
   learningParent,
   openquiz: d => {if(!offlineFor()&&['lesson','sharedlesson'].includes(S.view)&&S.p.id===d.id&&S.p.lid===d.lid)go('quiz',{id:d.id,lid:d.lid});},
