@@ -11,7 +11,7 @@ import { localCourses, offlineCourseView } from './learning-offline-course.js?v=
 import {teacherRailSlot,hydrateTeacherRail,mountTeacherRail,teacherAvatar} from './teacher-strip.js?v=home-saved-avatar-1';
 import {readerRecap, mountReaderRecap} from './reader-recap.js?v=1';
 import { lessonSampler, watchAndFollow, resourceCard, mobilePdfLabel } from './growth-pilot.js?v=guest-subjects-1';
-import { makeSharing, readShareAddress, shareAddress, updateShareAddress } from './sharing.js?v=teacher-page-1';
+import { makeSharing, readShareAddress, shareAddress, updateShareAddress } from './sharing.js?v=teacher-page-2';
 import { walkthroughCard } from './home-walkthrough.js';
 import * as F from './fb.js?v=auth-reset-1';
 import { LOGO } from './logo.js';
