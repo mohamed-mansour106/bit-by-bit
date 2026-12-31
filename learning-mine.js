@@ -1,5 +1,5 @@
 import {accountProfileCard} from './teacher-account-profile.js?v=2';
-import {portfolioCard} from './learning-portfolio.js?v=portfolio-1';
+import {portfolioCard} from './learning-portfolio.js?v=portfolio-2';
 export async function myCoursesView({S,F,db,auth,colSnap,lessonsOf,eid,savedHtml,dashboard,esc,sharing,saveMineCopy,maySnapshot,onlyMine=false,schoolFeatures,renderToday}) {
   const uid=S.user.uid,params=S.p;
   const scoped=maySnapshot&&!S.cached&&!S.admin&&auth.currentUser?.uid===uid&&S.profile?.role==='student';
