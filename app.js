@@ -362,11 +362,18 @@ const eid = cid => S.user.uid + '_' + cid;
 const dayStr = d => d.toLocaleDateString('en-CA');
 const today = () => dayStr(new Date());
 const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return dayStr(d); };
+const ASSIST_API = 'https://bitbybit-teacher-chat.midomans987654321.workers.dev';
+const GRADE_LABEL = { g1: 'أولى ثانوي', g2: 'تانية ثانوي', g3: 'تالتة ثانوي' };
 function parseQuiz(text) {
-  return String(text || '').split(/\n\s*\n/).map(b => b.split('\n').map(x => x.trim()).filter(Boolean)).filter(l => l.length >= 3).slice(0, 10).map(l => {
+  return String(text || '').split(/\n\s*\n/).map(b => b.split('\n').map(x => x.trim()).filter(Boolean)).filter(l => l.length >= 2).slice(0, 10).map(l => {
+    if (/^\[essay\]/i.test(l[0])) {
+      const q = l[0].replace(/^\[essay\]\s*/i, '');
+      const model = l.slice(1).join(' ').replace(/^model:\s*/i, '');
+      return { q, opts: [], a: -1, essay: true, model };
+    }
     const opts = l.slice(1).map(o => ({ t: o.replace(/^\*\s*/, ''), ok: o.startsWith('*') }));
     return { q: l[0], opts, a: opts.findIndex(o => o.ok) };
-  }).filter(q => q.a >= 0);
+  }).filter(q => q.essay ? q.q.length > 3 : (q.a >= 0 && q.opts.length >= 2));
 }
 function streakNow() {
   const p = S.profile || {};
@@ -1059,14 +1066,37 @@ const ACT = {
   async submitquiz(d) {
     const access=await loadQuizAccess(d.id,d.lid);if(!access)return;
     const {l,viewer,stillHere}=access;const quiz=parseQuiz(l.quizText);if(!quiz.length||!stillHere())return;
-    const picks = quiz.map((_, qi) => { const r = document.querySelector(`input[name=q${qi}]:checked`); return r ? Number(r.value) : -1; });
-    if (picks.includes(-1)) { say('جاوب على كل الأسئلة الأول'); return render(); }
-    const score = quiz.filter((x, qi) => picks[qi] === x.a).length;
+    const picks = quiz.map((x, qi) => {
+      if (x.essay) { const t = document.querySelector(`textarea[name=e${qi}]`); return t ? t.value.trim() : ''; }
+      const r = document.querySelector(`input[name=q${qi}]:checked`); return r ? Number(r.value) : -1;
+    });
+    const blank = quiz.some((x, qi) => x.essay ? String(picks[qi] || '').length < 10 : picks[qi] === -1);
+    if (blank) { say(quiz.some(x => x.essay) ? 'جاوب على كل الأسئلة الأول (الإجابة المكتوبة 10 حروف على الأقل)' : 'جاوب على كل الأسئلة الأول'); return render(); }
+    let score = quiz.filter((x, qi) => !x.essay && picks[qi] === x.a).length;
+    const essays = [];
+    if (quiz.some(x => x.essay)) {
+      S.msg = 'بصحح إجابتك المكتوبة… استنى شوية'; S.good = false; render();
+      let idToken = ''; try { idToken = (await auth.currentUser?.getIdToken()) || ''; } catch (e) { idToken = ''; }
+      const level = GRADE_LABEL[l.lessonGrade] || '';
+      for (let qi = 0; qi < quiz.length; qi++) {
+        const x = quiz[qi]; if (!x.essay) continue;
+        let g = null;
+        try {
+          const r = await fetch(ASSIST_API + '/api/grade', { method: 'POST', headers: { 'content-type': 'application/json', ...(idToken ? { authorization: 'Bearer ' + idToken } : {}) }, body: JSON.stringify({ question: x.q, model: x.model || '', answer: picks[qi], level }) });
+          g = await r.json();
+        } catch (e) { g = { error: 'net' }; }
+        if (!stillHere()) return;
+        const ok = !!(g && !g.error && Number(g.score) >= 6);
+        if (ok) score += 1;
+        essays.push({ qi, answer: picks[qi], score: g && g.score != null ? Number(g.score) : null, ok, verdict: g && g.verdict || '', corrected: g && g.corrected || '', mistakes: (g && g.mistakes) || [], tip: g && g.tip || '', error: g && g.error || null });
+      }
+      S.msg = '';
+    }
     const ref = F.doc(db, 'progress', eid(d.id));
     const pr = await F.getDocFromServer(ref); if(!stillHere())return;const old=pr.exists()?pr.data():{};
     await F.setDoc(ref, { uid: viewer, courseId: d.id, done: old.done || [], quizzes: { ...(old.quizzes || {}), [d.lid]: { score, total: quiz.length } } });
     if(!stillHere())return;await markStudyDay();
-    if(stillHere()){S.quizRes={cid:d.id,lid:d.lid,picks,score};render();}
+    if(stillHere()){S.quizRes={cid:d.id,lid:d.lid,picks,score,essays};render();}
   },
   retryquiz() { S.quizRes = null; render(); },
   install: async () => {
