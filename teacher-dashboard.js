@@ -1,5 +1,5 @@
 // Teacher dashboard. Production data is handled by the app's existing Firebase connection.
-import {shortcuts} from './teacher-popups.js?v=1';
+import {shortcuts} from './teacher-popups.js?v=essay-1';
 const TEACHER = new Set(['teach','stats','teachernewcourse','teachersaved','editcourse','editlesson','teacherlesson','teacherquiz','teacherfollowers','teacherlive']);
 const ZONES = { 'Africa/Cairo': 'مصر (القاهرة)', 'Asia/Dubai': 'الإمارات (دبي)' };
 const SERVICES = { ad: 'طلب إعلان', design: 'تصميم', books: 'تظبيط كتب وملخصات' };
@@ -71,7 +71,7 @@ export function buildTeacherDashboard({F,S,esc,go,say,render}) {
   const rememberQuiz = v=>{openQuiz=v;};
   const views={
     teacherlesson:()=>import('./learning-teacherlesson.js?v=1').then(m=>m.view({getTeacherPage,authorized,mine,heading,coursePicker,nav})),
-    teacherquiz:()=>import('./learning-teacherquiz.js?v=1').then(m=>m.view({S,getTeacherPage,authorized,mine,list,col,liveSession,legacyRows,rememberQuiz,heading,coursePicker,option,quizQuestion,formNote,esc})),
+    teacherquiz:()=>import('./learning-teacherquiz.js?v=essay-1').then(m=>m.view({S,getTeacherPage,authorized,mine,list,col,liveSession,legacyRows,rememberQuiz,heading,coursePicker,option,quizQuestion,formNote,esc})),
     teacherfollowers:()=>import('./learning-teacherfollowers.js?v=1').then(m=>m.view({getTeacherPage,authorized,list,col,noContact,heading,esc})),
     studentfollows:()=>import('./learning-studentfollows.js?v=2').then(m=>m.view({getSelf,authorized,list,col,get,doc,esc})),
     teacherlive:()=>import('./learning-teacherlive.js?v=1').then(m=>m.view({getTeacherPage,authorized,mine,requestRows,heading,coursePicker,ZONES,option,formNote,formatLive})),
