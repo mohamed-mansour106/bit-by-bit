@@ -29,9 +29,12 @@ function legacyRows(text) {
   if (rows.length > 10 || rows.some(x => isEssay(x)
     ? !trim(x[0].replace(/^\[essay\]\s*/i, ''))
     : (x.length < 3 || x.slice(1).filter(o => o.startsWith('*')).length !== 1 || x.slice(1).some(o => !trim(o.replace(/^\*\s*/, '')) || (o.startsWith('*') && /^\*/.test(o.replace(/^\*\s*/,''))))))) return null;
+  const isWhy = y => /^(why\s*:|الشرح\s*:|>)/i.test(y);
+  const expl = x => x.filter(isWhy).map(y => y.replace(/^(why\s*:|الشرح\s*:|>)\s?/i, '')).join(' ').trim();
+  const body = x => x.filter(y => !isWhy(y));
   return rows.map(x => isEssay(x)
-    ? {essay: true, q: x[0].replace(/^\[essay\]\s*/i, ''), model: x.slice(1).join(' ').replace(/^model:\s*/i, '')}
-    : (([q,...options]) => ({q, a:options.findIndex(y => y.startsWith('*')), opts:options.map(o => o.replace(/^\*\s*/,''))}))(x));
+    ? {essay: true, q: body(x)[0].replace(/^\[essay\]\s*/i, ''), model: body(x).slice(1).join(' ').replace(/^model:\s*/i, ''), explain: expl(x)}
+    : (([q,...options]) => ({q, a:options.findIndex(y => y.startsWith('*')), opts:options.map(o => o.replace(/^\*\s*/,'')), explain: expl(x)}))(body(x)));
 }
 export function buildTeacherDashboard({F,S,esc,go,say,render}) {
   const { auth,db } = F;
@@ -59,10 +62,10 @@ export function buildTeacherDashboard({F,S,esc,go,say,render}) {
   function dateLabel(t,z) { return t?.toDate && own(ZONES,z) ? new Intl.DateTimeFormat('ar-EG',{timeZone:z,weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit'}).format(t.toDate()) : ''; }
   function formatLive(r) { return `<bdi dir="auto"><b>${esc(r.courseTitle)}</b></bdi> ${statusChip(r.status)}<div class="mut">${esc(dateLabel(r.startAt,r.zone))} · ${esc(ZONES[r.zone])} · ${esc(r.duration)} دقيقة</div><div class="body dash-wrap">${esc(r.goals)}</div>`; }
 
-  function quizQuestion({q='',a=-1,opts=['','','',''],essay=false,model=''}={}) {
+  function quizQuestion({q='',a=-1,opts=['','','',''],essay=false,model='',explain=''}={}) {
     const key = crypto.randomUUID();
-    if (essay) return `<fieldset class="dash-question" data-type="essay"><legend>سؤال مقالي</legend><textarea name="prompt" aria-label="نص السؤال" dir="auto" rows="2" maxlength="400" required placeholder="اكتب السؤال">${esc(q)}</textarea><p class="mut dash-quiz-tip">الطالب يكتب إجابته والتصحيح آلي. الإجابة النموذجية اختيارية وبتساعد التصحيح.</p><textarea name="model" aria-label="الإجابة النموذجية" dir="auto" rows="3" maxlength="800" placeholder="الإجابة النموذجية (اختياري)">${esc(model)}</textarea><button type="button" class="del sm" data-act="quizRemoveQuestion">حذف السؤال</button></fieldset>`;
-    return `<fieldset class="dash-question"><legend>سؤال</legend><textarea name="prompt" aria-label="نص السؤال" dir="auto" rows="2" maxlength="400" required placeholder="اكتب السؤال">${esc(q)}</textarea><p class="mut dash-quiz-tip">علّم على الإجابة الصح.</p>${opts.map((o,i) => `<label class="dash-answer"><input type="radio" name="correct-${key}" value="${i}" aria-label="اختيار ${i+1} هو الإجابة الصح" required ${a===i?'checked':''}><input name="answer" dir="auto" aria-label="نص الاختيار ${i+1}" maxlength="250" required value="${esc(o)}"></label>`).join('')}<button type="button" class="sec sm" data-act="quizAddChoice">+ اختيار</button> <button type="button" class="sec sm" data-act="quizRemoveChoice">حذف آخر اختيار</button> <button type="button" class="del sm" data-act="quizRemoveQuestion">حذف السؤال</button></fieldset>`;
+    if (essay) return `<fieldset class="dash-question" data-type="essay"><legend>سؤال مقالي</legend><textarea name="prompt" aria-label="نص السؤال" dir="auto" rows="2" maxlength="400" required placeholder="اكتب السؤال">${esc(q)}</textarea><p class="mut dash-quiz-tip">الطالب يكتب إجابته والتصحيح آلي. الإجابة النموذجية اختيارية وبتساعد التصحيح.</p><textarea name="model" aria-label="الإجابة النموذجية" dir="auto" rows="3" maxlength="800" placeholder="الإجابة النموذجية (اختياري)">${esc(model)}</textarea><label class="dash-answer" style="display:block"><span class="mut">شرح الإجابة (اختياري)</span><input name="explain" dir="auto" maxlength="300" value="${esc(explain)}" placeholder="اشرح للطالب إزاي يحسّن إجابته"></label><button type="button" class="del sm" data-act="quizRemoveQuestion">حذف السؤال</button></fieldset>`;
+    return `<fieldset class="dash-question"><legend>سؤال</legend><textarea name="prompt" aria-label="نص السؤال" dir="auto" rows="2" maxlength="400" required placeholder="اكتب السؤال">${esc(q)}</textarea><p class="mut dash-quiz-tip">علّم على الإجابة الصح.</p>${opts.map((o,i) => `<label class="dash-answer"><input type="radio" name="correct-${key}" value="${i}" aria-label="اختيار ${i+1} هو الإجابة الصح" required ${a===i?'checked':''}><input name="answer" dir="auto" aria-label="نص الاختيار ${i+1}" maxlength="250" required value="${esc(o)}"></label>`).join('')}<label class="dash-answer" style="display:block"><span class="mut">شرح الإجابة (اختياري) — بيظهر للطالب بعد ما يجاوب</span><input name="explain" dir="auto" maxlength="300" value="${esc(explain)}" placeholder="اشرح ليه الإجابة دي صح"></label><button type="button" class="sec sm" data-act="quizAddChoice">+ اختيار</button> <button type="button" class="sec sm" data-act="quizRemoveChoice">حذف آخر اختيار</button> <button type="button" class="del sm" data-act="quizRemoveQuestion">حذف السؤال</button></fieldset>`;
   }
   let openQuiz;
   let activeDialog;
@@ -178,16 +181,18 @@ export function buildTeacherDashboard({F,S,esc,go,say,render}) {
       const uid=await getTeacherPage('teacherquiz'); if(!q || !uid || uid!==q.uid || q!==openQuiz || !f.isConnected) return;
       const result=[...f.querySelectorAll('fieldset')].map(fs=>{
         const prompt=trim(fs.querySelector('[name=prompt]').value);
+        const explain=trim((fs.querySelector('[name=explain]')||{}).value||'').replace(/\s*\n+\s*/g,' ');
+        const exLine=explain?'\nwhy: '+explain:'';
         if(fs.dataset.type==='essay'){
           const model=trim((fs.querySelector('[name=model]')||{}).value||'').replace(/\s*\n+\s*/g,' ');
           if(!prompt || /[\r\n]/.test(prompt)) error('اكتب نص السؤال المقالي في سطر واحد.');
-          return '[essay] '+prompt+(model?'\nmodel: '+model:'');
+          return '[essay] '+prompt+(model?'\nmodel: '+model:'')+exLine;
         }
         const inputs=[...fs.querySelectorAll('[name=answer]')].map(x=>trim(x.value)), correct=fs.querySelector('[type=radio]:checked');
         if(!prompt || /[\r\n]/.test(prompt) || inputs.length<2 || inputs.some(x=>!x || x.startsWith('*')) || !correct) error('اكتب السؤال وكل الاختيارات، واختار إجابة واحدة. ما تبدأش الاختيار بنجمة.');
-        return [prompt,...inputs.map((v,i)=>i===Number(correct.value)?'*'+v:v)].join('\n');
+        return [prompt,...inputs.map((v,i)=>i===Number(correct.value)?'*'+v:v)].join('\n')+exLine;
       }).join('\n\n');
-      if(!result || result.length>4000) error('الاختبار لازم يبقى أقل من أو يساوي ٤٠٠٠ حرف.');
+      if(!result || result.length>8000) error('الاختبار لازم يبقى أقل من أو يساوي ٨٠٠٠ حرف.');
       await F.runTransaction(db,async tx=>{
         if(!liveSession(uid)) error('سجّل دخولك تاني.');
         const l=doc('courses',q.cid,'lessons',q.lid), old=await tx.get(l);
