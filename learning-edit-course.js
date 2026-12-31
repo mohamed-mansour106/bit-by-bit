@@ -1,4 +1,4 @@
-import {lessonPopupForm} from './teacher-popups.js?v=1';
+import {lessonPopupForm} from './teacher-popups.js?v=explain-1';
 export async function vEdit({S,F,db,lessonsOf,sharing,esc,secOpts,grOpts,stChecks,ownedCourse,GR,SUBJ,subjectFields}) {
   const cid = S.p.id;
   const c=await ownedCourse(cid,'editcourse');
