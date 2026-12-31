@@ -123,7 +123,7 @@ model: Hardware is the physical parts, software is the programs."></textarea>
     <p class="mut">انسخ النص ده وحطه في خانة الاختبار في محرر الدرس عندك (Bit by Bit بيقرأ الصيغة دي بالظبط: سؤال في سطر، اختيار في كل سطر، و<code>*</code> قبل الإجابة الصح، وسطر فاضي بين الأسئلة).</p>
     <label class="opt" style="margin:2px 0 10px;gap:10px">
       <input type="checkbox" id="whyChk" style="width:18px;height:18px;accent-color:#0f766e;flex:0 0 auto">
-      <span>أضف سطر الشرح <code>why:</code> في النص — لسه محتاج المنصة تقراه، سيبها مقفولة لحد ما صيغة الاختبار تتحدّث</span>
+      <span>أضف سطر الشرح <code>why:</code> في النص (سطر واحد، 300 حرف كحد أقصى) — فعّلها لما تحديث المنصة ينزل لايف</span>
     </label>
     <div class="tabs" id="tabs"></div>
     <textarea id="out" class="out" dir="ltr" readonly spellcheck="false"></textarea>
@@ -309,9 +309,17 @@ function problemsOf(q){
 }
 
 /* السطر اللي بيحمل شرح الإجابة — لما المنصة تدعمه في صيغة الاختبار */
+var WHY_MAX = 300;
 function whyLine(q){
   var w = String(q.explain||'').replace(/\s+/g,' ').trim();
-  return w ? 'why: ' + w : '';
+  if (!w) return '';
+  if (w.length > WHY_MAX){
+    w = w.slice(0, WHY_MAX - 1);
+    var sp = w.lastIndexOf(' ');
+    if (sp > WHY_MAX - 60) w = w.slice(0, sp);
+    w = w.replace(/[\s،,:;.\-]+$/,'') + '…';
+  }
+  return 'why: ' + w;
 }
 
 function blockOf(q, withWhy){
@@ -329,7 +337,7 @@ function blockOf(q, withWhy){
 
 /* تقسيم لأجزاء: 10 أسئلة كحد أقصى و4000 حرف لكل جزء (نفس حدود المحرر) */
 function buildParts(qs, maxQ, maxChars, withWhy){
-  maxQ = maxQ || 10; maxChars = maxChars || 4000;
+  maxQ = maxQ || 10; maxChars = maxChars || 8000;
   var parts = [], cur = [], len = 0;
   function text(qs2){ return qs2.map(function(q){ return blockOf(q, withWhy); }).join('\n\n'); }
   qs.forEach(function(q){
@@ -353,7 +361,7 @@ function validateQuizText(text){
   }).filter(function(l){ return l.length >= 2; });
   var out = { count: blocks.length, chars: String(text||'').length, errors: [] };
   if (out.count > 10) out.errors.push('أكتر من 10 أسئلة في جزء واحد');
-  if (out.chars > 4000) out.errors.push('أطول من 4000 حرف');
+  if (out.chars > 8000) out.errors.push('أطول من 8000 حرف');
   blocks.forEach(function(l, i){
     if (/^\[essay\]/i.test(l[0])) return;
     if (l.length < 3) out.errors.push('سؤال ' + (i+1) + ': أقل من اختيارين');
@@ -424,7 +432,10 @@ function validateQuizText(text){
       } else {
         h += '<textarea data-act="model" rows="2" dir="auto" placeholder="الإجابة النموذجية (model)">' + esc(q.model||'') + '</textarea>';
       }
-      if (q.explain) h += '<div class="hint">الشرح (مش بيتحفظ في صيغة الاختبار): ' + esc(q.explain) + '</div>';
+      if (q.explain){
+    var tooLong = String(q.explain).trim().length > 300;
+    h += '<div class="hint">الشرح: ' + esc(q.explain) + (tooLong ? ' — أطول من 300 حرف، هيتقص لو فعّلت سطر why:' : '') + '</div>';
+  }
       probs.forEach(function(p){ h += '<div class="note bad">' + esc(p) + '</div>'; });
       h += '</div>';
       return h;
@@ -432,7 +443,7 @@ function validateQuizText(text){
   }
 
   function renderOut(){
-    var parts = buildParts(state.qs, 10, 4000, state.why);
+    var parts = buildParts(state.qs, 10, 8000, state.why);
     state.parts = parts;
     if (state.part >= parts.length) state.part = 0;
     var tabs = $('#tabs');
@@ -447,7 +458,7 @@ function validateQuizText(text){
     var os = '';
     if (text){
       os += '<span class="pill">' + v.count + ' سؤال في الجزء ده</span>';
-      os += '<span class="pill">' + v.chars.toLocaleString('en-US') + ' / 4,000 حرف</span>';
+      os += '<span class="pill">' + v.chars.toLocaleString('en-US') + ' / 8,000 حرف</span>';
       v.errors.forEach(function(e){ os += '<span class="pill bad">' + esc(e) + '</span>'; });
       if (!v.errors.length) os += '<span class="pill">مطابق لصيغة المحرر ✓</span>';
       if (state.why){
