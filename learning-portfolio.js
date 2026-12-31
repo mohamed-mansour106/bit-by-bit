@@ -139,6 +139,23 @@ export async function vPortfolio({ S, F, db, auth, esc, parseQuiz }) {
     courseRows.push({ cid, title: clip(String(c.title || ''), 120), pc: pct(done.length, lessons.length), done: done.length, total: lessons.length, lines: lines.join('') || '<div class="p-empty">لسه ما بدأتش دروس الكورس ده.</div>' });
   }
 
+  // Focus-mode minutes written by the focus tool: focusStats/{uid}/days/{YYYY-MM-DD}
+  let focus = null;
+  try {
+    const fs_ = await F.getDocsFromServer(F.collection(db, 'focusStats', uid, 'days'));
+    if (!current()) return '';
+    const days = fs_.docs.map(d => ({ day: d.id, ...d.data() }))
+      .filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d.day) && Number(d.minutes) > 0)
+      .map(d => ({ day: d.day, minutes: Math.min(720, Math.max(0, Math.round(Number(d.minutes) || 0))), sessions: Math.max(0, Math.round(Number(d.sessions) || 0)) }));
+    if (days.length) {
+      const cutoff = n => { const t = new Date(); t.setHours(0, 0, 0, 0); t.setDate(t.getDate() - n + 1); return t; };
+      const sum = (from) => days.filter(d => new Date(d.day + 'T00:00:00') >= from).reduce((a, d) => a + d.minutes, 0);
+      const active = days.filter(d => new Date(d.day + 'T00:00:00') >= cutoff(30));
+      const best = days.slice().sort((a, b) => b.minutes - a.minutes)[0];
+      focus = { d7: sum(cutoff(7)), d30: sum(cutoff(30)), activeDays: active.length, sessions: active.reduce((a, d) => a + d.sessions, 0), best };
+    }
+  } catch { focus = null; }
+
   const streak = (() => {
     const p = S.profile || {};
     const t = new Date(); const today = t.toISOString().slice(0, 10);
@@ -173,6 +190,10 @@ export async function vPortfolio({ S, F, db, auth, esc, parseQuiz }) {
     <div class="p-line"><b>دروس خلّصتها</b><span>${lessonsDone}</span></div>
     <div class="p-line"><b>اختبارات حلّيتها</b><span>${quizzesTaken}</span></div>
     <div class="p-line"><b>متوسط الدرجات</b><span>${quizzesTaken ? avg + '%' : '—'}</span></div>
+    ${focus ? `<div class="p-line"><b>دقايق التركيز (آخر ٧ أيام)</b><span>${focus.d7} دقيقة</span></div>
+    <div class="p-line"><b>دقايق التركيز (آخر ٣٠ يوم)</b><span>${focus.d30} دقيقة</span></div>
+    <div class="p-line"><b>جلسات تركيز في ٣٠ يوم</b><span>${focus.sessions}</span></div>
+    <div class="p-line"><b>أفضل يوم تركيز</b><span>${focus.best.minutes} دقيقة — ${arDate(focus.best.day)}</span></div>` : ''}
   </section>
   <section class="card"><h3>الشهادات</h3>${certs.length ? certs.map(c => `<div class="p-cert"><span class="tag" style="margin:0">شهادة</span><div><bdi dir="auto"><b>${esc(c.title)}</b></bdi><div class="mut">${c.teacher ? 'المدرّس: ' + esc(c.teacher) : 'شهادة إتمام'}</div></div></div>`).join('') : '<p class="p-empty">الشهادة بتظهر لما تخلّص كل دروس الكورس.</p>'}</section>
   <div class="row noprint" style="margin-top:12px">
