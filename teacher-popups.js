@@ -46,12 +46,14 @@ export function quizText(form){
     const q=fs.querySelector('[name=prompt]').value.trim();
     if(fs.dataset.type==='essay'){
       const m=(fs.querySelector('[name=model]')||{}).value?.trim().replace(/\s*\n+\s*/g,' ')||'';
+      const exe=fs.querySelector('[name=explain]')?.value.trim().replace(/\s*\n+\s*/g,' ')||'';
       if(!q||/[\r\n]/.test(q))throw Error('اكتب نص السؤال المقالي في سطر واحد.');
-      return '[essay] '+q+(m?'\nmodel: '+m:'');
+      return '[essay] '+q+(m?'\nmodel: '+m:'')+(exe?'\nwhy: '+exe:'');
     }
     const opts=[...fs.querySelectorAll('[name=answer]')].map(o=>o.value.trim()), a=fs.querySelector('input[type=radio]:checked');
     if(!q||/[\r\n]/.test(q)||opts.length<2||opts.some(o=>!o||o.startsWith('*'))||!a)throw Error('اكتب السؤال والاختيارات وحدّد إجابة واحدة صح.');
-    return [q,...opts.map((o,i)=>i===Number(a.value)?'*'+o:o)].join('\n');
-  }).join('\n\n');if(txt.length>4000)throw Error('الاختبار أطول من الحد المسموح (٤٠٠٠ حرف).');return txt;
+    const ex=fs.querySelector('[name=explain]')?.value.trim().replace(/\s*\n+\s*/g,' ')||'';
+    return [q,...opts.map((o,i)=>i===Number(a.value)?'*'+o:o)].join('\n')+(ex?'\nwhy: '+ex:'');
+  }).join('\n\n');if(txt.length>8000)throw Error('الاختبار أطول من الحد المسموح (٨٠٠٠ حرف).');return txt;
 }
 export function keepError(form,message){const note=form.querySelector('.dash-form-note');if(!note)return;note.hidden=false;note.textContent=message;note.scrollIntoView({block:'nearest'});}
