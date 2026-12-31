@@ -23,10 +23,10 @@ export async function quizView({S,F,db,eid,esc,parseQuiz,loadQuizAccess}) {
             (e.mistakes && e.mistakes.length ? `<div style="margin-top:8px"><b style="font-size:13px">الأخطاء:</b>` + e.mistakes.slice(0, 6).map(m => `<div style="border-right:3px solid rgba(220,38,38,.55);padding:5px 10px;margin-top:6px;font-size:13.5px"><span dir="ltr" style="text-decoration:line-through;opacity:.75">${esc(m.wrong)}</span> <span dir="ltr" style="font-weight:700">← ${esc(m.right)}</span><div class="mut" style="font-size:12.5px;margin-top:3px">${esc(m.why)}</div></div>`).join('') + `</div>` : '') +
             (e.tip ? `<div class="msg good" style="margin-top:8px;font-size:13.5px">${esc(e.tip)}</div>` : '');
         })()}
-      </div>` : `<div class="qq" dir="auto"><b>${qi + 1}. ${esc(x.q)}</b>` + x.opts.map((o, oi) => {
+      </div>` + (R && x.explain ? `<div class="card" style="margin-top:8px;padding:9px 11px;font-size:13.5px;line-height:1.75;border-right:3px solid #0f766e"><b>شرح الإجابة:</b> ${esc(x.explain)}</div>` : '') : `<div class="qq" dir="auto"><b>${qi + 1}. ${esc(x.q)}</b>` + x.opts.map((o, oi) => {
         const mark = R ? (oi === x.a ? ' right' : (R.picks[qi] === oi ? ' wrong' : '')) : '';
         return `<label dir="auto" class="opt${mark}"><input type="radio" name="q${qi}" value="${oi}" ${R && R.picks[qi] === oi ? 'checked' : ''} ${R ? 'disabled' : ''}> ${esc(o.t)}</label>`;
-      }).join('') + `</div>`).join('') +
+      }).join('') + (R && x.explain ? `<div class="card" style="margin-top:8px;padding:9px 11px;font-size:13.5px;line-height:1.75;border-right:3px solid #0f766e"><b>شرح الإجابة:</b> ${esc(x.explain)}</div>` : '') + `</div>`).join('') +
       (enrolled ? (R ? `<button style="display:block;margin:14px auto 0" class="sec" data-act="retryquiz" data-id="${esc(cid)}" data-lid="${esc(lid)}">جرب تاني</button>` : `<button style="display:block;margin:14px auto 0" data-act="submitquiz" data-id="${esc(cid)}" data-lid="${esc(lid)}">شوف النتيجة</button>`) : '<div class="mut">اشترك في الكورس علشان تحل الاختبار.</div>') + `</div>`;
   }
   return `<div class="mut">${esc(c.title)}</div><h2 dir="auto">${esc(l.title)}</h2>${quizHtml}<button class="sec back-nav" data-act="learningParent">رجوع للدرس</button>`;
