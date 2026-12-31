@@ -10,6 +10,7 @@ export function classroomMembership({F,db,session,online}){
  const room=idValue=>{if(!id(idValue))throw invalid();return F.doc(db,'bbbClassrooms',idValue);};
  const member=(r,u)=>{if(!id(r)||!key(u))throw invalid();return F.doc(db,'bbbClassrooms',r,'bbbClassMembers',u);};
  const index=(r,u)=>{if(!id(r)||!key(u))throw invalid();return F.doc(db,'bbbClassroomIndex',u,'rooms',r);};
+ const joinReq=(r,s)=>{if(!id(r)||!key(s))throw invalid();return F.doc(db,'bbbClassrooms',r,'bbbJoinRequests',s);};
  const rows=async(u,c,...filters)=>{const q=await F.getDocsFromServer(F.query(c,...filters));check(u);return q.docs;};
  const roomData=s=>({id:s.id,title:s.data()?.title||'',open:s.data()?.open===true,schoolGrade:classroomGrade(s.data()?.schoolGrade)?s.data().schoolGrade:null});
  async function list(role){
@@ -63,5 +64,29 @@ export function classroomMembership({F,db,session,online}){
   const u=actor(),m=member(r,s),p=index(r,s),b=F.writeBatch(db);b.delete(m);b.delete(p);check(u);await b.commit();check(u);
   const persisted=await F.getDocFromServer(m);check(u);if(persisted.exists())throw new Error('لسه ما تأكدناش من خروج الطالب.');return true;
  }
- return Object.freeze({list,get,eligible,create,setGrade,add,remove});
+ async function joinRequests(r){
+  const u=actor();if(!id(r))throw invalid();
+  const rows_=await rows(u,F.collection(db,'bbbClassrooms',r,'bbbJoinRequests'),F.limit(50));
+  return rows_.filter(x=>key(x.id)).map(x=>({uid:x.id,at:x.data()?.at||null,name:String(x.data()?.name||'').slice(0,60)}));
+ }
+ async function approveRequest(r,s){
+  const u=actor();if(!id(r)||!key(s))throw invalid();
+  const m=member(r,s),p=index(r,s);
+  const b=F.writeBatch(db);
+  b.set(m,{studentUid:s,roomId:r,anchorCourse:'',at:F.serverTimestamp()});
+  b.set(p,{roomId:r,at:F.serverTimestamp()});
+  check(u);await b.commit();check(u);
+  const persisted=await F.getDocFromServer(m);check(u);
+  if(!persisted.exists())throw new Error('لسه ما تأكدناش من إضافة الطالب.');
+  await F.deleteDoc(joinReq(r,s)).catch(()=>{});
+  return true;
+ }
+ async function denyRequest(r,s){
+  const u=actor();if(!id(r)||!key(s))throw invalid();
+  await F.deleteDoc(joinReq(r,s));check(u);
+  const back=await F.getDocFromServer(joinReq(r,s));check(u);
+  if(back.exists())throw new Error('الطلب ما اتشالش.');
+  return true;
+ }
+ return Object.freeze({list,get,eligible,create,setGrade,add,remove,joinRequests,approveRequest,denyRequest});
 }

@@ -28,7 +28,7 @@ const publicName = (value) => {
   const name=typeof value==='string'?value.trim():'';
   return name && name.length<=80 && !name.includes('@') && !/[0-9٠-٩۰-۹][0-9٠-٩۰-۹\s()+.-]{5,}/u.test(name)?name:'';
 };
-export function makeSharing({F,S,esc,go,dashboard}) {
+export function makeSharing({F,S,esc,go,dashboard,safeUrl}) {
   const {db,auth}=F;
   const uid=()=>!S.cached && S.user?.uid && S.user.uid===auth.currentUser?.uid ? S.user.uid : null;
   const teacher=()=>S.profile?.role==='teacher' && uid();
@@ -98,7 +98,7 @@ export function makeSharing({F,S,esc,go,dashboard}) {
   function enrollmentNeeded(cid){return `<div class="card mut">اشترك في الكورس مجانًا الأول عشان تفتح الدرس المتشارك معاك.</div><button class="sec" type="button" data-act="shareCourseView" data-id="${esc(cid)}">افتح الكورس</button>`;}
   const teacherCard=async id=>(await F.getDocFromServer(F.doc(db,'bbbTeacherDirectory',id))).data();
   const publishedBy=async id=>(await F.getDocsFromServer(F.query(F.collection(db,'courses'),F.where('published','==',true),F.where('teacherUid','==',id)))).docs.map(c=>({...c.data(),id:c.id}));
-  const profile=()=>import('./learning-shared-teacher.js?v=3').then(m=>m.sharedTeacher({S,uid,validId,unavail,publishedBy,teacherCard,schoolAllowed,publicName,esc,returnHome,follow:dashboard?.directoryFollowControl}));
+  const profile=()=>import('./learning-shared-teacher.js?v=teacher-page-1').then(m=>m.sharedTeacher({S,uid,validId,unavail,publishedBy,teacherCard,schoolAllowed,publicName,esc,returnHome,follow:dashboard?.directoryFollowControl,F,db,safeUrl}));
   function shareCourseView(d) { if(validId(d.id)) go('sharedcourse',{id:d.id}); }
   async function shareOpen(d) {
     if(d.kind==='sharedlesson')return;
