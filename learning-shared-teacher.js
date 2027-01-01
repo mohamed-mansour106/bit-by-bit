@@ -2,7 +2,7 @@ import {groupTeachers,teacherAvatar} from './teacher-strip.js?v=course-card-1';
 import {automaticAvatar,presetAvatar} from './profile-avatars-3d.js?v=1';
 import {directorySubjects} from './real-teachers.js?v=directory-3d-1';
 import {classroomGrade} from './classroom-school-grades.js?v=2';
-import {teacherStats,roomsSection,coursesSection,lessonsSection,librarySection,extrasSection,reviewsSection} from './teacher-page.js?v=1';
+import {teacherStats,roomsSection,coursesSection,lessonsSection,librarySection,extrasSection,reviewsSection} from './teacher-page.js?v=2';
 
 const ROOM_LIMIT=6, LESSON_COURSES=3, LESSONS_PER_COURSE=4;
 
