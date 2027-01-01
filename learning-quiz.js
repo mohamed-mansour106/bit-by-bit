@@ -11,7 +11,7 @@ export async function quizView({S,F,db,eid,esc,parseQuiz,loadQuizAccess}) {
   const essayRes = (qi) => R && Array.isArray(R.essays) ? R.essays.find(e => e.qi === qi) : null;
   let quizHtml = '';
   if (quiz.length) {
-    quizHtml = `<div class="card"><h3 style="margin-top:0">اختبار قصير</h3>` + (R ? `<div class="msg ${R.score * 2 >= quiz.length ? "good" : ""}">نتيجتك ${R.score} من ${quiz.length}</div>` : (last ? `<div class="mut">آخر نتيجة: ${last.score} من ${last.total}</div>` : '')) +
+    quizHtml = `<div class="card"><h3 style="margin-top:0">اختبار قصير</h3>` + (R ? `<div class="msg ${R.score * 2 >= (R.total || quiz.length) ? "good" : ""}">نتيجتك ${R.score} من ${R.total || quiz.length}</div>` : (last ? `<div class="mut">آخر نتيجة: ${last.score} من ${last.total}</div>` : '')) +
       quiz.map((x, qi) => x.essay ? `<div class="qq" dir="auto"><b>${qi + 1}. ${esc(x.q)}</b>
         <div class="mut" style="font-size:12.5px;margin:4px 0 6px">إجابة مكتوبة — بتتصحح آليًا، وتاخد ملاحظات على الأخطاء</div>
         <textarea name="e${qi}" rows="4" dir="ltr" ${R ? 'disabled' : ''} placeholder="Write your answer in English…" style="width:100%;border-radius:10px;padding:10px;font-family:inherit;font-size:14.5px;line-height:1.7;text-align:left;background:transparent;color:inherit;border:1px solid currentColor;opacity:.95">${R ? esc(R.picks[qi] || '') : ''}</textarea>

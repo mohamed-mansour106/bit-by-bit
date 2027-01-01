@@ -365,6 +365,7 @@ const dayStr = d => d.toLocaleDateString('en-CA');
 const today = () => dayStr(new Date());
 const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return dayStr(d); };
 const ASSIST_API = 'https://bitbybit-teacher-chat.midomans987654321.workers.dev';
+const ESSAY_WEIGHT = 2; // an essay is worth two multiple-choice questions
 const GRADE_LABEL = { g1: 'أولى ثانوي', g2: 'تانية ثانوي', g3: 'تالتة ثانوي' };
 function parseQuiz(text) {
   return String(text || '').split(/\n\s*\n/).map(b => b.split('\n').map(x => x.trim()).filter(Boolean)).filter(l => l.length >= 2).slice(0, 10).map(l => {
@@ -823,7 +824,7 @@ async function facultyCourses(staff){
  try{const q=await F.getDocsFromServer(F.query(availableCourses(),F.where('teacherUid','==',EDITORIAL_UID)));if(auth.currentUser?.uid!==uid||S.user?.uid!==uid||offlineFor())return null;return q.docs.map(d=>({id:d.id,...d.data()})).filter(c=>c.published===true&&validLearnId(c.id)&&sharing.schoolAllowed(c)&&courseStaff(c)?.id===staff);}
  catch{return null;}
 }
-const VIEWS = { ...dashboard.views, classrooms:()=>classrooms().then(m=>m.view()), appointments:()=>appointments().then(m=>m.student()), teacherappointments:()=>appointments().then(m=>m.teacherView(S.p)), classhistory:classHistory, teachernewcourse:vNewCourse, teachersaved:()=>savedHtml(), offline: offlineShelfView, offlineLesson: () => offlineFor()?offline.page(S.p.id,S.p.lid,dlgHtml):'<div class="card mut">بنتأكد إن الدرس متاح لحسابك…</div>', shareteacher: sharing.profile, sharedcourse: () => vCourse(true), sharedlesson: () => vLesson(true), exam: async () => (await examModule()).examView(S,esc,offlineFor()), games: async () => (await gamesModule()).vGames(S), game: async () => {const p=S.p;const [core,view]=await Promise.all([gamesModule(),import('./learning-game.js?v=a11y-1')]);if(S.view!=='game'||S.p!==p)return '';core.openGame(p,{S,go,render,markStudyDay});return view.vGame(S);}, series: vSeries, episode:vEpisode, sums: vSums, cards: vCards, xbooks: vXBooks, books: vBooks, stats: vStats, cert: vCert, portfolio:()=>import('./learning-portfolio.js?v=portfolio-4').then(m=>m.vPortfolio({S,F,db,auth,esc,parseQuiz})), home: vHome, list: vHome, grades: vGrades, subjects:vSubjects, faculty: async()=>{const staff=S.p.staff;const [{facultyPage},salma,real,assigned,follow]=await Promise.all([import('./virtual-teachers.js?v=staff-courses-1'),staff==='salma'&&!offlineFor()?salmaProfile().then(m=>m.view()):null,!staff?directory.directory():null,staff?facultyCourses(staff):null,staff?virtualFollow().then(m=>m.view(staff)):null]);return facultyPage(staff,salma||{},real||{},assigned,esc,staff==='salma'?salma?.follow:follow);}, studentfollows:async()=>{const [f,m,v]=await Promise.allSettled([dashboard.views.studentfollows(),salmaProfile().then(m=>m.manage()),virtualFollow().then(m=>m.manage())]);return (f.status==='fulfilled'?f.value:'<h2>المدرسون اللي بتتابعهم</h2><p class="card mut">متابعة حسابات المدرسين مش متاحة دلوقتي.</p>')+(m.status==='fulfilled'?m.value:'')+(v.status==='fulfilled'?v.value:'');}, course: vCourse, lesson: vLesson, quiz: () => import('./learning-quiz.js?v=explain-1').then(m=>m.quizView({S,F,db,eid,esc,parseQuiz,loadQuizAccess})), mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
+const VIEWS = { ...dashboard.views, classrooms:()=>classrooms().then(m=>m.view()), appointments:()=>appointments().then(m=>m.student()), teacherappointments:()=>appointments().then(m=>m.teacherView(S.p)), classhistory:classHistory, teachernewcourse:vNewCourse, teachersaved:()=>savedHtml(), offline: offlineShelfView, offlineLesson: () => offlineFor()?offline.page(S.p.id,S.p.lid,dlgHtml):'<div class="card mut">بنتأكد إن الدرس متاح لحسابك…</div>', shareteacher: sharing.profile, sharedcourse: () => vCourse(true), sharedlesson: () => vLesson(true), exam: async () => (await examModule()).examView(S,esc,offlineFor()), games: async () => (await gamesModule()).vGames(S), game: async () => {const p=S.p;const [core,view]=await Promise.all([gamesModule(),import('./learning-game.js?v=a11y-1')]);if(S.view!=='game'||S.p!==p)return '';core.openGame(p,{S,go,render,markStudyDay});return view.vGame(S);}, series: vSeries, episode:vEpisode, sums: vSums, cards: vCards, xbooks: vXBooks, books: vBooks, stats: vStats, cert: vCert, portfolio:()=>import('./learning-portfolio.js?v=portfolio-4').then(m=>m.vPortfolio({S,F,db,auth,esc,parseQuiz})), home: vHome, list: vHome, grades: vGrades, subjects:vSubjects, faculty: async()=>{const staff=S.p.staff;const [{facultyPage},salma,real,assigned,follow]=await Promise.all([import('./virtual-teachers.js?v=staff-courses-1'),staff==='salma'&&!offlineFor()?salmaProfile().then(m=>m.view()):null,!staff?directory.directory():null,staff?facultyCourses(staff):null,staff?virtualFollow().then(m=>m.view(staff)):null]);return facultyPage(staff,salma||{},real||{},assigned,esc,staff==='salma'?salma?.follow:follow);}, studentfollows:async()=>{const [f,m,v]=await Promise.allSettled([dashboard.views.studentfollows(),salmaProfile().then(m=>m.manage()),virtualFollow().then(m=>m.manage())]);return (f.status==='fulfilled'?f.value:'<h2>المدرسون اللي بتتابعهم</h2><p class="card mut">متابعة حسابات المدرسين مش متاحة دلوقتي.</p>')+(m.status==='fulfilled'?m.value:'')+(v.status==='fulfilled'?v.value:'');}, course: vCourse, lesson: vLesson, quiz: () => import('./learning-quiz.js?v=essay-weight-1').then(m=>m.quizView({S,F,db,eid,esc,parseQuiz,loadQuizAccess})), mine: vMine, teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
 
 let renderTicket = 0, displayedView, displayedPageKey, transitionStop;
 const pageWaitText={classrooms:'بنحمّل الفصول…',classhistory:'بنحمّل سجل الفصل…',course:'بنحمّل الكورس…',sharedcourse:'بنحمّل الكورس…',lesson:'بنفتح الدرس…',sharedlesson:'بنفتح الدرس…',quiz:'بنتأكد إن الاختبار متاح…',books:'بنحمّل الكتب…',sums:'بنحمّل الملخصات…',faculty:'بنحمّل دليل المدرّسين…',list:'بنحمّل الكورسات…',teach:'بنجهّز صفحة المدرّس…',admin:'بنجهّز صفحة الإدارة…'};
@@ -1092,6 +1093,7 @@ const ACT = {
     });
     const blank = quiz.some((x, qi) => x.essay ? String(picks[qi] || '').length < 10 : picks[qi] === -1);
     if (blank) { say(quiz.some(x => x.essay) ? 'جاوب على كل الأسئلة الأول (الإجابة المكتوبة 10 حروف على الأقل)' : 'جاوب على كل الأسئلة الأول'); return render(); }
+    const quizTotal = quiz.reduce((n, x) => n + (x.essay ? ESSAY_WEIGHT : 1), 0);
     let score = quiz.filter((x, qi) => !x.essay && picks[qi] === x.a).length;
     const essays = [];
     if (quiz.some(x => x.essay)) {
@@ -1107,7 +1109,7 @@ const ACT = {
         } catch (e) { g = { error: 'net' }; }
         if (!stillHere()) return;
         const ok = !!(g && !g.error && Number(g.score) >= 6);
-        if (ok) score += 1;
+        if (ok) score += ESSAY_WEIGHT;
         essays.push({ qi, answer: picks[qi], score: g && g.score != null ? Number(g.score) : null, ok, verdict: g && g.verdict || '', corrected: g && g.corrected || '', mistakes: (g && g.mistakes) || [], tip: g && g.tip || '', error: g && g.error || null });
       }
       S.msg = '';
@@ -1117,9 +1119,9 @@ const ACT = {
     const clipE=(v,n)=>typeof v==='string'?v.slice(0,n):'';
     const prevQ=(old.quizzes||{})[d.lid]||{};
     const savedEssays=essays.slice(0,12).map(e=>({qi:e.qi,answer:clipE(e.answer,600),score:e.score,ok:!!e.ok,verdict:clipE(e.verdict,200),corrected:clipE(e.corrected,600),tip:clipE(e.tip,200),mistakes:(e.mistakes||[]).slice(0,6).map(m=>clipE(typeof m==='string'?m:(m&&(m.fix||m.text||m.note||''))||'',120)).filter(Boolean),error:e.error||null}));
-    await F.setDoc(ref, { uid: viewer, courseId: d.id, done: old.done || [], quizzes: { ...(old.quizzes || {}), [d.lid]: { score, total: quiz.length, essays: savedEssays, at: Date.now(), tries: Number(prevQ.tries||0)+1 } } });
+    await F.setDoc(ref, { uid: viewer, courseId: d.id, done: old.done || [], quizzes: { ...(old.quizzes || {}), [d.lid]: { score, total: quizTotal, essays: savedEssays, at: Date.now(), tries: Number(prevQ.tries||0)+1 } } });
     if(!stillHere())return;await markStudyDay();
-    if(stillHere()){S.quizRes={cid:d.id,lid:d.lid,picks,score,essays};render();}
+    if(stillHere()){S.quizRes={cid:d.id,lid:d.lid,picks,score,total:quizTotal,essays};render();}
   },
   retryquiz() { S.quizRes = null; render(); },
   install: async () => {
