@@ -16,6 +16,8 @@ import { walkthroughCard } from './home-walkthrough.js';
 import * as F from './fb.js?v=auth-reset-1';
 import { LOGO } from './logo.js';
 import {independentEntry} from './independent-entry.js?v=3';
+import {homeTopRow,homeSearchInput,sheetOpen,sheetClose} from './home-search.js?v=2';
+import {markSeen as notifMarkSeen,shouldCheck as notifShouldCheck,diffNew as notifDiff} from './home-notifications.js?v=2';
 const examModule=()=>import('./exam.js?v=learning-pilot-7');
 const gamesModule=()=>import('./games.js?v=learning-pilot-3');
 import { buildTeacherDashboard, safeStudentName, wallTime } from './teacher-dashboard.js?v=explain-1';
@@ -481,6 +483,7 @@ function redesignedHome(n, next, support, rail) {
   const nextTile = next ? `<button type="button" class="bbb-home-next" data-act="lesson" data-id="${esc(next.cid)}" data-lid="${esc(next.lid)}"><span>${homeIcon('play')}</span><span><b>الدرس التالي</b><small dir="auto">${esc(next.title)}</small></span></button>` : `<button type="button" class="bbb-home-next" data-act="nav" data-v="mine"><span>${homeIcon('play')}</span><span><b>كورساتي</b><small>تابع دروسك وتقدّمك</small></span></button>`;
   const feature = (view,label,icon,{sub='',action='nav',wide=false}={}) => `<button type="button" class="${wide?'bbb-home-next':'bbb-home-tile'} bbb-home-feature" data-act="${action}" data-v="${view}"><span>${homeIcon(icon)}</span><span class="bbb-feature-label"><b>${label}</b>${sub?`<small dir="auto">${sub}</small>`:''}</span></button>`;
   return `<main class="bbb-home"><section class="bbb-subject-banner" aria-labelledby="bbb-home-title"><div><p class="bbb-home-tag">تعلّم مع <bdi>Bit by Bit</bdi></p><h1 id="bbb-home-title">كل مادة، خطوة بخطوة</h1><p class="bbb-banner-caption">اختار صفك وابدأ بالمواد المتاحة.</p><a class="bbb-home-cta" href="#bbb-home-stages">اختار صفك</a></div><img src="subject-banner-mentor.webp" alt="" width="164" height="200" fetchpriority="high"></section>
+    ${homeTopRow(S.user?.uid)}
     ${walkthroughCard()}
     <section class="card bbb-home-teachers" aria-label="المدرسين">${rail||homeFacultyFallback()}${facultyDirectoryButton()}</section>
     ${S.profile?.role&&!S.cached?schoolFeatures(false):''}
@@ -558,6 +561,13 @@ async function vHome() {
   }
   const myst = (!S.admin && S.profile && S.profile.role !== 'teacher') ? (S.profile.schoolType || null) : null;
   const vis = visibleCourses(all,myst);
+  if(!offlineFor()&&uid&&auth.currentUser?.uid===uid&&ens.length&&notifShouldCheck(uid)){
+    try{
+      const mine=ens.slice(0,6).map(e=>vis.find(x=>x.id===e.courseId)).filter(Boolean), packs=[];
+      for(const cc of mine){ try{ packs.push({id:cc.id,title:cc.title,lessons:(await lessonsOf(cc.id)).map(l=>({id:l.id,title:l.title}))}); }catch(e){} }
+      if(packs.length)notifDiff(uid,packs);
+    }catch(e){}
+  }
   const q = (S.q || '').trim().toLowerCase();
   const virtual=S.section!=='all'&&vis.some(c=>courseStaff(c))?await import('./virtual-teachers.js?v=staff-courses-1'):null;
   const card = c => {const staff=courseStaff(c),name=byline(c);const art=staff?virtual?.facultyPortrait(staff.id):name?facultyMatch(name)?.art:null;const face=art?`<img src="${art}" alt="" width="64" height="64" loading="lazy" decoding="async">`:teacherAvatar({id:c.teacherUid||('t'+(c.teacherName||'')),name:c.teacherName||''});const grade=(GR[c.section]||{})[c.grade]||'';const term=String(c.term??'');const termLabel=term==='1'?'الترم الأول':term==='2'?'الترم الثاني':term==='na'?'غير مرتبط بترم دراسي':'';const termLine=termLabel?`<small data-course-term>${termLabel}</small>`:'';
@@ -974,6 +984,12 @@ const ACT = {
   offlineHomeShelf: () => {if(offlineFor()&&S.view==='home')go('offline');},
   salmaFacultyFollow: (d,el)=>!offlineFor()?salmaProfile().then(m=>m.toggle(d,el)):null,
   openGrades: d => {if((!offlineFor()||availableOffline('grades'))&&stageKeys.includes(d.v))go('grades',{stage:d.v});},
+  gsopen: () => {if(S.view==='home')sheetOpen('search');},
+  notifopen: () => {if(S.view==='home')sheetOpen('notif');},
+  gsclose: () => sheetClose(),
+  gsearch: d => {if(S.view==='home'&&validLearnId(d.id)&&validLearnId(d.lid)){sheetClose();go('lesson',{id:d.id,lid:d.lid});}},
+  notifgo: d => {if(S.view==='home'&&validLearnId(d.id)&&validLearnId(d.lid)){sheetClose();go('lesson',{id:d.id,lid:d.lid});}},
+  notifseen: () => {if(S.view==='home'){notifMarkSeen(S.user?.uid);void render();}},
   pickStageGrade: d => {
     if((offlineFor()&&!availableOffline('list'))||S.view!=='grades'||S.p.stage!==d.stage||!stageKeys.includes(d.stage)||!Object.hasOwn(GR[d.stage],d.v))return;
     S.section=d.stage;S.grade=d.v;S.filter='all';S.subject='all';S.teacher='all';S.fo={};S.q='';S.hist=[];
@@ -1389,6 +1405,7 @@ F.onAuthStateChanged(auth, async u => {
 },()=>showRestoreHome('error'));
 
 document.addEventListener('input', e => {
+  if (e.target.id === 'gs') { void homeSearchInput(e.target); return; }
   if (e.target.id !== 'q') return;
   S.q = e.target.value;
   const t = S.q.trim().toLowerCase();
