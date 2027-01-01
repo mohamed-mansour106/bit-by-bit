@@ -20,6 +20,10 @@
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
   .card h2{font-size:16.5px;margin:0 0 4px}
   .card p{margin:0;color:var(--mut);font-size:13.5px}
+  a.card{display:block;text-decoration:none;color:inherit;transition:border-color .15s,transform .15s}
+  a.card:hover{border-color:var(--blue)}
+  a.card:active{transform:scale(.995)}
+  .go{display:inline-block;margin-top:9px;color:var(--blue);font-weight:800;font-size:13px}
   .tag{display:inline-block;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:700;margin-bottom:8px;background:#1d2c4d;border:1px solid #2f4570;color:#cfe0ff}
   .tag.teacher{background:#3a2a1d;border-color:#6b4a2b;color:#ffd9b8}
   .open{margin-top:16px}
@@ -33,15 +37,15 @@
 <header class="bbb-hdr"><a class="bbb-hdr__brand" href="./"><img class="bbb-hdr__logo" src="icon.svg" alt=""><span class="bbb-hdr__txt"><span class="bbb-hdr__name">Bit by Bit</span><span class="bbb-hdr__sub">أدوات PDF للطالب والمدرس</span></span></a><a class="bbb-hdr__back" href="./?open=books"><i>‹</i>رجوع للكتب</a></header>
 <main>
   <h1>أدوات PDF</h1>
-  <p class="lead">خمس أدوات مختارة تخدم الطالب والمدرس في المذاكرة والواجب. اختار الأداة من التطبيق اللي تحت.</p>
+  <p class="lead">خمس أدوات مختارة تخدم الطالب والمدرس في المذاكرة والواجب. دوس على الأداة اللي محتاجها وهتفتح على طول.</p>
   <p class="privacy">🔒 كل الملفات بتتعالج على جهازك — مفيش أي ملف بيترفع على سيرفر، ومفيش حاجة بتتسجل عندنا.</p>
 
   <div class="grid">
-    <article class="card"><span class="tag">للطالب</span><h2>دمج ملفات</h2><p>اجمع ملخصات وحدة كاملة في ملف واحد بدل ما تفتح عشر ملفات.</p></article>
-    <article class="card"><span class="tag">للطالب والمدرس</span><h2>تقسيم ملف</h2><p>قسّم ملف كبير إلى ملف لكل وحدة أو درس.</p></article>
-    <article class="card"><span class="tag">للطالب والمدرس</span><h2>ضغط ملف</h2><p>صغّر الملف عشان يتبعت على واتساب أو يترفع من غير مشاكل.</p></article>
-    <article class="card"><span class="tag">للطالب</span><h2>صور إلى PDF</h2><p>حوّل صور الواجب أو صور السبورة لملف PDF واحد.</p></article>
-    <article class="card"><span class="tag teacher">للمدرس</span><h2>ترتيب وحذف الصفحات</h2><p>نضّف الملف من صفحة غلط أو رتّب صفحاته قبل ما توزّعه.</p></article>
+    <a class="card" href="https://mohamed-mansour106.github.io/CopyCode-PDF/app/?tool=merge" target="_blank" rel="noopener"><span class="tag">للطالب</span><h2>دمج ملفات</h2><p>اجمع ملخصات وحدة كاملة في ملف واحد بدل ما تفتح عشر ملفات.</p><span class="go">افتح الأداة <span aria-hidden="true">←</span></span></a>
+    <a class="card" href="https://mohamed-mansour106.github.io/CopyCode-PDF/app/?tool=split" target="_blank" rel="noopener"><span class="tag">للطالب والمدرس</span><h2>تقسيم ملف</h2><p>قسّم ملف كبير إلى ملف لكل وحدة أو درس.</p><span class="go">افتح الأداة <span aria-hidden="true">←</span></span></a>
+    <a class="card" href="https://mohamed-mansour106.github.io/CopyCode-PDF/app/?tool=compress" target="_blank" rel="noopener"><span class="tag">للطالب والمدرس</span><h2>ضغط ملف</h2><p>صغّر الملف عشان يتبعت على واتساب أو يترفع من غير مشاكل.</p><span class="go">افتح الأداة <span aria-hidden="true">←</span></span></a>
+    <a class="card" href="https://mohamed-mansour106.github.io/CopyCode-PDF/app/?tool=images-to-pdf" target="_blank" rel="noopener"><span class="tag">للطالب</span><h2>صور إلى PDF</h2><p>حوّل صور الواجب أو صور السبورة لملف PDF واحد.</p><span class="go">افتح الأداة <span aria-hidden="true">←</span></span></a>
+    <a class="card" href="https://mohamed-mansour106.github.io/CopyCode-PDF/app/?tool=organize" target="_blank" rel="noopener"><span class="tag">للمدرس</span><h2>ترتيب وحذف الصفحات</h2><p>نضّف الملف من صفحة غلط أو رتّب صفحاته قبل ما توزّعه.</p><span class="go">افتح الأداة <span aria-hidden="true">←</span></span></a>
   </div>
 
   <div class="open"><a href="https://mohamed-mansour106.github.io/CopyCode-PDF/app/" target="_blank" rel="noopener">افتح أدوات PDF</a></div>
