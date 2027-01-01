@@ -23,7 +23,7 @@ export function roomsSection({rooms,state,esc,insideLabel='انت في الفص�
         ? '<button type="button" class="sec sm" disabled>الطلب مرسل</button>'
         : `<button type="button" class="sec sm" data-act="classroomJoinRequest" data-id="${esc(r.id)}">اطلب الانضمام</button>`;
     const grade=r.grade?`<div class="mut">${esc(r.grade)}</div>`:'';
-    return `<div class="card" style="margin:6px 0"><b>${esc(r.title)}</b>${grade}${action}</div>`;
+    return `<div class="card" style="margin:6px 0"><b>${esc(r.title)}</b>${grade}<div style="margin-top:8px">${action}</div></div>`;
   }).join('');
   return `<section class="card" data-section="rooms"><h3 style="margin:0 0 6px">الفصول المفتوحة</h3>${rows}<p class="mut">ابعت طلب، والمدرس يوافق فيدخلك الفصل.</p></section>`;
 }
