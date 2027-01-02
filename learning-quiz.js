@@ -1,4 +1,4 @@
-export async function quizView({S,F,db,eid,esc,parseQuiz,loadQuizAccess}) {
+export async function quizView({S,F,db,eid,esc,parseQuiz,loadQuizAccess,essayPaused=false}) {
   const {id:cid,lid}=S.p; const access=await loadQuizAccess(cid,lid);
   if(!access)return '<div class="card mut">اشترك في الكورس علشان تحل الاختبار.</div><button class="sec back-nav" data-act="learningParent">رجوع للدرس</button>';
   const {c,l,viewer,stillHere}=access;
@@ -13,8 +13,9 @@ export async function quizView({S,F,db,eid,esc,parseQuiz,loadQuizAccess}) {
   if (quiz.length) {
     quizHtml = `<div class="card"><h3 style="margin-top:0">اختبار قصير</h3>` + (R ? `<div class="msg ${R.score * 2 >= (R.total || quiz.length) ? "good" : ""}">نتيجتك ${R.score} من ${R.total || quiz.length}</div>` : (last ? `<div class="mut">آخر نتيجة: ${last.score} من ${last.total}</div>` : '')) +
       quiz.map((x, qi) => x.essay ? `<div class="qq" dir="auto"><b>${qi + 1}. ${esc(x.q)}</b>
-        <div class="mut" style="font-size:12.5px;margin:4px 0 6px">إجابة مكتوبة — بتتصحح آليًا، وتاخد ملاحظات على الأخطاء</div>
-        <textarea name="e${qi}" rows="4" dir="ltr" ${R ? 'disabled' : ''} placeholder="Write your answer in English…" style="width:100%;border-radius:10px;padding:10px;font-family:inherit;font-size:14.5px;line-height:1.7;text-align:left;background:transparent;color:inherit;border:1px solid currentColor;opacity:.95">${R ? esc(R.picks[qi] || '') : ''}</textarea>
+        ${essayPaused ? `<div class="msg" style="margin:6px 0;font-size:13px">السؤال المكتوب متوقف مؤقتًا مش بيتحسب في النتيجة دلوقتي.</div>` : `<div class="mut" style="font-size:12.5px;margin:4px 0 6px">إجابة مكتوبة — بتتصحح آليًا، وتاخد ملاحظات على الأخطاء</div>`}
+        ${essayPaused ? '' : ''}
+        ${essayPaused ? '' : `<textarea name="e${qi}" rows="4" dir="ltr" ${R ? 'disabled' : ''} placeholder="Write your answer in English…" style="width:100%;border-radius:10px;padding:10px;font-family:inherit;font-size:14.5px;line-height:1.7;text-align:left;background:transparent;color:inherit;border:1px solid currentColor;opacity:.95">${R ? esc(R.picks[qi] || '') : ''}</textarea>`}
         ${(() => { const e = essayRes(qi); if (!e) return '';
           if (e.error) return `<div class="mut" style="margin-top:8px">مقدرتش أصحح الإجابة دي، جرّب تبعت تاني.</div>`;
           const cls = e.ok ? 'good' : '';
