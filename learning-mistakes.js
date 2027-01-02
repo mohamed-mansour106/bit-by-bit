@@ -65,7 +65,7 @@ export async function mistakesView({S,F,db,esc,eid,colSnap}) {
   const rows = list.map(it => `<div class="card" style="margin:8px 0;padding:10px 12px">
     <div dir="ltr" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-start">
       <span style="text-decoration:line-through;opacity:.7;color:#f0a3a3">${esc(it.wrong || '—')}</span>
-      ${it.right ? `<span style="font-weight:700;color:#8de0b0">← ${esc(it.right)}</span>` : ''}
+      ${it.right ? `<span style="font-weight:700;color:#8de0b0">→ ${esc(it.right)}</span>` : ''}
       ${it.n > 1 ? `<span class="tag" style="margin:0">${it.n === 2 ? 'اتكررت مرتين' : `اتكررت ${it.n} مرات`}</span>` : ''}
     </div>
     ${it.why ? `<div class="mut" style="font-size:12.5px;margin-top:5px" dir="auto">${esc(it.why)}</div>` : ''}
