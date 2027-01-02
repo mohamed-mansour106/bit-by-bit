@@ -572,7 +572,7 @@ async function vHome() {
     }catch(e){}
   }
   const q = (S.q || '').trim().toLowerCase();
-  const virtual=S.section!=='all'&&vis.some(c=>courseStaff(c))?await import('./virtual-teachers.js?v=staff-courses-1'):null;
+  const virtual=S.section!=='all'&&vis.some(c=>courseStaff(c))?await import('./virtual-teachers.js?v=ask-teacher-1'):null;
   const card = c => {const staff=courseStaff(c),name=byline(c);const art=staff?virtual?.facultyPortrait(staff.id):name?facultyMatch(name)?.art:null;const face=art?`<img src="${art}" alt="" width="64" height="64" loading="lazy" decoding="async">`:teacherAvatar({id:c.teacherUid||('t'+(c.teacherName||'')),name:c.teacherName||''});const grade=(GR[c.section]||{})[c.grade]||'';const term=String(c.term??'');const termLabel=term==='1'?'الترم الأول':term==='2'?'الترم الثاني':term==='na'?'غير مرتبط بترم دراسي':'';const termLine=termLabel?`<small data-course-term>${termLabel}</small>`:'';
     return `<div class="card click bbb-ccard" data-act="course" data-id="${esc(c.id)}" data-text="${esc((c.title + ' ' + (c.description||'')).toLowerCase())}"><button class="bbb-ccard-body bbb-card-action" type="button"><b dir="auto">${esc(c.title)}</b>${grade?`<small>${esc(grade)}</small>`:''}${termLine}${formatHint(c)?`<small data-course-format>${formatHint(c)}</small>`:''}${name?`<small class="bbb-ccard-t">${esc(name)}</small>`:''}</button>${starBtn('c:' + c.id, 'c', c.title, '')}<div class="bbb-ccard-art">${face}</div></div>`;};
   let top = '', next = null;
@@ -811,7 +811,7 @@ function newLessonEditor(){
   mountPopup($app,'lessonEditor',template.firstElementChild.cloneNode(true),()=>{if(teacherFlow?.key==='teacherlesson'){closeTeacherPopup();return;}trigger?.focus();});
 }
 let salmaMod;
-const virtualFollow=()=>import('./virtual-teachers.js?v=staff-courses-1').then(({isFaculty,facultyRows})=>makeVirtualFollow({auth,S,esc,offline:offlineFor,say,render,known:isFaculty,facultyRows}));
+const virtualFollow=()=>import('./virtual-teachers.js?v=ask-teacher-1').then(({isFaculty,facultyRows})=>makeVirtualFollow({auth,S,esc,offline:offlineFor,say,render,known:isFaculty,facultyRows}));
 const salmaProfile=()=>salmaMod||=(import('./faculty-salma.js?v=3').then(m=>m.salmaFaculty({F,db,auth,S,esc,offline:offlineFor,GR,sharing,say,render})).catch(e=>{salmaMod=null;throw e;}));
 const directory=realTeachers({F,db,auth,S,esc,offline:offlineFor,go,render,say});
 let appointmentsModule;
@@ -826,7 +826,7 @@ async function facultyCourses(staff){
  try{const q=await F.getDocsFromServer(F.query(availableCourses(),F.where('teacherUid','==',EDITORIAL_UID)));if(auth.currentUser?.uid!==uid||S.user?.uid!==uid||offlineFor())return null;return q.docs.map(d=>({id:d.id,...d.data()})).filter(c=>c.published===true&&validLearnId(c.id)&&sharing.schoolAllowed(c)&&courseStaff(c)?.id===staff);}
  catch{return null;}
 }
-const VIEWS = { ...dashboard.views, classrooms:()=>classrooms().then(m=>m.view()), appointments:()=>appointments().then(m=>m.student()), teacherappointments:()=>appointments().then(m=>m.teacherView(S.p)), classhistory:classHistory, teachernewcourse:vNewCourse, teachersaved:()=>savedHtml(), offline: offlineShelfView, offlineLesson: () => offlineFor()?offline.page(S.p.id,S.p.lid,dlgHtml):'<div class="card mut">بنتأكد إن الدرس متاح لحسابك…</div>', shareteacher: sharing.profile, sharedcourse: () => vCourse(true), sharedlesson: () => vLesson(true), exam: async () => (await examModule()).examView(S,esc,offlineFor()), games: async () => (await gamesModule()).vGames(S), game: async () => {const p=S.p;const [core,view]=await Promise.all([gamesModule(),import('./learning-game.js?v=a11y-1')]);if(S.view!=='game'||S.p!==p)return '';core.openGame(p,{S,go,render,markStudyDay});return view.vGame(S);}, series: vSeries, episode:vEpisode, sums: vSums, cards: vCards, xbooks: vXBooks, books: vBooks, stats: vStats, cert: vCert, portfolio:()=>import('./learning-portfolio.js?v=portfolio-4').then(m=>m.vPortfolio({S,F,db,auth,esc,parseQuiz})), home: vHome, list: vHome, grades: vGrades, subjects:vSubjects, faculty: async()=>{const staff=S.p.staff;const [{facultyPage},salma,real,assigned,follow]=await Promise.all([import('./virtual-teachers.js?v=staff-courses-1'),staff==='salma'&&!offlineFor()?salmaProfile().then(m=>m.view()):null,!staff?directory.directory():null,staff?facultyCourses(staff):null,staff?virtualFollow().then(m=>m.view(staff)):null]);return facultyPage(staff,salma||{},real||{},assigned,esc,staff==='salma'?salma?.follow:follow);}, studentfollows:async()=>{const [f,m,v]=await Promise.allSettled([dashboard.views.studentfollows(),salmaProfile().then(m=>m.manage()),virtualFollow().then(m=>m.manage())]);return (f.status==='fulfilled'?f.value:'<h2>المدرسون اللي بتتابعهم</h2><p class="card mut">متابعة حسابات المدرسين مش متاحة دلوقتي.</p>')+(m.status==='fulfilled'?m.value:'')+(v.status==='fulfilled'?v.value:'');}, course: vCourse, lesson: vLesson, quiz: () => import('./learning-quiz.js?v=essay-live-1').then(m=>m.quizView({S,F,db,eid,esc,parseQuiz,loadQuizAccess,essayPaused:ESSAY_PAUSED})), mine: vMine, mistakes: () => import('./learning-mistakes.js?v=3').then(m=>m.mistakesView({S,F,db,esc,eid,colSnap})), teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
+const VIEWS = { ...dashboard.views, classrooms:()=>classrooms().then(m=>m.view()), appointments:()=>appointments().then(m=>m.student()), teacherappointments:()=>appointments().then(m=>m.teacherView(S.p)), classhistory:classHistory, teachernewcourse:vNewCourse, teachersaved:()=>savedHtml(), offline: offlineShelfView, offlineLesson: () => offlineFor()?offline.page(S.p.id,S.p.lid,dlgHtml):'<div class="card mut">بنتأكد إن الدرس متاح لحسابك…</div>', shareteacher: sharing.profile, sharedcourse: () => vCourse(true), sharedlesson: () => vLesson(true), exam: async () => (await examModule()).examView(S,esc,offlineFor()), games: async () => (await gamesModule()).vGames(S), game: async () => {const p=S.p;const [core,view]=await Promise.all([gamesModule(),import('./learning-game.js?v=a11y-1')]);if(S.view!=='game'||S.p!==p)return '';core.openGame(p,{S,go,render,markStudyDay});return view.vGame(S);}, series: vSeries, episode:vEpisode, sums: vSums, cards: vCards, xbooks: vXBooks, books: vBooks, stats: vStats, cert: vCert, portfolio:()=>import('./learning-portfolio.js?v=portfolio-4').then(m=>m.vPortfolio({S,F,db,auth,esc,parseQuiz})), home: vHome, list: vHome, grades: vGrades, subjects:vSubjects, faculty: async()=>{const staff=S.p.staff;const [{facultyPage},salma,real,assigned,follow]=await Promise.all([import('./virtual-teachers.js?v=ask-teacher-1'),staff==='salma'&&!offlineFor()?salmaProfile().then(m=>m.view()):null,!staff?directory.directory():null,staff?facultyCourses(staff):null,staff?virtualFollow().then(m=>m.view(staff)):null]);return facultyPage(staff,salma||{},real||{},assigned,esc,staff==='salma'?salma?.follow:follow);}, studentfollows:async()=>{const [f,m,v]=await Promise.allSettled([dashboard.views.studentfollows(),salmaProfile().then(m=>m.manage()),virtualFollow().then(m=>m.manage())]);return (f.status==='fulfilled'?f.value:'<h2>المدرسون اللي بتتابعهم</h2><p class="card mut">متابعة حسابات المدرسين مش متاحة دلوقتي.</p>')+(m.status==='fulfilled'?m.value:'')+(v.status==='fulfilled'?v.value:'');}, course: vCourse, lesson: vLesson, quiz: () => import('./learning-quiz.js?v=essay-live-1').then(m=>m.quizView({S,F,db,eid,esc,parseQuiz,loadQuizAccess,essayPaused:ESSAY_PAUSED})), mine: vMine, mistakes: () => import('./learning-mistakes.js?v=3').then(m=>m.mistakesView({S,F,db,esc,eid,colSnap})), teach: vTeach, editcourse: vEdit, editlesson: vEditLesson, admin: vAdmin };
 
 let renderTicket = 0, displayedView, displayedPageKey, transitionStop;
 const pageWaitText={classrooms:'بنحمّل الفصول…',classhistory:'بنحمّل سجل الفصل…',course:'بنحمّل الكورس…',sharedcourse:'بنحمّل الكورس…',lesson:'بنفتح الدرس…',sharedlesson:'بنفتح الدرس…',quiz:'بنتأكد إن الاختبار متاح…',books:'بنحمّل الكتب…',sums:'بنحمّل الملخصات…',faculty:'بنحمّل دليل المدرّسين…',list:'بنحمّل الكورسات…',teach:'بنجهّز صفحة المدرّس…',admin:'بنجهّز صفحة الإدارة…'};
@@ -958,7 +958,43 @@ async function loadQuizAccess(id,lid){
   }catch(e){if(e?.code==='permission-denied'||e?.code==='unauthenticated')return null;throw e;}
 }
 /* ---------- actions ---------- */
+// اسأل المدرس: شيت محادثة بيستخدم مادة المدرس صاحب الصفحة (الفلترة نفسها بتحصل على السيرفر).
+function askTeacherSheet(d){
+  if(document.getElementById('bbb-ask')) return;
+  const staff=String(d.staff||''), name=String(d.name||'المدرس'), subject=String(d.subject||'');
+  const wrap=document.createElement('div');
+  wrap.id='bbb-ask'; wrap.setAttribute('role','dialog'); wrap.setAttribute('aria-modal','true');
+  wrap.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center';
+  wrap.innerHTML='<div class="card" dir="rtl" style="width:100%;max-width:520px;max-height:86vh;display:flex;flex-direction:column;gap:8px;border-radius:16px 16px 0 0;padding:12px;margin:0">'
+    +'<div style="display:flex;align-items:center;gap:8px"><b style="flex:1">اسأل '+esc(name)+'</b><button type="button" class="sec sm" data-close="1">إغلاق</button></div>'
+    +'<div class="mut" style="font-size:12px">'+esc(subject?('هترد عليك في '+subject+' بس'):'من شرح الدروس')+'</div>'
+    +'<div id="bbb-ask-log" style="flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:4px 0;min-height:120px"></div>'
+    +'<div style="display:flex;gap:6px"><input id="bbb-ask-q" type="text" placeholder="اكتب سؤالك…" style="flex:1;min-width:0;padding:10px;border-radius:10px;border:1px solid #ddd;font:inherit" /><button type="button" class="sec" id="bbb-ask-send" style="white-space:nowrap">اسأل</button></div>'
+    +'</div>';
+  document.body.appendChild(wrap);
+  const log=wrap.querySelector('#bbb-ask-log'), inp=wrap.querySelector('#bbb-ask-q'), btn=wrap.querySelector('#bbb-ask-send');
+  const bubble=(txt,mine)=>{const b=document.createElement('div');b.style.cssText='align-self:'+(mine?'flex-start':'stretch')+';background:'+(mine?'#eef4ff':'#f4f4f4')+';padding:8px 10px;border-radius:10px;white-space:pre-wrap;line-height:1.7';b.textContent=txt;log.appendChild(b);log.scrollTop=log.scrollHeight;return b;};
+  const close=()=>wrap.remove();
+  wrap.addEventListener('click',e=>{if(e.target===wrap||e.target.dataset.close)close();});
+  bubble('أهلاً بيك 👋 اسألني في '+(subject||'الدروس')+' وأنا أجاوبك من الشرح.',false);
+  const send=async()=>{
+    const q=String(inp.value||'').trim(); if(!q||btn.disabled)return;
+    bubble(q,true); inp.value=''; btn.disabled=true;
+    const wait=bubble('بفكر…',false);
+    try{
+      const idToken=auth.currentUser?await auth.currentUser.getIdToken():'';
+      const r=await fetch(ASSIST_API+'/api/ask',{method:'POST',headers:{'content-type':'application/json',...(idToken?{authorization:'Bearer '+idToken}:{})},body:JSON.stringify({q,teacher:staff})});
+      const j=await r.json();
+      wait.textContent=j.answer||(j.error==='auth_required'?'سجّل دخولك الأول عشان تسأل.':'حصلت مشكلة، جرّب تاني.');
+    }catch(e){ wait.textContent='النت مش متاح دلوقتي، جرّب تاني.'; }
+    btn.disabled=false; log.scrollTop=log.scrollHeight;
+  };
+  btn.addEventListener('click',send);
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();send();}});
+  setTimeout(()=>{try{inp.focus();}catch(e){}},60);
+}
 const ACT = {
+  askTeacher:d=>askTeacherSheet(d),
   teacherDirectoryToggle:async(d,el)=>{if(el.disabled)return;el.disabled=true;try{await directory.toggle(d.v);}finally{if(el.isConnected)el.disabled=false;}},
   teacherDirectoryPage:d=>directory.page(d.id),
   virtualFacultyFollow:(d,el)=>!offlineFor()?virtualFollow().then(m=>m.toggle(d,el)):null,
