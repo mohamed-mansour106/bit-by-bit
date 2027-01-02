@@ -53,7 +53,7 @@ export async function mistakesView({S,F,db,esc,eid,colSnap}) {
   const list = [...by.values()].sort((a, b) => (b.n - a.n) || (b.at - a.at)).slice(0, 40);
   const head = `<div class="card"><h2 style="margin:0 0 6px">أخطائي المتكررة</h2>
     <div class="mut">${corrected
-      ? `اتصحح لك ${corrected} إجابة مكتوبة${list.length ? `، ولقينا ${list.length} خطأ ${list.length === 1 ? 'متكرر' : 'متكررة'}` : ' ومن غير أخطاء مسجلة لحد دلوقتي'}`
+      ? `اتصحح لك ${corrected} إجابة مكتوبة${list.length === 1 ? '، ولقينا خطأ واحد متكرر' : list.length ? `، ولقينا ${list.length} أخطاء متكررة` : ' ومن غير أخطاء مسجلة لحد دلوقتي'}`
       : 'لسه مفيش إجابات مكتوبة اتصححت. الأخطاء بتظهر هنا بعد ما تحل سؤال مقالي في اختبار درس.'}</div>
     ${tries ? `<div class="mut" style="margin-top:4px">عدد المحاولات: ${tries}</div>` : ''}</div>`;
   if (!list.length) {
@@ -66,7 +66,7 @@ export async function mistakesView({S,F,db,esc,eid,colSnap}) {
     <div dir="ltr" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-start">
       <span style="text-decoration:line-through;opacity:.7;color:#f0a3a3">${esc(it.wrong || '—')}</span>
       ${it.right ? `<span style="font-weight:700;color:#8de0b0">← ${esc(it.right)}</span>` : ''}
-      ${it.n > 1 ? `<span class="tag" style="margin:0">اتكررت ${it.n} مرة</span>` : ''}
+      ${it.n > 1 ? `<span class="tag" style="margin:0">${it.n === 2 ? 'اتكررت مرتين' : `اتكررت ${it.n} مرات`}</span>` : ''}
     </div>
     ${it.why ? `<div class="mut" style="font-size:12.5px;margin-top:5px" dir="auto">${esc(it.why)}</div>` : ''}
     ${it.title ? `<div class="mut" style="font-size:11.5px;margin-top:5px" dir="auto">${esc(it.title)}</div>` : ''}
