@@ -969,11 +969,11 @@ function askTeacherSheet(d){
     +'<div style="display:flex;align-items:center;gap:8px"><b style="flex:1">اسأل '+esc(name)+'</b><button type="button" class="sec sm" data-close="1">إغلاق</button></div>'
     +'<div class="mut" style="font-size:12px">'+esc(subject?('هترد عليك في '+subject+' بس'):'من شرح الدروس')+'</div>'
     +'<div id="bbb-ask-log" style="flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:4px 0;min-height:120px"></div>'
-    +'<div style="display:flex;gap:6px"><input id="bbb-ask-q" type="text" placeholder="اكتب سؤالك…" style="flex:1;min-width:0;padding:10px;border-radius:10px;border:1px solid #ddd;font:inherit" /><button type="button" class="sec" id="bbb-ask-send" style="white-space:nowrap">اسأل</button></div>'
+    +'<div style="display:flex;gap:6px"><input id="bbb-ask-q" type="text" placeholder="اكتب سؤالك…" style="flex:1;min-width:0;padding:10px;border-radius:10px;border:1px solid #3a4358;background:transparent;color:inherit;font:inherit" /><button type="button" class="sec" id="bbb-ask-send" style="white-space:nowrap">اسأل</button></div>'
     +'</div>';
   document.body.appendChild(wrap);
   const log=wrap.querySelector('#bbb-ask-log'), inp=wrap.querySelector('#bbb-ask-q'), btn=wrap.querySelector('#bbb-ask-send');
-  const bubble=(txt,mine)=>{const b=document.createElement('div');b.style.cssText='align-self:'+(mine?'flex-start':'stretch')+';background:'+(mine?'#eef4ff':'#f4f4f4')+';padding:8px 10px;border-radius:10px;white-space:pre-wrap;line-height:1.7';b.textContent=txt;log.appendChild(b);log.scrollTop=log.scrollHeight;return b;};
+  const bubble=(txt,mine)=>{const b=document.createElement('div');b.style.cssText='align-self:'+(mine?'flex-start':'stretch')+';background:'+(mine?'#2f4a7a':'#222a3a')+';color:#f2f4f8;padding:8px 10px;border-radius:10px;white-space:pre-wrap;line-height:1.7';b.textContent=txt;log.appendChild(b);log.scrollTop=log.scrollHeight;return b;};
   const close=()=>wrap.remove();
   wrap.addEventListener('click',e=>{if(e.target===wrap||e.target.dataset.close)close();});
   bubble('أهلاً بيك 👋 اسألني في '+(subject||'الدروس')+' وأنا أجاوبك من الشرح.',false);
