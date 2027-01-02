@@ -42,5 +42,5 @@ export async function myCoursesView({S,F,db,auth,colSnap,lessonsOf,eid,savedHtml
   }
   const empty=!ens.length?'<div class="card mut">لسه ما اشتركتش في كورس. من تاب "الكورسات" اختار كورس واشترك مجاناً.</div>':'<div class="card mut">الكورسات اللي اشتركت فيها مش متاحة دلوقتي.</div>';
   const today=renderToday&&scoped&&current()&&self?.role==='student'&&S.profile===self&&!S.admin?renderToday(recommendations,self):'';
-  return today+(scoped&&current()&&self?.role==='student'?portfolioCard({S,esc})+accountProfileCard({S,esc}):'')+(onlyMine?"":(schoolFeatures?.()||'')+savedHtml()+dashboard.manageLink())+'<h2>كورساتي</h2>'+(rows.join('')||empty);
+  return today+(scoped&&current()&&self?.role==='student'?portfolioCard({S,esc})+accountProfileCard({S,esc}):'')+(onlyMine?"":(schoolFeatures?.()||'')+savedHtml()+dashboard.manageLink())+'<button type="button" class="card click" data-act="mistakes" style="display:block;width:100%;text-align:start;font:inherit;color:inherit"><b>أخطائي المتكررة</b><div class="mut">الأخطاء اللي بتتكرر في إجاباتك المكتوبة، متجمعة من كل الكورسات</div></button>'+'<h2>كورساتي</h2>'+(rows.join('')||empty);
 }
