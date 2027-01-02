@@ -1,5 +1,5 @@
-// اختبار تحديد المستوى (English Placement Test). 40 سؤال، 8 لكل مستوى من A1 لـ C1.
-// عشان تضيف أو تغير سؤال: عدّل في Q. l = المستوى، q = السؤال، o = الاختيارات، a = رقم الإجابة الصح (من 0).
+// English placement test: 40 questions, 8 for each level from A1 to C1.
+// To add or change a question edit Q: l = level, q = question, o = options, a = index of the correct answer (0-based).
 export const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1'];
 export const Q = [
   { l: 'A1', q: 'She ___ a student.', o: ['am', 'is', 'are', 'be'], a: 1 },

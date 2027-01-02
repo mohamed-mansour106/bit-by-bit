@@ -1,5 +1,5 @@
-// «أخطائي المتكررة»: يجمع الأخطاء اللي رجعت من تصحيح الأسئلة المقالية في كل كورسات الطالب،
-// ويرتبها باللي اتكرر أكتر. البيانات محفوظة أصلاً مع كل محاولة في progress، فالصفحة بتقرأ بس.
+// "My repeated mistakes": collects the mistakes returned from essay-question grading across the student's courses
+// and sorts them by how often they repeat. Every attempt already saves them in progress, so this page only reads.
 export async function mistakesView({S,F,db,esc,eid,colSnap}) {
   const uid = S.user?.uid;
   if (!uid) return '<div class="card mut">سجّل دخول الأول عشان تشوف أخطاءك.</div>';

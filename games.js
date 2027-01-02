@@ -1,7 +1,7 @@
-// ألعاب Bit by Bit التعليمية - مربوطة بمنهج كل وحدة.
-// كل وحدة فيها: كلمات (إنجليزي/عربي)، جمل، قطعة قراءة بأسئلة، وأسئلة جرامر.
-// المحتوى بصياغتنا ومبني على وحدات كتاب الوزارة (Prep 2, Term 1).
-// عشان تضيف وحدة جديدة: زوّد عنصر في GDATA بنفس الشكل.
+// Bit by Bit educational games, tied to each unit's curriculum.
+// Each unit carries words (English/Arabic), sentences, a reading passage with questions, and grammar questions.
+// The content is our own wording, built on the Ministry book units (Prep 2, Term 1).
+// To add a unit, append an entry to GDATA in the same shape.
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
