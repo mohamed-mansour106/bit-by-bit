@@ -189,7 +189,6 @@ const shareViews=['shareteacher','sharedcourse','sharedlesson'];
 const isSavedView=v=>v==='offline'||v==='offlineLesson';
 const readSavedTarget=()=>{const t=readLearningAddress();return t&&['lesson','offlineLesson'].includes(t.view)?{view:'offlineLesson',id:t.id,lid:t.lid}:t?.view==='offline'?t:null;};
 const learningViews=[...detailViews,...simpleViews,'faculty','subjects','list','books','sums','cards','xbooks','game','series','episode','stats','teacherquiz'];
-const bookStages=stageKeys;
 const validLearnId=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(id);
 const validSection=k=>k==='none'||Object.hasOwn(SEC,k);
 const validGrade=(k,g)=>g==='all'||Object.hasOwn(GR[k]||{},g);
